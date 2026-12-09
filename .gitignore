@@ -39,3 +39,9 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# credenciales
+.env
+
+# caché local de la CLI de Supabase
+supabase/.temp/

@@ -1,0 +1,80 @@
+import { router } from 'expo-router';
+import { useEffect } from 'react';
+import { AppState } from 'react-native';
+
+import { useOnline } from './useNetwork';
+import { useAppData } from '@/context/AppData';
+import { useAuth } from '@/context/Auth';
+import { friendAction } from '@/lib/api';
+import { newId } from '@/lib/id';
+import { enqueue } from '@/lib/local';
+import {
+  clearNotifications, onPushResponse, onPushTokenChange, registerPush, setBadge, setPushUser, unregisterPush,
+} from '@/lib/notifications';
+import { syncNow } from '@/lib/sync';
+
+const log = (e: { message?: string }) => console.log('Push:', e.message);
+
+/** Conecta las notificaciones con la sesión y la navegación. Se usa una sola vez */
+export function useNotifications() {
+  const { session } = useAuth();
+  const { unread, friendships, refresh } = useAppData();
+  const online = useOnline();
+  const userId = session?.user.id;
+  const requests = friendships.filter((f) => f.status === 'pending' && f.addressee_id === userId).length;
+
+  useEffect(() => {
+    setPushUser(userId ?? null);
+    if (!userId) clearNotifications();
+  }, [userId]);
+
+  useEffect(() => {
+    if (!online) return;
+    if (!userId) {
+      // Por si se cerró la sesión sin conexión y el teléfono sigue registrado
+      unregisterPush().catch(log);
+      return;
+    }
+    registerPush().catch(log);
+    const stopTokenListener = onPushTokenChange();
+    // Si activa el permiso desde los ajustes del teléfono, se registra al volver
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') registerPush({ ask: false }).catch(log);
+    });
+    return () => {
+      stopTokenListener();
+      appState.remove();
+    };
+  }, [userId, online]);
+
+  useEffect(() => {
+    if (!userId) return;
+    const update = () => setBadge(unread + requests);
+    update();
+    const appState = AppState.addEventListener('change', update);
+    return () => appState.remove();
+  }, [userId, unread, requests]);
+
+  useEffect(() => {
+    if (!userId) return;
+    return onPushResponse(({ data, action, text }) => {
+      // Un aviso antiguo de otra cuenta usada en este teléfono se ignora
+      if (data.to !== userId) return;
+
+      if (data.type === 'message') {
+        if (action === 'reply' && text) {
+          // Sale ahora o cuando haya conexión, como cualquier mensaje
+          enqueue(userId, { type: 'message', payload: { to: data.from, content: text.slice(0, 2000), clientId: newId() } });
+          syncNow(userId).then(refresh);
+        }
+        router.navigate(`/chat/${data.from}`);
+      } else {
+        if (action === 'accept' || action === 'reject') {
+          friendAction(userId, action === 'accept' ? 'friend-accept' : 'friend-reject', data.from).then(refresh);
+        }
+        router.navigate(`/player/${data.from}`);
+      }
+      refresh();
+    });
+  }, [userId, refresh]);
+}

@@ -1,0 +1,159 @@
+// Motor de sincronización entre la copia local (SQLite) y Supabase
+import { ALIAS_TAKEN, SERVER_ERROR, friendlyError, isSessionError } from './errors';
+import {
+  dequeue, dropPending, enqueue, getOutbox, getPending, saveMessages, updateOutbox, writeCache, type Queued,
+} from './local';
+import { checkSessionError } from './session';
+import { supabase } from './supabase';
+import type { LinkedAccount, Message, Player } from './types';
+
+type ServerState = {
+  profile: Player;
+  accounts: LinkedAccount[];
+  rejected: { field: string; reason: 'taken' | 'invalid' }[];
+};
+
+type DbError = { code?: string; message: string };
+
+// Errores que no se arreglan reintentando (datos inválidos o sin permiso)
+const isPermanent = (error: DbError) => /^(22|23|P0|42501)/.test(error.code ?? '');
+
+/**
+ * Sube los cambios de perfil y descarga el estado final.
+ * El servidor compara las fechas y se queda con el cambio más reciente.
+ */
+async function syncProfile(owner: string, notices: string[]) {
+  const sent = getPending(owner);
+  const changes = Object.fromEntries(
+    sent.map((p) => [p.field, { value: p.value, age: (Date.now() - p.changed_at) / 1000 }]),
+  );
+  const { data, error } = await supabase.rpc('sync_profile', { p_changes: changes });
+  if (error) throw error;
+
+  const state = data as ServerState;
+  writeCache(owner, 'profile', state.profile);
+  writeCache(owner, 'accounts', state.accounts);
+  dropPending(owner, sent);
+
+  for (const r of state.rejected) {
+    notices.push(
+      r.field === 'alias' && r.reason === 'taken'
+        ? `${ALIAS_TAKEN} Se mantiene "${state.profile.alias}".`
+        : 'No se pudo guardar un cambio de su perfil.',
+    );
+  }
+}
+
+async function send(owner: string, action: Queued): Promise<DbError | null> {
+  const to = action.payload.to;
+  switch (action.type) {
+    case 'message': {
+      const { content, clientId } = action.payload;
+      const { data, error } = await supabase
+        .from('messages')
+        .insert({ sender_id: owner, receiver_id: to, content, client_id: clientId })
+        .select()
+        .single();
+      if (data) saveMessages(owner, [data as Message]);
+      if (error?.code !== '23505') return error;
+      // Ya se había enviado antes: se recupera para mostrarlo
+      const sent = await supabase.from('messages').select('*')
+        .eq('sender_id', owner).eq('client_id', clientId).single();
+      if (sent.data) saveMessages(owner, [sent.data as Message]);
+      return sent.error;
+    }
+    case 'message-edit':
+    case 'message-delete': {
+      const target = { p_client_id: action.payload.clientId ?? null, p_id: action.payload.id ?? null };
+      const { data, error } = action.type === 'message-edit'
+        ? await supabase.rpc('edit_message', { ...target, p_content: action.payload.content })
+        : await supabase.rpc('delete_message', target);
+      if (data) saveMessages(owner, [data as Message]);
+      return error;
+    }
+    case 'friend-request':
+      return (await supabase.rpc('send_friend_request', { p_user: to })).error;
+    case 'friend-accept':
+      return (await supabase.from('friendships').update({ status: 'accepted' })
+        .eq('requester_id', to).eq('addressee_id', owner)).error;
+    case 'friend-reject':
+      // Solo borra si sigue pendiente: un aviso antiguo no puede eliminar a un amigo
+      return (await supabase.from('friendships').delete()
+        .eq('requester_id', to).eq('addressee_id', owner).eq('status', 'pending')).error;
+    case 'friend-remove':
+      return (await supabase.from('friendships').delete().or(
+        `and(requester_id.eq.${owner},addressee_id.eq.${to}),and(requester_id.eq.${to},addressee_id.eq.${owner})`,
+      )).error;
+  }
+}
+
+async function flush(owner: string, notices: string[]) {
+  // Se relee en cada paso: un mensaje borrado mientras tanto ya no se envía
+  for (let [action] = getOutbox(owner); action; [action] = getOutbox(owner)) {
+    const error = await send(owner, action);
+    if (error && !isPermanent(error)) throw error; // sin red: se reintenta luego, en el mismo orden
+    if (error) {
+      notices.push(
+        action.type === 'message'
+          ? `No se pudo entregar: "${action.payload.content.slice(0, 40)}"`
+          : action.type === 'message-edit'
+            ? 'No se pudo editar el mensaje: solo es posible durante la primera hora y entre amigos.'
+            : action.type === 'message-delete'
+              ? 'No se pudo eliminar el mensaje: solo es posible durante la primera hora.'
+              : 'Una acción de amistad no se pudo completar.',
+      );
+    }
+    dequeue(action.id);
+  }
+}
+
+type Target = { id?: number; clientId?: string; queueId?: number };
+
+/** Edita un mensaje propio, haya salido ya o no */
+export function editMessage(owner: string, to: string, target: Target, content: string) {
+  const { id, clientId, queueId } = target;
+  if (queueId && clientId) updateOutbox(queueId, { type: 'message', payload: { to, content, clientId } });
+  enqueue(owner, { type: 'message-edit', payload: { to, content, id, clientId } });
+  return syncNow(owner);
+}
+
+/** Elimina un mensaje propio. Si aún no había salido, ya no se envía */
+export function deleteMessage(owner: string, to: string, target: Target) {
+  const { id, clientId, queueId } = target;
+  if (queueId) dequeue(queueId);
+  enqueue(owner, { type: 'message-delete', payload: { to, id, clientId } });
+  return syncNow(owner);
+}
+
+let onNotice: (message: string) => void = () => {};
+export function setNoticeHandler(handler: (message: string) => void) {
+  onNotice = handler;
+}
+
+let serverFailing = false;
+
+async function run(owner: string) {
+  const notices: string[] = [];
+  try {
+    await flush(owner, notices);
+    await syncProfile(owner, notices);
+    serverFailing = false;
+  } catch (e) {
+    // Los cambios siguen guardados. Si falla el servidor se avisa una sola vez.
+    if (isSessionError(e)) return checkSessionError(e); // otro dispositivo tomó la cuenta: se cierra la sesión
+    const message = friendlyError(e);
+    if (message === SERVER_ERROR && !serverFailing) {
+      serverFailing = true;
+      notices.push(message);
+    }
+  }
+  if (notices.length) onNotice(notices.join('\n'));
+}
+
+let queue: Promise<void> = Promise.resolve();
+
+/** Sincroniza todo. Las llamadas se encadenan: nunca corren dos a la vez. */
+export function syncNow(owner: string): Promise<void> {
+  queue = queue.then(() => run(owner));
+  return queue;
+}

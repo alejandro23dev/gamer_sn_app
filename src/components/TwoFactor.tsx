@@ -1,0 +1,129 @@
+// Verificación en dos pasos (Perfil > Seguridad). Con ella, además de la contraseña,
+// cada inicio de sesión pide un código que llega por correo.
+import { RefreshCw, ShieldCheck, ShieldOff } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { Switch, Text, View } from 'react-native';
+
+import { showDialog } from './Dialog';
+import { Sheet } from './Sheet';
+import { Button, ErrorNote, Field } from './ui';
+import { useCountdown } from '@/hooks/useCountdown';
+import { useOnline } from '@/hooks/useNetwork';
+import { AuthCodeError, OFFLINE_ERROR, friendlyError } from '@/lib/errors';
+import { tap } from '@/lib/haptics';
+import { RESEND_WAIT, sendCode, verifyCode } from '@/lib/security';
+import { supabase } from '@/lib/supabase';
+
+export function TwoFactor({ email }: { email: string }) {
+  const online = useOnline();
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  /** lo que se quiere hacer; mientras tenga valor, el panel del código está abierto */
+  const [target, setTarget] = useState<boolean | null>(null);
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [resendAt, setResendAt] = useState(0);
+  const wait = useCountdown(resendAt);
+
+  useEffect(() => {
+    if (!online) return;
+    supabase.rpc('security_status').then(({ data }) => {
+      if (data) setEnabled(!!(data as { two_factor: boolean }).two_factor);
+    });
+  }, [online]);
+
+  const purpose = (next: boolean) => (next ? 'enable_2fa' : 'disable_2fa');
+
+  /** Envía el código y abre el panel donde se escribe */
+  async function begin(next: boolean) {
+    if (!online) {
+      showDialog({ title: 'Sin conexión', message: OFFLINE_ERROR });
+      return;
+    }
+    tap();
+    setBusy(true);
+    try {
+      await sendCode(purpose(next));
+      setCode('');
+      setError(null);
+      setResendAt(Date.now() + RESEND_WAIT * 1000);
+      setTarget(next);
+    } catch (e) {
+      showDialog({ title: 'No se pudo enviar el código', message: friendlyError(e), danger: true });
+    }
+    setBusy(false);
+  }
+
+  async function resend() {
+    if (target === null) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await sendCode(purpose(target));
+      setResendAt(Date.now() + RESEND_WAIT * 1000);
+    } catch (e) {
+      if (e instanceof AuthCodeError && e.retryAfter) setResendAt(Date.now() + e.retryAfter * 1000);
+      setError(friendlyError(e));
+    }
+    setBusy(false);
+  }
+
+  async function confirm() {
+    if (target === null) return;
+    if (!/^\d{6}$/.test(code)) return setError('Escribe el código de 6 dígitos.');
+    setBusy(true);
+    setError(null);
+    try {
+      await verifyCode(purpose(target), code);
+      setEnabled(target);
+      setTarget(null);
+      showDialog({
+        title: target ? 'Verificación activada' : 'Verificación desactivada',
+        message: target
+          ? 'Desde ahora, al iniciar sesión te pediremos un código que enviaremos a tu correo.'
+          : 'Ya no te pediremos un código al iniciar sesión.',
+        icon: target ? ShieldCheck : ShieldOff,
+      });
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+    setBusy(false);
+  }
+
+  return (
+    <View className="gap-2 px-5">
+      <View className="flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
+        {enabled ? <ShieldCheck size={22} color="#34d399" /> : <ShieldOff size={22} color="#64748b" />}
+        <View className="flex-1">
+          <Text className="text-base font-bold text-white">Verificación en dos pasos</Text>
+          <Text className="text-xs leading-4 text-slate-400">
+            {enabled
+              ? 'Al iniciar sesión te pedimos, además, un código que enviamos a tu correo.'
+              : 'Añade un código por correo al iniciar sesión para proteger tu cuenta.'}
+          </Text>
+        </View>
+        <Switch accessibilityLabel="Verificación en dos pasos" value={!!enabled}
+          disabled={enabled === null || busy || !online}
+          trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
+          onValueChange={begin} />
+      </View>
+
+      <Sheet visible={target !== null} onClose={() => setTarget(null)}
+        title={target ? 'Activar verificación' : 'Desactivar verificación'}>
+        <View className="gap-3 px-5 pb-2">
+          <Text className="text-base leading-6 text-slate-300">
+            Hemos enviado un código de 6 dígitos a <Text className="font-bold text-white">{email}</Text>.
+            Escríbelo para {target ? 'activar' : 'desactivar'} la verificación en dos pasos.
+          </Text>
+          <Field icon={ShieldCheck} placeholder="Código de 6 dígitos" keyboardType="number-pad" maxLength={6}
+            autoComplete="one-time-code" textContentType="oneTimeCode" value={code}
+            onChangeText={(v) => setCode(v.replace(/\D/g, ''))} onSubmitEditing={confirm} />
+          <ErrorNote message={error} />
+          <Button title="Confirmar" icon={ShieldCheck} onPress={confirm} loading={busy} />
+          <Button title={wait ? `Reenviar código (${wait} s)` : 'Reenviar código'} icon={RefreshCw} variant="ghost"
+            disabled={wait > 0 || busy} onPress={resend} />
+        </View>
+      </Sheet>
+    </View>
+  );
+}

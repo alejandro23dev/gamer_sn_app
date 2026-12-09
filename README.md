@@ -1,0 +1,258 @@
+# Nexo Gamer
+
+Red social de jugadores: amigos, chat en tiempo real, jugadores en línea y quién juega a qué.
+Expo SDK 58 · TypeScript · NativeWind · Supabase.
+
+## Puesta en marcha
+
+1. **Base de datos:** en Supabase abre *SQL Editor*, pega todo [db.sql](db.sql) y pulsa *Run*.
+2. **Credenciales:** en `.env` escribe los dos valores (*Project Settings > API Keys*):
+
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+   ```
+
+   La clave *anon* antigua también sirve. **Nunca** pongas aquí la clave secreta (`service_role`).
+3. **Arrancar:** `npx expo start -c` y abre la app con Expo Go (versión para SDK 58).
+
+4. **Correos y seguridad de la cuenta:** los códigos de acceso se envían con Resend desde una Edge Function.
+   Sin ella no se puede registrar nadie: sigue los pasos de [Seguridad de la cuenta](#seguridad-de-la-cuenta).
+
+## Plataforma principal
+
+Cada jugador elige PC, PlayStation, Xbox, Switch o Móvil (al registrarse; quien ya tenía cuenta,
+al abrir la app). Su logo aparece junto al nombre y sirve de filtro en *Social > Buscar*.
+
+## Alias y avatares
+
+El alias es único y solo admite de 3 a 20 letras minúsculas (sin ñ ni tildes) y números.
+No se suben fotos: cada jugador elige uno de los 35 personajes de [avatars.tsx](src/components/avatars.tsx)
+y un color de fondo. Para añadir otro, dibújalo ahí y ponle nombre en la lista.
+
+## Seguridad de la cuenta
+
+Todo pasa por la Edge Function [nexo-auth](supabase/functions/nexo-auth/index.ts): la clave de Resend y la
+`service_role` solo viven allí, la app nunca las tiene.
+
+### Puesta en marcha (una vez)
+
+1. Vuelve a ejecutar [db.sql](db.sql) en el SQL Editor (es repetible).
+2. En Supabase, *Authentication > Sign In / Providers*: deja **Confirm email activado** (así Supabase no
+   deja entrar a nadie sin verificar) y **desactiva "Allow new users to sign up"**: las cuentas las crea
+   la función, y así nadie puede saltarse el código llamando directamente a la API de Supabase.
+3. Crea una cuenta en [Resend](https://resend.com), verifica tu dominio (sin dominio verificado solo envía a
+   tu propio correo) y crea una API key.
+4. Despliega la función con la [CLI de Supabase](https://supabase.com/docs/guides/cli):
+
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref TU-PROYECTO
+   npx supabase secrets set RESEND_API_KEY=re_... RESEND_FROM="Nexo Gamer <no-reply@tudominio.com>" CODE_PEPPER=$(openssl rand -hex 32)
+   npx supabase functions deploy nexo-auth --no-verify-jwt
+   ```
+
+   `--no-verify-jwt` es necesario: registrarse y recuperar la contraseña ocurren sin sesión, y las claves
+   `sb_publishable_...` no son un JWT. La función valida por su cuenta la sesión en las acciones que la piden.
+   Opcional: `RESEND_DAILY_LIMIT` (por defecto 100, el tope diario del plan gratuito de Resend).
+
+### Qué hace
+
+| Flujo | Cómo |
+| --- | --- |
+| **Verificar el correo** | Al registrarse se crea la cuenta sin verificar y llega un código de 6 dígitos. Sin él no se puede iniciar sesión. |
+| **Recuperar la contraseña** | *¿Olvidaste tu contraseña?* → código por correo + contraseña nueva. Cierra todas las sesiones abiertas y avisa por correo. |
+| **Verificación en dos pasos** | *Perfil > Seguridad*. Se activa y desactiva confirmando con un código por correo. Una vez activa, cada inicio de sesión pide otro. |
+| **Cambiar contraseña** | *Perfil > Seguridad*, con la contraseña actual; después llega un correo de aviso. |
+
+El código caduca a los 10 minutos, sirve una vez y se bloquea tras 5 fallos. En la base de datos solo se
+guarda su huella, en `profiles.access_token`, y se borra al validarlo (o al caducar). Se vuelve a rellenar
+cuando alguien con la verificación en dos pasos inicia sesión.
+
+**El paso queda guardado en el teléfono** ([authStep.ts](src/lib/authStep.ts)): si alguien se registra y cierra
+la app, al abrirla vuelve a la pantalla del código (también la espera para reenviarlo). Lo mismo con el segundo
+paso del inicio de sesión: hasta que no se completa o se cancela, la app no se abre.
+
+### Una sola sesión por cuenta
+
+Al iniciar sesión en un dispositivo, el servidor lo deja como el único (`device_sessions`) y cierra los
+demás. El que fue relevado se entera en cuanto hace cualquier petición (como mucho 30 s: el latido de
+presencia), cierra la sesión y avisa. Quien tiene la verificación en dos pasos no echa a nadie hasta que
+escribe el código: conocer la contraseña no basta para sacar al dueño.
+
+### Límites y registro de correos
+
+- `rate_limits` cuenta peticiones por clave y ventana (`hit_rate_limit` en db.sql, reutilizable desde cualquier
+  función). La función aplica: 20 correos por IP y hora, 5 del mismo tipo por correo y hora, 60 s entre uno y
+  otro, un tope diario global (el de Resend) y límites propios para comprobar códigos y crear cuentas.
+  Cambia los números en `LIMITS`, arriba de [index.ts](supabase/functions/nexo-auth/index.ts).
+- `email_requests` guarda **cada intento** de enviar un correo, salga o no (`sent`, `rate_limited`, `failed`,
+  `ignored`) con correo, finalidad, IP y fecha. Por ejemplo, para ver quién más lo ha pedido hoy:
+
+  ```sql
+  select lower(email), purpose, count(*) from email_requests
+  where created_at > now() - interval '1 day' group by 1, 2 order by 3 desc;
+  ```
+
+- Las invitaciones a jugar también usan `rate_limits`.
+
+## Privacidad
+
+En *Perfil > Seguridad* se puede desactivar *Mostrar en línea*: los demás te ven desconectado y no ven
+a qué juegas. Lo aplica la base de datos, que no permite leer los perfiles saltándose ese ajuste.
+Supabase puede señalar la vista `player_status` como "security definer": es intencionado.
+
+## Mensajes
+
+- **Estados** en tus mensajes: reloj (pendiente), ✓ enviado, ✓✓ recibido y ✓✓ de color leído.
+  Al tocar un mensaje tuyo se ve la hora de cada uno.
+- **Recibido** significa que la app del otro jugador lo ha descargado. Con su app cerrada,
+  la notificación puede llegar antes de que aparezca como recibido.
+- **Editar y eliminar:** solo tus mensajes y durante la primera hora (lo comprueba el servidor,
+  también para cambios hechos sin conexión). El chat indica *Editado* o *Se eliminó este mensaje*.
+
+La frase de perfil por defecto es *Estoy en NexoGamer!*.
+
+## Cuentas enlazadas
+
+En el perfil cada jugador escribe su código de amigo de Steam (o el enlace de su perfil), su
+gamertag de Xbox y su Online ID de PlayStation. No se verifican ni se importan amigos. No hay que
+configurar nada en Supabase aparte de `db.sql`.
+
+Cualquiera que visite su perfil ve esas cuentas y puede tocarlas (`src/lib/accounts.ts`):
+
+| Cuenta | Al tocarla |
+| --- | --- |
+| PlayStation | Su perfil en PS App (o en el navegador) |
+| Steam con código o enlace | Su perfil en la app de Steam (o en el navegador) |
+| Steam solo con el nombre | Búsqueda de ese nombre en Steam: no es único |
+| Xbox | Su perfil en xbox.com: la app de Xbox no admite enlaces a perfiles |
+
+*Perfil > Compartir mi perfil* envía el alias y un enlace `nexogamer://player/<id>`, que abre el
+perfil a quien tenga la app. Algunas apps de mensajería no dejan tocar ese tipo de enlace: para
+eso haría falta una dirección web propia.
+
+## Notificaciones push
+
+| Aviso | Botones | Al tocarlo |
+| --- | --- | --- |
+| Mensaje nuevo | Responder | Abre el chat |
+| Solicitud de amistad | Aceptar · Rechazar | Abre el perfil |
+| Solicitud aceptada | | Abre el perfil |
+
+Los avisos de un mismo chat se agrupan, no suenan si ya estás en ese chat y se borran al leerlo.
+Android tiene un canal para *Mensajes* y otro para *Amistades*, que se pueden silenciar por separado.
+
+### Activarlas
+
+No funcionan en la web, en emuladores ni en Expo Go en Android: hace falta un teléfono y una compilación propia.
+
+1. Vuelve a ejecutar `db.sql` en Supabase (crea los disparadores que envían los avisos).
+2. `npx eas-cli@latest init` (añade el `projectId` a `app.json`).
+3. Solo Android, [credenciales FCM V1](https://docs.expo.dev/push-notifications/fcm-credentials/):
+   - Crea un proyecto en Firebase y añade una app Android con el paquete `com.nexogamer.app`.
+   - Guarda `google-services.json` en la raíz y añade en `app.json`, dentro de `android`:
+     `"googleServicesFile": "./google-services.json"`.
+   - En Firebase genera una clave de cuenta de servicio y súbela con `npx eas-cli@latest credentials`.
+     Esa clave es secreta: no la guardes en el proyecto.
+4. Compila e instala:
+
+```bash
+npx expo install expo-dev-client
+npx eas-cli@latest build --profile development --platform android
+```
+
+iOS necesita una cuenta de Apple Developer de pago.
+
+Para probar hacen falta dos cuentas: envía desde una y deja la app de la otra en segundo plano.
+Si no llega nada, revisa en el SQL Editor las respuestas de Expo:
+`select * from net._http_response order by id desc limit 5;`
+
+El icono de la app y el splash nativo también se ven solo en una compilación propia, no en Expo Go.
+
+## Cómo funciona "en línea" y "jugando"
+
+- **En línea:** solo con la app abierta. Al salir de ella o cerrar sesión se quita al momento; si el
+  teléfono no llega a avisar (sin batería, sin red), caduca a los 90 segundos.
+- **Jugando:** se activa con *Estoy jugando* y caduca a las 4 horas o al cerrar sesión. No cuenta
+  como estar en línea.
+
+## Invitar a un amigo a jugar
+
+En la pantalla de un juego, tras pulsar *Estoy jugando* aparece *Invitar a un amigo*. Muestra tus amigos
+(los conectados primero) y al tocar *Invitar* les llega un mensaje —con su notificación push— del tipo
+«🎮 ¡Te invito a jugar a Elden Ring!». Lo comprueba el servidor (`invite_to_game`): solo amigos, solo mientras
+juegas a ese juego, y con límite de 1 invitación por amigo cada 10 minutos y 20 por hora. Necesita conexión.
+
+## Juegos favoritos
+
+La estrella de cada portada marca un favorito. Salen primero en Inicio y en Juegos, se guardan en
+la cuenta y solo los ve su dueño.
+
+## Modo sin conexión
+
+Las pantallas leen siempre de la copia del teléfono (SQLite), así que abren al instante.
+La primera vez se descarga todo (juegos, perfiles de amigos y el historial de chats) y las
+portadas se guardan como archivos. Después, [pull.ts](src/lib/pull.ts) pide con una sola
+llamada (`pull_changes`) únicamente lo que haya cambiado. Quién está en línea se consulta
+aparte, cada 20 segundos. En web se usa el almacenamiento del navegador.
+
+Sin conexión puedes ver juegos, amigos y chats guardados, cambiar alias, avatar, frase,
+cuentas enlazadas y juego actual, escribir mensajes y gestionar amistades. Al volver la conexión
+se sube todo ([useSync](src/hooks/useSync.ts)).
+
+- Si un dato cambió en los dos lados, **gana el cambio más reciente**, dato por dato.
+- Si el alias elegido sin conexión ya está ocupado, se conserva el anterior y se avisa.
+- Registrarse, iniciar sesión, la verificación por correo y las invitaciones necesitan conexión.
+
+## GAMER POINTS (GP)
+
+Los otorga solo el servidor; la app no puede modificarlos. Los valores están en la tabla
+`gp_rules`. Enlazar cada cuenta cuenta una vez, igual que cada amigo distinto.
+
+Para premiar algo nuevo: añade una fila en `gp_rules` y llama a `award_gp` desde un trigger.
+
+### Racha diaria
+
+En Inicio, con conexión, se reclama una vez al día: 10 GP el primer día, 20 el segundo... hasta
+70 el séptimo. Tras el día 7 la racha vuelve a empezar en 10 GP, igual que si se salta un día. El paso se
+cambia en `gp_rules`, fila `daily`. El día lo calcula el servidor con la zona horaria del teléfono.
+
+## Anuncios
+
+Solo los crea el administrador. Se muestran cada vez que se abre la app, entre
+`date_start` y `date_end`. Ocupan la pantalla completa y el usuario no puede cerrarlos: se van al
+terminar su tiempo, de 15 segundos como máximo. Si hay varios vigentes, salen uno tras otro.
+
+1. Para la imagen: Supabase > *Storage > ads* > sube el archivo y copia su URL pública.
+2. *Table Editor > ads > Insert row*:
+
+| Columna | Qué poner |
+| --- | --- |
+| `image` | La URL de la imagen, mejor vertical de 1080×1920 (puede quedar vacía si hay texto) |
+| `body` | El texto; con imagen se superpone abajo (puede quedar vacío) |
+| `time` | Segundos en pantalla, de 1 a 15 |
+| `date_start` / `date_end` | Cuándo empieza y cuándo deja de mostrarse |
+| `user_views` | No tocar: la app anota ahí quién lo ha visto |
+
+## Errores
+
+El usuario nunca ve mensajes técnicos: todo pasa por [errors.ts](src/lib/errors.ts). El detalle real
+sale en la consola de desarrollo con el prefijo `[error]`.
+
+## Añadir juegos
+
+En Supabase, *Table Editor > games*. `cover_url` es la portada vertical y `banner_url` la horizontal.
+Sin imagen, la app dibuja una portada con `accent_color`. Con `steam_app_id`, `db.sql` rellena las portadas desde Steam (`cover_url` vertical 2:3, 600x900;
+`banner_url` horizontal, 1920x620).
+
+## Estructura
+
+| Carpeta | Contenido |
+| --- | --- |
+| `src/app` | Pantallas (Expo Router) |
+| `src/hooks` | Red, sincronización y contenido con caché |
+| `src/components` | Interfaz reutilizable y splash animado |
+| `src/context` | Sesión, datos globales y tiempo real |
+| `src/lib` | Cliente de Supabase, notificaciones y datos locales |
+| `supabase/functions` | Edge Function `nexo-auth` (códigos por correo con Resend) |

@@ -1,0 +1,366 @@
+import { router } from 'expo-router';
+import {
+  AtSign, Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, LogOut, Pencil, Share2, Square,
+} from 'lucide-react-native';
+import { useState, type ReactNode } from 'react';
+import { KeyboardAvoidingView, ScrollView, Switch, Text, View } from 'react-native';
+import Animated, { FadeInRight } from 'react-native-reanimated';
+
+import { Avatar, avatarColors } from '@/components/Avatar';
+import { avatarKey, avatarList } from '@/components/avatars';
+import { ChangePassword } from '@/components/ChangePassword';
+import { showDialog } from '@/components/Dialog';
+import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
+import { GpChip } from '@/components/Gp';
+import { PlatformHelp } from '@/components/PlatformHelp';
+import { PlatformBadge, PlatformPicker } from '@/components/platforms';
+import { PickerSheet, Sheet } from '@/components/Sheet';
+import { Bone, ProfileSkeleton } from '@/components/Skeleton';
+import { TwoFactor } from '@/components/TwoFactor';
+import { Background, Button, Field, Header, Pressy, Section, Segmented } from '@/components/ui';
+import { useAppData } from '@/context/AppData';
+import { useAuth } from '@/context/Auth';
+import { useAutoSave } from '@/hooks/useAutoSave';
+import { useLocal } from '@/hooks/useLocal';
+import { useOnline } from '@/hooks/useNetwork';
+import { cleanSteam, steamPath } from '@/lib/accounts';
+import { ALIAS, ALIAS_RULE, cleanAlias } from '@/lib/alias';
+import { ALIAS_TAKEN, friendlyError } from '@/lib/errors';
+import { tap } from '@/lib/haptics';
+import { countPending, getPending, readCache, setPending } from '@/lib/local';
+import { overlayAccounts } from '@/lib/overlay';
+import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
+import { shareProfile } from '@/lib/share';
+import { supabase } from '@/lib/supabase';
+import type { LinkedAccount, Player, Provider } from '@/lib/types';
+
+const DEFAULT_BIO = 'Estoy en NexoGamer!'; // igual que en db.sql
+
+const TABS = ['Información', 'Cuentas', 'Seguridad'] as const;
+
+type Picker = 'country' | 'lang_primary' | 'lang_secondary';
+
+function HelpButton({ name, onPress }: { name: string; onPress: () => void }) {
+  return (
+    <Pressy label={`Cómo enlazar ${name}`} onPress={onPress}
+      className="h-9 w-9 items-center justify-center rounded-full bg-cyan-400/15">
+      <CircleHelp size={20} color="#22d3ee" />
+    </Pressy>
+  );
+}
+
+function PlatformCard({ name, onHelp, children }: { name: string; onHelp: () => void; children: ReactNode }) {
+  return (
+    <View className="mx-5 mb-3 gap-3 rounded-2xl bg-white/5 p-4">
+      <View className="flex-row items-center gap-3">
+        <Text className="text-base font-bold text-white">{name}</Text>
+        <HelpButton name={name} onPress={onHelp} />
+      </View>
+      {children}
+    </View>
+  );
+}
+
+function Selector({ label, value, placeholder, icon, onPress }: {
+  label: string;
+  value: string;
+  placeholder: string;
+  icon: ReactNode;
+  onPress: () => void;
+}) {
+  return (
+    <Pressy label={label} onPress={onPress}>
+      <View className="h-14 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4">
+        {icon}
+        <View className="flex-1">
+          <Text className="text-[11px] text-slate-400">{label}</Text>
+          <Text className={`text-base ${value ? 'text-white' : 'text-slate-500'}`} numberOfLines={1}>
+            {value || placeholder}
+          </Text>
+        </View>
+        <ChevronDown size={18} color="#64748b" />
+      </View>
+    </Pressy>
+  );
+}
+
+function ProfileForm({ profile }: { profile: Player }) {
+  const { session, refreshProfile, signOut } = useAuth();
+  const { gameById, gpRules, refresh } = useAppData();
+  const online = useOnline();
+  const tabSpace = useTabSpace();
+  const me = session!.user.id;
+  const [avatarOpen, setAvatarOpen] = useState(false);
+  const [picker, setPicker] = useState<Picker | null>(null);
+  const [help, setHelp] = useState<Provider | null>(null);
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Información');
+
+  const accounts = useLocal(
+    () => overlayAccounts(me, readCache<LinkedAccount[]>(me, 'accounts') ?? [], getPending(me)),
+    me,
+  );
+  const account = (p: Provider) => accounts.find((a) => a.provider === p);
+  const playing = profile.current_game_id ? gameById.get(profile.current_game_id) : null;
+
+  /** Guarda en el teléfono (se ve al instante) y sube cuando haya conexión */
+  function change(field: string, value: string) {
+    setPending(me, field, value);
+    refreshProfile().then(refresh);
+  }
+  const simple = (field: string) => async (value: string) => {
+    change(field, value);
+    return null;
+  };
+
+  const alias = useAutoSave(profile.alias, async (value) => {
+    const next = value.trim();
+    if (!ALIAS.test(next)) return ALIAS_RULE;
+    // Con conexión se comprueba ya; sin ella se comprobará al sincronizar
+    if (online && next !== profile.alias) {
+      const { data, error } = await supabase.rpc('alias_available', { p_alias: next });
+      if (error) return friendlyError(error);
+      if (data === false) return ALIAS_TAKEN;
+    }
+    change('alias', next);
+    return null;
+  });
+
+  // Si se deja vacía, vuelve la frase por defecto
+  const bio = useAutoSave(profile.bio, async (value) => simple('bio')(value.trim() ? value : DEFAULT_BIO));
+
+  const avatar = useAutoSave(`${profile.avatar_icon}|${profile.avatar_color}`, async (value) => {
+    const [icon, color] = value.split('|');
+    if (icon !== profile.avatar_icon) setPending(me, 'avatar_icon', icon);
+    if (color !== profile.avatar_color) setPending(me, 'avatar_color', color);
+    refreshProfile();
+    return null;
+  });
+  const [icon, color] = avatar.value.split('|');
+
+  const steamName = account('steam')?.external_name ?? '';
+  const xboxName = account('xbox')?.external_name ?? '';
+  const psnName = account('psn')?.external_name ?? '';
+  const steam = useAutoSave(steamName, async (v) => (v.trim() === steamName ? null : simple('steam')(v.trim())));
+  const xbox = useAutoSave(xboxName, async (v) => (v.trim() === xboxName ? null : simple('xbox')(v.trim())));
+  const psn = useAutoSave(psnName, async (v) => (v.trim() === psnName ? null : simple('psn')(v.trim())));
+
+  const platform = useAutoSave(profile.platform ?? '', simple('platform'));
+  const country = useAutoSave(profile.country ?? '', simple('country'));
+  const primary = useAutoSave(profile.lang_primary ?? '', async (value) => {
+    change('lang_primary', value);
+    if (value && value === profile.lang_secondary) change('lang_secondary', '');
+    return null;
+  });
+  const secondary = useAutoSave(profile.lang_secondary ?? '', simple('lang_secondary'));
+  const pickers = { country, lang_primary: primary, lang_secondary: secondary };
+  const visible = useAutoSave(String(profile.show_online ?? true), simple('show_online'));
+  const isVisible = visible.value === 'true';
+
+  async function confirmSignOut() {
+    const waiting = countPending(me);
+    const accepted = await showDialog({
+      title: '¿Cerrar sesión?',
+      message: waiting
+        ? `Tiene cambios sin subir (${waiting}). Se conservarán y se subirán cuando vuelva a entrar.`
+        : 'Tendrá que escribir su correo y contraseña para volver a entrar.',
+      confirmText: 'Aceptar',
+      cancelText: 'Cancelar',
+      danger: true,
+      icon: LogOut,
+    });
+    if (accepted) await signOut();
+  }
+
+  return (
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: tabSpace }}>
+        <View className="items-center gap-2">
+          <Pressy label="Cambiar avatar y color" onPress={() => setAvatarOpen(true)}>
+            <Avatar icon={icon} color={color} size={112} />
+            <View className="absolute -bottom-1 -right-1 h-10 w-10 items-center justify-center rounded-full border-4 border-night bg-cyan-500">
+              <Pencil size={15} color="#fff" />
+            </View>
+          </Pressy>
+          <View className="flex-row items-center gap-2 px-6">
+            <Text className="shrink text-2xl font-black text-white" numberOfLines={1}>{profile.alias}</Text>
+            <PlatformBadge platform={platform.value} size={24} />
+          </View>
+          <Text className="text-xs text-slate-400">{session!.user.email}</Text>
+        </View>
+
+        <View className="mx-5 mt-3">
+          <Button title="Compartir mi perfil" icon={Share2} onPress={() => shareProfile(me, profile.alias)} />
+        </View>
+
+        {playing && (
+          <View className="mx-5 mt-4 gap-3 rounded-2xl bg-cyan-500/10 p-4">
+            <Pressy label={playing.title} onPress={() => router.push(`/game/${playing.id}`)}>
+              <Text className="text-center text-cyan-200">Jugando a <Text className="font-bold">{playing.title}</Text></Text>
+            </Pressy>
+            <Button title="Dejar de jugar" icon={Square} variant="ghost" onPress={() => change('playing', '')} />
+          </View>
+        )}
+
+        <View className="mt-5">
+          <Segmented options={TABS} value={tab} onChange={setTab} />
+        </View>
+
+        <Animated.View key={tab} entering={FadeInRight.duration(220)}>
+          {tab === 'Información' && (
+            <>
+              <Section title="Tu alias" />
+              <View className="gap-2 px-5">
+                <Field icon={AtSign} placeholder="Alias" maxLength={20} value={alias.value}
+                  error={alias.error ?? undefined} onChangeText={(v) => alias.change(cleanAlias(v))} />
+              </View>
+
+              <Section title="Plataforma principal" />
+              <View className="gap-2 px-5">
+                <PlatformPicker value={platform.value} onChange={platform.change} />
+              </View>
+
+              <Section title="Sobre ti" />
+              <View className="gap-2 px-5">
+                <Field icon={Gamepad2} placeholder="Una frase corta" value={bio.value} onChangeText={bio.change}
+                  maxLength={160} autoCapitalize="sentences" autoCorrect />
+              </View>
+
+              <Section title="País e idiomas" />
+              <View className="gap-2 px-5">
+                <Selector label="País" placeholder="Elige tu país" onPress={() => setPicker('country')}
+                  value={countryName(country.value)}
+                  icon={country.value ? <Text className="text-xl">{flag(country.value)}</Text> : <Globe size={18} color="#64748b" />} />
+                <Selector label="Idioma principal" placeholder="Elige un idioma" onPress={() => setPicker('lang_primary')}
+                  value={languageName(primary.value)} icon={<Languages size={18} color="#64748b" />} />
+                <Selector label="Idioma secundario" placeholder="Opcional" onPress={() => setPicker('lang_secondary')}
+                  value={languageName(secondary.value)} icon={<Languages size={18} color="#64748b" />} />
+              </View>
+            </>
+          )}
+
+          {tab === 'Cuentas' && (
+            <>
+              <Section title="Cuentas enlazadas" />
+              <PlatformCard name="Steam" onHelp={() => setHelp('steam')}>
+                <Field icon={Gamepad2} placeholder="Código de amigo o enlace" value={steam.value}
+                  onChangeText={(v) => steam.change(cleanSteam(v))} maxLength={200} />
+                {!!steam.value.trim() && !steamPath(steam.value) && (
+                  <Text className="text-xs leading-4 text-amber-200">
+                    Con solo el nombre, tus amigos tendrán que buscarte. Pon tu código de amigo para que entren directo a tu perfil.
+                  </Text>
+                )}
+              </PlatformCard>
+              <PlatformCard name="Xbox / Microsoft" onHelp={() => setHelp('xbox')}>
+                <Field icon={Gamepad2} placeholder="Tu gamertag" value={xbox.value} onChangeText={xbox.change} maxLength={64} />
+              </PlatformCard>
+              <PlatformCard name="PlayStation" onHelp={() => setHelp('psn')}>
+                <Field icon={Gamepad2} placeholder="Tu Online ID de PSN" value={psn.value} onChangeText={psn.change} maxLength={64} />
+              </PlatformCard>
+              <Text className="mx-6 text-xs text-slate-500">
+                Estas cuentas no importan amigos. Quien visite tu perfil podrá verlas y abrirlas para añadirte allí.
+              </Text>
+
+              <Section title="Cómo ganar GP" />
+              <View className="mx-5 gap-2 rounded-2xl bg-amber-400/10 p-4">
+                {!gpRules.length && <><Bone h={14} /><Bone w="80%" h={14} /></>}
+                {gpRules.map((rule) => (
+                  <View key={rule.code} className="flex-row justify-between gap-3">
+                    <Text className="flex-1 text-slate-200">{rule.description}</Text>
+                    <Text className="font-black text-amber-300">+{rule.points} GP</Text>
+                  </View>
+                ))}
+              </View>
+            </>
+          )}
+
+          {tab === 'Seguridad' && (
+            <>
+              <Section title="Privacidad" />
+              <View className="gap-2 px-5">
+                <View className="flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
+                  {isVisible ? <Eye size={22} color="#34d399" /> : <EyeOff size={22} color="#64748b" />}
+                  <View className="flex-1">
+                    <Text className="text-base font-bold text-white">Mostrar en línea</Text>
+                    <Text className="text-xs leading-4 text-slate-400">
+                      {isVisible
+                        ? 'Los demás ven cuándo estás conectado y a qué juegas.'
+                        : 'Apareces desconectado y nadie ve a qué juegas.'}
+                    </Text>
+                  </View>
+                  <Switch accessibilityLabel="Mostrar en línea" value={isVisible}
+                    trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
+                    onValueChange={(next) => { tap(); visible.change(String(next)); }} />
+                </View>
+              </View>
+
+              <Section title="Verificación en dos pasos" />
+              <TwoFactor email={session!.user.email ?? ''} />
+
+              <Section title="Cambiar contraseña" />
+              <ChangePassword email={session!.user.email ?? ''} />
+
+              <Section title="Sesión" />
+              <Text className="mx-6 mb-3 text-xs leading-4 text-slate-500">
+                Tu cuenta solo puede estar abierta en un dispositivo a la vez: si entras en otro, este se cierra.
+              </Text>
+              <View className="px-5">
+                <Button title="Cerrar sesión" icon={LogOut} variant="danger" onPress={confirmSignOut} />
+              </View>
+            </>
+          )}
+        </Animated.View>
+      </ScrollView>
+
+      <Sheet visible={avatarOpen} title="Tu avatar" onClose={() => setAvatarOpen(false)}>
+        <ScrollView style={{ flexGrow: 0 }}
+          contentContainerStyle={{ alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingBottom: 8 }}>
+          <Avatar icon={icon} color={color} size={96} />
+          <View className="flex-row flex-wrap justify-center gap-1.5">
+            {avatarList.map(({ key, name }) => (
+              <Pressy key={key} label={`Avatar ${name}`} onPress={() => avatar.change(`${key}|${color}`)}>
+                <View className={`rounded-[20px] border-2 p-0.5 ${avatarKey(icon) === key ? 'border-cyan-300' : 'border-transparent'}`}>
+                  <Avatar icon={key} color={color} size={54} />
+                </View>
+              </Pressy>
+            ))}
+          </View>
+          <View className="flex-row flex-wrap justify-center gap-2">
+            {avatarColors.map((c) => (
+              <Pressy key={c} label={`Color ${c}`} onPress={() => avatar.change(`${icon}|${c}`)}>
+                <View className="h-9 w-9 items-center justify-center rounded-full" style={{ backgroundColor: c }}>
+                  {color === c && <Check color="#fff" size={18} />}
+                </View>
+              </Pressy>
+            ))}
+          </View>
+        </ScrollView>
+      </Sheet>
+
+      <PickerSheet
+        visible={!!picker}
+        title={picker === 'country' ? 'País' : picker === 'lang_primary' ? 'Idioma principal' : 'Idioma secundario'}
+        options={picker === 'country'
+          ? COUNTRIES
+          : LANGUAGES.filter((l) => picker !== 'lang_secondary' || l.code !== primary.value)}
+        flags={picker === 'country'}
+        noneLabel="Sin indicar"
+        selected={picker ? pickers[picker].value : ''}
+        onSelect={(code) => picker && pickers[picker].change(code)}
+        onClose={() => setPicker(null)}
+      />
+      <PlatformHelp provider={help} onClose={() => setHelp(null)} />
+    </KeyboardAvoidingView>
+  );
+}
+
+export default function Profile() {
+  const { profile } = useAuth();
+  return (
+    <TabScene name="profile">
+      <Background tint={`${profile?.avatar_color ?? '#1b1f4b'}66`}>
+        <Header title="Mi perfil" right={profile ? <GpChip points={profile.gp ?? 0} /> : null} />
+        {profile ? <ProfileForm profile={profile} /> : <ProfileSkeleton />}
+      </Background>
+    </TabScene>
+  );
+}

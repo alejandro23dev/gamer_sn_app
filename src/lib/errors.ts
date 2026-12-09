@@ -1,0 +1,66 @@
+// Único punto donde un error técnico se convierte en lo que lee el usuario.
+// El detalle real solo se escribe en la consola de desarrollo.
+export const SERVER_ERROR = 'Ha ocurrido un error en el servidor, inténtelo más tarde.';
+export const OFFLINE_ERROR = 'No se pudo conectar. Revise su conexión a internet.';
+export const ALIAS_TAKEN = 'Su alias ya está registrado.';
+export const EMAIL_TAKEN = 'Su correo ya está registrado.';
+export const SESSION_REPLACED = 'Tu cuenta se ha abierto en otro dispositivo. Solo puede estar activa en uno a la vez.';
+
+/** Código de error de la base de datos cuando esta sesión ya no es la activa (db.sql: assert_session) */
+export const SESSION_REPLACED_CODE = 'NX001';
+
+/** Error que devuelve la función nexo-auth: `code` dice qué pasó y `retryAfter` cuánto esperar */
+export class AuthCodeError extends Error {
+  constructor(public code: string, public retryAfter?: number) {
+    super(code);
+  }
+}
+
+export const isSessionError = (error: unknown) =>
+  (error as { code?: string } | null)?.code === SESSION_REPLACED_CODE;
+
+function waitText(seconds?: number) {
+  if (!seconds) return 'unos minutos';
+  return seconds < 90 ? `${seconds} segundos` : `${Math.ceil(seconds / 60)} minutos`;
+}
+
+const CODE_ERRORS: Record<string, string> = {
+  invalid_code: 'El código no es correcto.',
+  code_expired: 'El código ha caducado. Pide uno nuevo.',
+  too_many_attempts: 'Demasiados intentos con ese código. Pide uno nuevo.',
+  invalid_email: 'Escribe un correo válido.',
+  invalid_alias: 'El alias no es válido.',
+  invalid_platform: 'Elige la plataforma en la que más juegas.',
+  weak_password: 'La contraseña necesita al menos 8 caracteres y no puede ser demasiado débil.',
+  send_failed: 'No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.',
+  unauthorized: 'Tu sesión ha caducado. Vuelve a iniciar sesión.',
+  forbidden: 'Esta acción no está disponible ahora. Vuelve a iniciar sesión.',
+  already_enabled: 'La verificación en dos pasos ya está activada.',
+  not_enabled: 'La verificación en dos pasos no está activada.',
+};
+
+export function friendlyError(error: unknown): string {
+  const detail = (error ?? {}) as { message?: string; code?: string; retryAfter?: number };
+  const code = detail.code ?? '';
+  const message = String(typeof error === 'string' ? error : (detail.message ?? '')).toLowerCase();
+  if (__DEV__) console.log('[error]', code, message);
+
+  if (code === 'rate_limited') return `Demasiados intentos. Espera ${waitText(detail.retryAfter)}.`;
+  if (code === 'alias_taken') return ALIAS_TAKEN;
+  if (code === 'email_taken') return EMAIL_TAKEN;
+  if (CODE_ERRORS[code]) return CODE_ERRORS[code];
+  if (code === SESSION_REPLACED_CODE) return SESSION_REPLACED;
+  if (code === 'NX003') return 'Ya enviaste una invitación hace poco. Espera unos minutos.';
+  if (code === '23505' && message.includes('alias')) return ALIAS_TAKEN;
+  if (code === 'user_already_exists' || code === 'email_exists' || message.includes('already registered')) {
+    return EMAIL_TAKEN;
+  }
+  if (code === 'invalid_credentials' || message.includes('invalid login')) return 'Correo o contraseña incorrectos.';
+  if (code === 'email_not_confirmed') return 'Verifica tu correo antes de entrar.';
+  if (code === 'same_password') return 'La nueva contraseña debe ser distinta de la actual.';
+  if (code === 'otp_expired' || code === 'session_not_found') return 'El enlace ha caducado. Pide uno nuevo.';
+  if (code === 'weak_password') return 'La contraseña es demasiado débil.';
+  if (code.includes('rate_limit') || message.includes('rate limit')) return 'Demasiados intentos. Espere unos minutos.';
+  if (/network request failed|failed to fetch|fetch failed|failed to send a request/.test(message)) return OFFLINE_ERROR;
+  return SERVER_ERROR;
+}

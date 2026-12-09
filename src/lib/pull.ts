@@ -1,0 +1,104 @@
+// Descarga a la copia local los juegos, amigos y chats. La primera vez se trae todo;
+// después solo lo que haya cambiado. Las pantallas leen siempre de la copia local.
+import { unwrap } from './api';
+import { downloadCovers } from './covers';
+import { deleteChats, getOutbox, getRows, readCache, saveMessages, saveRows, writeCache } from './local';
+import { supabase } from './supabase';
+import type { Friendship, Game, GpRule, KnownPlayer, Message, Presence } from './types';
+
+const PAGE = 500; // el mismo tope que pull_changes en db.sql
+const OVERLAP = 30000; // solape por si dos cambios se guardaron desordenados
+
+type PresenceRow = Presence[string] & { id: string };
+
+type Changes = {
+  games: (Game & { updated_at: string })[];
+  game_ids: string[];
+  gp_rules: GpRule[];
+  friendships: Friendship[];
+  related: string[];
+  players: Omit<KnownPlayer, 'current_game_id' | 'is_online'>[];
+  presence: PresenceRow[];
+  messages: Message[];
+};
+
+const latest = (dates: string[], previous: string | null) =>
+  dates.reduce((max, date) => (!max || Date.parse(date) > Date.parse(max) ? date : max), previous);
+
+function savePresence(owner: string, rows: PresenceRow[]) {
+  // siempre en el mismo orden: si nadie cambió de estado, no se repinta nada
+  const sorted = [...rows].sort((a, b) => a.id.localeCompare(b.id));
+  writeCache(owner, 'presence', Object.fromEntries(
+    sorted.map((p) => [p.id, { is_online: p.is_online, current_game_id: p.current_game_id }])));
+}
+
+let sessionNumber = 0;
+/** Al cerrar sesión: lo que esté en camino ya no se guarda */
+export function cancelPulls() {
+  sessionNumber++;
+}
+
+/** Quién está en línea y a qué juega: lo único que se consulta a menudo */
+export async function pullPresence(owner: string) {
+  const session = sessionNumber;
+  const ids = getRows<KnownPlayer>(owner, 'player').map((p) => p.id);
+  if (!ids.length) return;
+  const { data } = await supabase.from('player_status').select('id,is_online,current_game_id').in('id', ids);
+  if (data && session === sessionNumber) savePresence(owner, data as PresenceRow[]);
+}
+
+async function run(owner: string) {
+  const session = sessionNumber;
+  let newest = readCache<string>(owner, 'cursor:messages');
+  let after = newest ? { at: new Date(Date.parse(newest) - OVERLAP).toISOString(), id: 0 } : null;
+
+  for (;;) {
+    const gamesSince = readCache<string>(owner, 'cursor:games');
+    const versions = Object.fromEntries(getRows<KnownPlayer>(owner, 'player').map((p) => [p.id, p.version]));
+    const changes = unwrap(await supabase.rpc('pull_changes', {
+      p_games_since: gamesSince,
+      p_players: versions,
+      p_after_at: after?.at ?? null,
+      p_after_id: after?.id ?? 0,
+    })) as Changes;
+    if (session !== sessionNumber) return;
+
+    saveRows(owner, 'game', changes.games, changes.game_ids);
+    const gamesAt = latest(changes.games.map((g) => g.updated_at), gamesSince);
+    if (gamesAt) writeCache(owner, 'cursor:games', gamesAt);
+
+    // se conserva también a quien tiene una solicitud aún sin enviar
+    const waiting = getOutbox(owner).map((a) => a.payload.to);
+    deleteChats(owner, saveRows(owner, 'player', changes.players, [...changes.related, ...waiting]));
+
+    saveMessages(owner, changes.messages);
+    newest = latest(changes.messages.map((m) => m.updated_at), newest);
+    if (newest) writeCache(owner, 'cursor:messages', newest);
+
+    writeCache(owner, 'gp-rules', changes.gp_rules);
+    savePresence(owner, changes.presence);
+    writeCache(owner, 'friendships', changes.friendships);
+
+    const last = changes.messages.at(-1);
+    if (!last || changes.messages.length < PAGE) break;
+    after = { at: last.updated_at, id: last.id };
+  }
+
+  const covers = getRows<Game>(owner, 'game').flatMap((g) => [g.cover_url, g.banner_url]);
+  downloadCovers(covers.filter((url): url is string => !!url)); // sin esperar
+}
+
+let tail: Promise<void> = Promise.resolve();
+let queued: { owner: string; done: Promise<void> } | null = null;
+
+/** Pone al día la copia local. Las llamadas seguidas se juntan en una sola */
+export function pull(owner: string): Promise<void> {
+  if (queued?.owner === owner) return queued.done;
+  const done = tail.catch(() => {}).then(() => {
+    queued = null;
+    return run(owner);
+  });
+  tail = done;
+  queued = { owner, done };
+  return done;
+}

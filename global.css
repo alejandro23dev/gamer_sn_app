@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Solo web: sin el recuadro del navegador, el foco ya se marca con el borde del campo */
+input,
+textarea {
+  outline: none;
+}

@@ -1,0 +1,77 @@
+export type Game = {
+  id: string;
+  slug: string;
+  title: string;
+  genre: string;
+  platforms: string[];
+  description: string;
+  release_year: number | null;
+  cover_url: string | null;
+  banner_url: string | null;
+  accent_color: string;
+  steam_app_id: number | null;
+  is_featured: boolean;
+};
+
+export type Player = {
+  id: string;
+  alias: string;
+  avatar_icon: string;
+  avatar_color: string;
+  bio: string;
+  current_game_id: string | null;
+  is_online: boolean;
+  gp: number;
+  country: string;
+  lang_primary: string;
+  lang_secondary: string;
+  /** plataforma principal; vacía si aún no la ha elegido */
+  platform?: string;
+  /** solo llega en tu propio perfil */
+  show_online?: boolean | null;
+  /** juegos favoritos; solo llega en tu propio perfil */
+  favorite_games?: string[] | null;
+};
+
+/** Amigo, solicitud o contacto guardado en el teléfono */
+export type KnownPlayer = Player & {
+  /** fecha del último cambio de su perfil; vacía si aún no se ha descargado entero */
+  version: string;
+  accounts: LinkedAccount[];
+};
+
+/** Lo que cambia a cada momento, aparte del perfil guardado */
+export type Presence = Record<string, { is_online: boolean; current_game_id: string | null }>;
+
+export type GpRule = { code: string; points: number; description: string };
+
+export type Friendship = {
+  id: string;
+  requester_id: string;
+  addressee_id: string;
+  status: 'pending' | 'accepted';
+};
+
+export type Message = {
+  id: number;
+  sender_id: string;
+  receiver_id: string;
+  content: string;
+  created_at: string;
+  read_at: string | null;
+  client_id: string | null;
+  delivered_at: string | null;
+  edited_at: string | null;
+  deleted_at: string | null;
+  updated_at: string;
+};
+
+export type Provider = 'steam' | 'xbox' | 'psn';
+
+export type LinkedAccount = {
+  user_id: string;
+  provider: Provider;
+  external_id: string;
+  external_name: string;
+  verified: boolean;
+};
