@@ -1,5 +1,6 @@
 // Motor de sincronización entre la copia local (SQLite) y Supabase
 import { ALIAS_TAKEN, SERVER_ERROR, friendlyError, isSessionError } from './errors';
+import { dropNotifications, type Deletion } from './inbox';
 import {
   dequeue, dropPending, enqueue, getOutbox, getPending, saveMessages, updateOutbox, writeCache, type Queued,
 } from './local';
@@ -81,6 +82,14 @@ async function send(owner: string, action: Queued): Promise<DbError | null> {
       if (data) saveMessages(owner, data as Message[]);
       return error;
     }
+    case 'notification-delete': {
+      const { id, createdAt } = action.payload;
+      let query = supabase.from('notifications').delete().eq('user_id', owner).lte('created_at', createdAt);
+      if (id !== undefined) query = query.eq('id', id);
+      const { error } = await query;
+      if (!error) dropNotifications(owner, { id, createdAt });
+      return error;
+    }
     case 'friend-request':
       return (await supabase.rpc('send_friend_request', { p_user: to })).error;
     case 'friend-accept':
@@ -110,7 +119,9 @@ async function flush(owner: string, notices: string[]) {
             ? 'No se pudo editar el mensaje: solo es posible durante la primera hora y entre amigos.'
             : action.type === 'message-delete'
               ? 'No se pudo eliminar el mensaje: solo es posible durante la primera hora.'
-              : 'Una acción de amistad no se pudo completar.',
+              : action.type === 'notification-delete'
+                ? 'No se pudo eliminar la notificación.'
+                : 'Una acción de amistad no se pudo completar.',
       );
     }
     dequeue(action.id);
@@ -132,6 +143,12 @@ export function deleteMessage(owner: string, to: string, target: Target) {
   const { id, clientId, queueId } = target;
   if (queueId) dequeue(queueId);
   enqueue(owner, { type: 'message-delete', payload: { to, id, clientId } });
+  return syncNow(owner);
+}
+
+/** Elimina una notificación (o todas). Sin conexión se borra al volver */
+export function deleteNotifications(owner: string, from: string, deletion: Deletion) {
+  enqueue(owner, { type: 'notification-delete', payload: { to: from, ...deletion } });
   return syncNow(owner);
 }
 

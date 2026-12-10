@@ -225,6 +225,8 @@ export type Action =
   | { type: 'message-edit'; payload: { to: string; content: string; clientId?: string; id?: number } }
   | { type: 'message-delete'; payload: { to: string; clientId?: string; id?: number } }
   | { type: 'read'; payload: { to: string; upTo: number } }
+  // sin id se borran todas; en ambos casos, solo lo que se veía: hasta createdAt
+  | { type: 'notification-delete'; payload: { to: string; id?: number; createdAt: string } }
   | { type: 'friend-request' | 'friend-accept' | 'friend-reject' | 'friend-remove'; payload: { to: string } };
 
 export type Queued = Action & { id: number; created_at: number };

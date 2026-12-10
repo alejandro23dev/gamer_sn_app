@@ -1758,12 +1758,15 @@ grant insert (sender_id, receiver_id, content, client_id) on public.messages to 
 grant update (read_at) on public.messages to authenticated;
 grant select, delete on public.linked_accounts to authenticated;
 
--- cada uno ve solo sus notificaciones (la app las escucha en tiempo real); las escribe el servidor
+-- cada uno ve y borra solo las suyas (la app las escucha en tiempo real); las escribe el servidor
 revoke all on public.notifications from anon, authenticated;
 grant all on public.notifications to service_role;
-grant select on public.notifications to authenticated;
+grant select, delete on public.notifications to authenticated;
 drop policy if exists notifications_own on public.notifications;
 create policy notifications_own on public.notifications for select to authenticated using (user_id = auth.uid());
+drop policy if exists notifications_delete on public.notifications;
+create policy notifications_delete on public.notifications for delete to authenticated
+  using (user_id = auth.uid() and (select public.session_active()));
 
 drop policy if exists gp_rules_read on public.gp_rules;
 create policy gp_rules_read on public.gp_rules for select to authenticated using (true);

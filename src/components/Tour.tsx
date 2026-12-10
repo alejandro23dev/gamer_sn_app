@@ -88,7 +88,7 @@ const STEPS: Step[] = [
   {
     route: '/notifications', target: 'tab-notifications', radius: 24, title: 'Tus notificaciones',
     text: 'Los últimos 25 avisos: mensajes, solicitudes y cuándo se ponen a jugar tus amigos. '
-      + 'También se ven sin conexión.',
+      + 'También se ven sin conexión. Mantén pulsada una para eliminarla.',
   },
   {
     route: '/profile', target: 'profile-avatar', scroll: true, radius: 40, title: 'Tu avatar',

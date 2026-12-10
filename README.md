@@ -14,7 +14,7 @@ Expo SDK 58 · TypeScript · NativeWind · Supabase.
    ```
 
    La clave *anon* antigua también sirve. **Nunca** pongas aquí la clave secreta (`service_role`).
-3. **Arrancar:** `npx expo start -c` y abre la app con Expo Go (versión para SDK 58).
+3. **Arrancar:** `npx expo start -c`, pulsa `s` y abre la app con Expo Go (versión para SDK 58).
 
 4. **Correos y seguridad de la cuenta:** los códigos de acceso se envían con Resend desde una Edge Function.
    Sin ella no se puede registrar nadie: sigue los pasos de [Seguridad de la cuenta](#seguridad-de-la-cuenta).
@@ -132,7 +132,8 @@ Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `
 La pestaña de la campana muestra las 25 últimas: mensajes, solicitudes de amistad (recibidas y
 aceptadas) y amigos que se ponen a jugar. Las apunta `db.sql` al enviar cada aviso push, aunque el
 teléfono no tenga los avisos activados, y se guardan en la copia local para verlas sin conexión. Varios
-mensajes de un mismo chat ocupan una sola línea.
+mensajes de un mismo chat ocupan una sola línea. Al mantener pulsada una se puede eliminar (o todas, con
+el icono de la papelera); sin conexión se borra al volver.
 
 ## PRO Player
 
@@ -190,21 +191,24 @@ Android tiene un canal para *Mensajes* y otro para *Amistades*, que se pueden si
 
 ### Activarlas
 
-No funcionan en la web, en emuladores ni en Expo Go en Android: hace falta un teléfono y una compilación propia.
+No funcionan en la web, en emuladores ni en Expo Go en Android: hace falta un teléfono y una compilación
+propia. Para desarrollar basta compilar **una vez** la compilación de desarrollo (perfil `development` de
+`eas.json`): después los cambios de código se ven al momento con `npx expo start`, sin volver a compilar.
+Solo hay que repetirla al añadir una librería nativa, cambiar `app.json` o subir de SDK.
 
 1. Vuelve a ejecutar `db.sql` en Supabase (crea los disparadores que envían los avisos).
 2. `npx eas-cli@latest init` (añade el `projectId` a `app.json`).
 3. Solo Android, [credenciales FCM V1](https://docs.expo.dev/push-notifications/fcm-credentials/):
    - Crea un proyecto en Firebase y añade una app Android con el paquete `com.nexogamer.app`.
-   - Guarda `google-services.json` en la raíz y añade en `app.json`, dentro de `android`:
-     `"googleServicesFile": "./google-services.json"`.
+   - Guarda `google-services.json` en la raíz; `app.json` ya apunta a él (`android.googleServicesFile`).
+     Puede subirse a git: no contiene claves privadas.
    - En Firebase genera una clave de cuenta de servicio y súbela con `npx eas-cli@latest credentials`.
-     Esa clave es secreta: no la guardes en el proyecto.
-4. Compila e instala:
+     Esa clave **sí** es secreta: no la guardes en el proyecto.
+4. Compila, instala la APK y arranca el servidor:
 
 ```bash
-npx expo install expo-dev-client
 npx eas-cli@latest build --profile development --platform android
+npx expo start        # abre la app instalada; con la tecla s se cambia a Expo Go
 ```
 
 iOS necesita una cuenta de Apple Developer de pago.

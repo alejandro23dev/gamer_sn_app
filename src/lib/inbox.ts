@@ -1,8 +1,25 @@
 // Historial de notificaciones guardado en el teléfono y cuáles no se han visto aún
-import { getChats, readCache, writeCache } from './local';
+import { getChats, getOutbox, readCache, writeCache } from './local';
 import type { AppNotification } from './types';
 
-export const getNotifications = (owner: string) => readCache<AppNotification[]>(owner, 'notifications') ?? [];
+/** Qué se ha pedido borrar: una (id) o todas, hasta la fecha de lo que se veía */
+export type Deletion = { id?: number; createdAt: string };
+
+// si después llega un aviso nuevo en la misma línea, ese no se borra
+const matches = (n: AppNotification, d: Deletion) =>
+  (d.id === undefined || n.id === d.id) && Date.parse(n.created_at) <= Date.parse(d.createdAt);
+
+const stored = (owner: string) => readCache<AppNotification[]>(owner, 'notifications') ?? [];
+
+/** Las guardadas, sin las que están esperando a borrarse en el servidor */
+export function getNotifications(owner: string) {
+  const gone = getOutbox(owner).flatMap((a) => (a.type === 'notification-delete' ? [a.payload] : []));
+  return stored(owner).filter((n) => !gone.some((d) => matches(n, d)));
+}
+
+/** Cuando el servidor ya las ha borrado */
+export const dropNotifications = (owner: string, deletion: Deletion) =>
+  writeCache(owner, 'notifications', stored(owner).filter((n) => !matches(n, deletion)));
 
 /** Hasta cuándo se había visto la pestaña, en milisegundos */
 export const seenUntil = (owner: string) => Date.parse(readCache<string>(owner, 'notifications-seen') ?? '') || 0;

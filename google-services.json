@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "950510485965",
+    "project_id": "gamer-social-network-c741f",
+    "storage_bucket": "gamer-social-network-c741f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:950510485965:android:fd88196481b4b49da94484",
+        "android_client_info": {
+          "package_name": "com.nexogamer.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBcqoVt8vbwYsVkUHfiX4LgOVX7cAZFD5c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

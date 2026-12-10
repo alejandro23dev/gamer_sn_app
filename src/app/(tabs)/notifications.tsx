@@ -1,17 +1,19 @@
 // Las 25 últimas notificaciones. Salen de la copia del teléfono: se ven también sin conexión.
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { Bell } from 'lucide-react-native';
+import { Bell, Trash2 } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
+import { showDialog } from '@/components/Dialog';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { RowsSkeleton } from '@/components/Skeleton';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { ago } from '@/lib/dates';
-import { markSeen, seenUntil } from '@/lib/inbox';
+import { markSeen, seenUntil, type Deletion } from '@/lib/inbox';
+import { deleteNotifications } from '@/lib/sync';
 import type { AppNotification } from '@/lib/types';
 
 /** Adónde lleva tocar cada una */
@@ -34,10 +36,22 @@ export default function Notifications() {
     }, [me, newest]),
   );
 
+  async function remove(title: string, message: string, from: string, deletion: Deletion) {
+    const accepted = await showDialog({
+      title, message, confirmText: 'Eliminar', cancelText: 'Cancelar', danger: true, icon: Trash2,
+    });
+    if (accepted) deleteNotifications(me, from, deletion).then(refresh);
+  }
+
   return (
     <TabScene name="notifications">
       <Background tint="#12304a">
-        <Header title="Notificaciones" />
+        <Header title="Notificaciones" right={newest ? (
+          <Pressy label="Eliminar todas las notificaciones" className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
+            onPress={() => remove('¿Eliminar todas?', 'Se borrarán todas tus notificaciones.', '', { createdAt: newest })}>
+            <Trash2 size={19} color="#fff" />
+          </Pressy>
+        ) : null} />
         <ErrorNote message={syncError} />
         <ScrollView contentContainerStyle={{ paddingBottom: tabSpace }}>
           {!ready && !notifications.length && !syncError && <RowsSkeleton count={7} />}
@@ -45,7 +59,9 @@ export default function Notifications() {
             <Empty icon={Bell} text="Aún no tienes notificaciones. Aquí verás mensajes, solicitudes y cuándo juegan tus amigos." />
           )}
           {notifications.map((n) => (
-            <Pressy key={n.id} label={`${n.title}. ${n.body}`} onPress={() => router.push(target(n))}>
+            <Pressy key={n.id} label={`${n.title}. ${n.body}`} onPress={() => router.push(target(n))}
+              onLongPress={() => remove('¿Eliminar notificación?', `${n.title}: ${n.body}`, n.from.id,
+                { id: n.id, createdAt: n.created_at })}>
               <View className={`mx-5 mb-2 flex-row items-center gap-3 rounded-2xl border p-3 ${
                 Date.parse(n.created_at) > before ? 'border-cyan-400/40 bg-cyan-400/10' : 'border-white/5 bg-white/5'}`}>
                 <Avatar icon={n.from.avatar_icon} color={n.from.avatar_color} size={44} player={n.from} />

@@ -16,11 +16,13 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { tap } from '@/lib/haptics';
+import { longPress, tap } from '@/lib/haptics';
 import { colors } from '@/lib/theme';
 
 type PressyProps = {
   onPress?: () => void;
+  /** vibra y no cuenta además como toque */
+  onLongPress?: () => void;
   children: ReactNode;
   className?: string;
   style?: StyleProp<ViewStyle>;
@@ -29,7 +31,7 @@ type PressyProps = {
 };
 
 /** Botón con rebote y vibración, base de todo lo tocable */
-export function Pressy({ onPress, children, className, style, disabled, label }: PressyProps) {
+export function Pressy({ onPress, onLongPress, children, className, style, disabled, label }: PressyProps) {
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -43,7 +45,11 @@ export function Pressy({ onPress, children, className, style, disabled, label }:
       onPress={() => {
         tap();
         onPress?.();
-      }}>
+      }}
+      onLongPress={onLongPress && (() => {
+        longPress();
+        onLongPress();
+      })}>
       <Animated.View style={animated}>
         <View className={className}>{children}</View>
       </Animated.View>
