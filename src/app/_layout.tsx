@@ -13,6 +13,7 @@ import { AdOverlay } from '@/components/AdOverlay';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { DialogHost, showDialog } from '@/components/Dialog';
 import { PlatformGate } from '@/components/PlatformGate';
+import { Tour, useTour } from '@/components/Tour';
 import { AppDataProvider } from '@/context/AppData';
 import { AuthProvider, useAuth } from '@/context/Auth';
 import { NetworkProvider } from '@/hooks/useNetwork';
@@ -40,6 +41,7 @@ function Navigator() {
   const { session } = useAuth();
   const [splash, setSplash] = useState(true);
   useNotifications();
+  const tour = useTour(!splash);
 
   // Otro dispositivo ha tomado la cuenta: la sesión de este ya se cerró, aquí se explica por qué
   useEffect(() => {
@@ -52,22 +54,28 @@ function Navigator() {
     <View className="flex-1 bg-night">
       {!isConfigured && <SetupRequired />}
       {isConfigured && (
-        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: '#05060f' } }}>
-          <Stack.Protected guard={!!session}>
-            <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-            <Stack.Screen name="game/[id]" options={{ animation: 'fade_from_bottom' }} />
-            <Stack.Screen name="player/[id]" />
-            <Stack.Screen name="chat/[id]" />
-          </Stack.Protected>
-          <Stack.Protected guard={!session}>
-            <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
-          </Stack.Protected>
-        </Stack>
+        // durante el recorrido, los lectores de pantalla tampoco llegan a lo de debajo
+        <View style={{ flex: 1 }} accessibilityElementsHidden={tour.active}
+          importantForAccessibility={tour.active ? 'no-hide-descendants' : 'auto'}>
+          <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: '#05060f' } }}>
+            <Stack.Protected guard={!!session}>
+              <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+              <Stack.Screen name="game/[id]" options={{ animation: 'fade_from_bottom' }} />
+              <Stack.Screen name="player/[id]" />
+              <Stack.Screen name="chat/[id]" />
+            </Stack.Protected>
+            <Stack.Protected guard={!session}>
+              <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+            </Stack.Protected>
+          </Stack>
+        </View>
       )}
       {/* quien aún no tenga plataforma principal la elige antes de seguir */}
       {!splash && session && <PlatformGate />}
-      {/* anuncios: tras el splash y solo con sesión iniciada */}
-      {!splash && session && <AdOverlay key={session.user.id} />}
+      {/* recorrido de bienvenida: la primera vez, y no se puede omitir */}
+      {tour.active && <Tour userId={tour.userId} step={tour.step} />}
+      {/* anuncios: tras el splash, con sesión iniciada y sin el recorrido a medias */}
+      {!splash && session && !tour.pending && <AdOverlay key={session.user.id} />}
       <DialogHost />
       {splash && <AnimatedSplash ready onDone={() => setSplash(false)} />}
     </View>

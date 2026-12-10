@@ -14,6 +14,7 @@ import { useFavorites } from '@/hooks/useFavorites';
 import { unwrap } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { COVER_RATIO } from '@/lib/theme';
+import { tourRef } from '@/lib/tour';
 import { useCached } from '@/hooks/useCached';
 
 export default function Games() {
@@ -41,7 +42,7 @@ export default function Games() {
     <TabScene name="games">
     <Background>
       <Header title="Juegos" subtitle="Elige uno y mira quién está jugando" />
-      <View className="px-5 pb-3">
+      <View ref={tourRef('games-search')} collapsable={false} className="px-5 pb-3">
         <Field icon={Search} placeholder="Buscar juego o género" value={query} onChangeText={setQuery} />
       </View>
       <ErrorNote message={error ?? syncError} />
@@ -62,7 +63,8 @@ export default function Games() {
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 11) * 40)} style={{ width: cell }}>
             <Pressy label={item.title} onPress={() => router.push(`/game/${item.id}`)}>
-              <View style={{ width: cell, height: cell * COVER_RATIO }}>
+              <View ref={index === 0 ? tourRef('games-first') : undefined} collapsable={false}
+                style={{ width: cell, height: cell * COVER_RATIO }}>
                 <GameArt game={item} radius={14} />
                 {!!counts.get(item.id) && (
                   <View className="absolute left-1.5 top-1.5 flex-row items-center gap-1 rounded-full bg-black/75 px-2 py-0.5">

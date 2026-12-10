@@ -13,6 +13,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { tap } from '@/lib/haptics';
+import { tourRef } from '@/lib/tour';
 import { colors } from '@/lib/theme';
 
 type Target = RefObject<ComponentRef<typeof View> | null>;
@@ -51,7 +52,12 @@ export function useTabSpace() {
 
 export type TabInfo = { icon: LucideIcon; title: string; badge?: number };
 
-function Item({ info, focused, onPress }: { info: TabInfo; focused: boolean; onPress: () => void }) {
+function Item({ name, info, focused, onPress }: {
+  name: string;
+  info: TabInfo;
+  focused: boolean;
+  onPress: () => void;
+}) {
   const t = useSharedValue(focused ? 1 : 0);
   useEffect(() => {
     t.set(withSpring(focused ? 1 : 0, { damping: 14, stiffness: 190 }));
@@ -61,7 +67,7 @@ function Item({ info, focused, onPress }: { info: TabInfo; focused: boolean; onP
   const Icon = info.icon;
 
   return (
-    <Pressable style={styles.item} onPress={onPress} accessibilityRole="tab"
+    <Pressable ref={tourRef(`tab-${name}`)} style={styles.item} onPress={onPress} accessibilityRole="tab"
       accessibilityState={{ selected: focused }} accessibilityLabel={info.title}>
       <Animated.View style={[styles.pill, pill]} />
       <Animated.View style={icon}>
@@ -98,7 +104,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
   if (keyboard) return null;
 
   return (
-    <View style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
+    <View ref={tourRef('tabbar')} collapsable={false} style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
       {/* La clave fuerza a enlazar el nuevo contenido al cambiar de pestaña */}
       <BlurView
         key={target ? active : 'sin-destino'}
@@ -114,7 +120,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
           if (!info) return null;
           const focused = state.index === index;
           return (
-            <Item key={route.key} info={info} focused={focused}
+            <Item key={route.key} name={route.name} info={info} focused={focused}
               onPress={() => {
                 tap();
                 const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });

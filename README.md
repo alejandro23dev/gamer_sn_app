@@ -127,6 +127,12 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
 El alias solo se puede cambiar **una vez cada 30 días** (el elegido al registrarse no cuenta) y con conexión.
 Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `alias_history`.
 
+## Recorrido de bienvenida
+
+La primera vez que se entra, la app guía al jugador por sus funciones (`src/components/Tour.tsx`, donde
+están los textos). No se puede omitir: si se cierra a medias, continúa en el mismo paso. Se recuerda en el
+teléfono y por cuenta; para volver a verlo hay que borrar los datos de la app o reinstalarla.
+
 ## Cuentas enlazadas
 
 En el perfil cada jugador escribe su código de amigo de Steam (o el enlace de su perfil), su
