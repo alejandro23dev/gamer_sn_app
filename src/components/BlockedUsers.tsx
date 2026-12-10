@@ -1,0 +1,65 @@
+// Perfil > Seguridad: a quién has bloqueado, con la opción de desbloquear
+import { useState } from 'react';
+import { Text, View } from 'react-native';
+
+import { Avatar } from './Avatar';
+import { showDialog } from './Dialog';
+import { PlatformBadge } from './platforms';
+import { Pressy } from './ui';
+import { useAppData } from '@/context/AppData';
+import { useAuth } from '@/context/Auth';
+import { useLocal } from '@/hooks/useLocal';
+import { useOnline } from '@/hooks/useNetwork';
+import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
+import { readCache } from '@/lib/local';
+import { unblockUser } from '@/lib/moderation';
+import type { BlockedUser } from '@/lib/types';
+
+export function BlockedUsers() {
+  const { refresh } = useAppData();
+  const online = useOnline();
+  const me = useAuth().session!.user.id;
+  const data = useLocal(() => readCache<BlockedUser[]>(me, 'blocked'), me);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  async function unblock(user: BlockedUser) {
+    const accepted = await showDialog({
+      title: `¿Desbloquear a ${user.alias}?`,
+      message: 'Podrá volver a verte y enviarte solicitudes. Para chatear tendréis que ser amigos de nuevo.',
+      confirmText: 'Desbloquear',
+      cancelText: 'Cancelar',
+    });
+    if (!accepted) return;
+    setBusy(user.id);
+    try {
+      await unblockUser(me, user.id);
+      refresh(); // vuelve a descargar su perfil y el chat
+    } catch (e) {
+      showDialog({ title: 'No se pudo desbloquear', message: friendlyError(e), danger: true });
+    }
+    setBusy(null);
+  }
+
+  return (
+    <View className="gap-2 px-5">
+      {!data?.length && (
+        <Text className="px-1 text-xs leading-4 text-slate-500">
+          {data ? 'No has bloqueado a nadie.' : online ? 'Cargando…' : OFFLINE_ERROR}
+        </Text>
+      )}
+      {data?.map((user) => (
+        <View key={user.id} className="flex-row items-center gap-3 rounded-2xl bg-white/5 p-3">
+          <Avatar icon={user.avatar_icon} color={user.avatar_color} size={44} />
+          <View className="flex-1 flex-row items-center gap-1.5">
+            <Text className="shrink text-base font-bold text-white" numberOfLines={1}>{user.alias}</Text>
+            <PlatformBadge platform={user.platform} />
+          </View>
+          <Pressy label={`Desbloquear a ${user.alias}`} disabled={busy !== null} onPress={() => unblock(user)}
+            className={`rounded-full bg-white/10 px-4 py-2.5 ${busy === user.id ? 'opacity-50' : ''}`}>
+            <Text className="text-sm font-bold text-white">Desbloquear</Text>
+          </Pressy>
+        </View>
+      ))}
+    </View>
+  );
+}

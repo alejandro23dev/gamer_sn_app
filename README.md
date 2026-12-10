@@ -113,6 +113,20 @@ Supabase puede señalar la vista `player_status` como "security definer": es int
 
 La frase de perfil por defecto es *Estoy en NexoGamer!*.
 
+## Moderación y borrado de cuenta
+
+Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql](db.sql).
+
+- **Bloquear** (perfil del jugador): dejan de ser amigos, no se ven en búsquedas ni listas y no pueden
+  escribirse. A quien bloquea se le oculta el chat; al desbloquear (*Perfil > Seguridad*) lo recupera.
+- **Reportar** (perfil del jugador): se guarda en la tabla `reports` con el motivo y los últimos 30 mensajes
+  entre ambos. No hay aviso automático: revísalos en *Table Editor > reports*.
+- **Eliminar cuenta** (*Perfil > Seguridad*): pide la contraseña y borra la cuenta y sus datos. Los reportes
+  se conservan sin el enlace a la cuenta borrada.
+
+El alias solo se puede cambiar **una vez cada 30 días** (el elegido al registrarse no cuenta) y con conexión.
+Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `alias_history`.
+
 ## Cuentas enlazadas
 
 En el perfil cada jugador escribe su código de amigo de Steam (o el enlace de su perfil), su
@@ -128,9 +142,8 @@ Cualquiera que visite su perfil ve esas cuentas y puede tocarlas (`src/lib/accou
 | Steam solo con el nombre | Búsqueda de ese nombre en Steam: no es único |
 | Xbox | Su perfil en xbox.com: la app de Xbox no admite enlaces a perfiles |
 
-*Perfil > Compartir mi perfil* envía el alias y un enlace `nexogamer://player/<id>`, que abre el
-perfil a quien tenga la app. Algunas apps de mensajería no dejan tocar ese tipo de enlace: para
-eso haría falta una dirección web propia.
+*Perfil > Compartir mi perfil* copia el alias y abre el menú de compartir solo con él: como es único,
+basta para encontrar al jugador en *Social > Buscar*. Cada cuenta enlazada tiene además un botón para copiarla.
 
 ## Notificaciones push
 
@@ -139,6 +152,7 @@ eso haría falta una dirección web propia.
 | Mensaje nuevo | Responder | Abre el chat |
 | Solicitud de amistad | Aceptar · Rechazar | Abre el perfil |
 | Solicitud aceptada | | Abre el perfil |
+| Un amigo empieza a jugar | | Abre su perfil |
 
 Los avisos de un mismo chat se agrupan, no suenan si ya estás en ese chat y se borran al leerlo.
 Android tiene un canal para *Mensajes* y otro para *Amistades*, que se pueden silenciar por separado.
@@ -174,6 +188,10 @@ El icono de la app y el splash nativo también se ven solo en una compilación p
 
 - **En línea:** solo con la app abierta. Al salir de ella o cerrar sesión se quita al momento; si el
   teléfono no llega a avisar (sin batería, sin red), caduca a los 90 segundos.
+- **Última vez:** a quien está desconectado se le muestra «Visto hace…», salvo que tenga desactivado
+  *Mostrar en línea*.
+- **Aviso a los amigos:** al empezar a jugar les llega una notificación con el nombre del juego. No se envía
+  con *Mostrar en línea* desactivado, y como mucho una por hora del mismo juego (6 por hora en total).
 - **Jugando:** se activa con *Estoy jugando* y caduca a las 4 horas o al cerrar sesión. No cuenta
   como estar en línea.
 
@@ -196,6 +214,9 @@ La primera vez se descarga todo (juegos, perfiles de amigos y el historial de ch
 portadas se guardan como archivos. Después, [pull.ts](src/lib/pull.ts) pide con una sola
 llamada (`pull_changes`) únicamente lo que haya cambiado. Quién está en línea se consulta
 aparte, cada 20 segundos. En web se usa el almacenamiento del navegador.
+
+Los ajustes de la cuenta (privacidad, verificación en dos pasos y usuarios bloqueados) también se
+guardan en el teléfono y llegan con esa misma llamada, así que se ven igual sin conexión.
 
 Sin conexión puedes ver juegos, amigos y chats guardados, cambiar alias, avatar, frase,
 cuentas enlazadas y juego actual, escribir mensajes y gestionar amistades. Al volver la conexión

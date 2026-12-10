@@ -109,7 +109,8 @@ export function overlayChats(me: string, chats: Chat[], outbox: Queued[]) {
 export function overlayFriendships(owner: string, list: Friendship[], outbox: Queued[]): Friendship[] {
   let result = list;
   for (const action of outbox) {
-    if (action.type === 'message' || action.type === 'message-edit' || action.type === 'message-delete') continue;
+    if (action.type === 'message' || action.type === 'message-edit' || action.type === 'message-delete'
+      || action.type === 'read') continue;
     const other = action.payload.to;
     const same = (f: Friendship) => f.requester_id === other || f.addressee_id === other;
     if (action.type === 'friend-remove') {

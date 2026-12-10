@@ -17,6 +17,11 @@ export function onSessionReplacedNotice(next: () => void) {
 
 export const announceReplaced = () => notice();
 
+// Cuentas eliminadas desde este teléfono: un guardado que llegue tarde ya no se sube
+const deleted = new Set<string>();
+export const markDeleted = (userId: string) => void deleted.add(userId);
+export const isDeleted = (userId: string) => deleted.has(userId);
+
 let suspended = false;
 
 /** Mientras la app cambia de sesión a propósito (cambio de contraseña), los errores de la vieja no cuentan */

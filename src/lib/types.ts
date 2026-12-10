@@ -31,7 +31,13 @@ export type Player = {
   show_online?: boolean | null;
   /** juegos favoritos; solo llega en tu propio perfil */
   favorite_games?: string[] | null;
+  /** última vez en línea; vacía si no quiere mostrarse */
+  last_online_at?: string | null;
+  /** hasta cuándo no puedes volver a cambiar el alias; solo llega en tu propio perfil */
+  alias_locked_until?: string | null;
 };
+
+export type BlockedUser = Pick<Player, 'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'platform'>;
 
 /** Amigo, solicitud o contacto guardado en el teléfono */
 export type KnownPlayer = Player & {
@@ -41,7 +47,11 @@ export type KnownPlayer = Player & {
 };
 
 /** Lo que cambia a cada momento, aparte del perfil guardado */
-export type Presence = Record<string, { is_online: boolean; current_game_id: string | null }>;
+export type Presence = Record<string, {
+  is_online: boolean;
+  current_game_id: string | null;
+  last_online_at?: string | null;
+}>;
 
 export type GpRule = { code: string; points: number; description: string };
 

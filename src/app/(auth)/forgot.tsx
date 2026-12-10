@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
+import { CodeInput } from '@/components/CodeInput';
 import { showDialog } from '@/components/Dialog';
 import { Button, ErrorNote, Field } from '@/components/ui';
 import { useCountdown } from '@/hooks/useCountdown';
@@ -72,9 +73,7 @@ export default function Forgot() {
             </Text>
             <Text className="text-center text-xs text-slate-400">Caduca en 10 minutos. Revisa también el spam.</Text>
           </View>
-          <Field icon={ShieldCheck} placeholder="Código de 6 dígitos" keyboardType="number-pad" maxLength={6}
-            autoComplete="one-time-code" textContentType="oneTimeCode" value={code}
-            onChangeText={(v) => setCode(v.replace(/\D/g, ''))} />
+          <CodeInput value={code} onChange={setCode} />
           <Field icon={KeyRound} placeholder="Nueva (mínimo 8)" secureTextEntry autoComplete="new-password"
             value={password} onChangeText={setPassword} />
           <Field icon={KeyRound} placeholder="Repite la nueva" secureTextEntry autoComplete="new-password"

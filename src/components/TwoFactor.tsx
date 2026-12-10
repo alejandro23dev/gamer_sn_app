@@ -4,19 +4,31 @@ import { RefreshCw, ShieldCheck, ShieldOff } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 
+import { CodeInput } from './CodeInput';
 import { showDialog } from './Dialog';
 import { Sheet } from './Sheet';
-import { Button, ErrorNote, Field } from './ui';
+import { Button, ErrorNote } from './ui';
+import { useAppData } from '@/context/AppData';
+import { useAuth } from '@/context/Auth';
 import { useCountdown } from '@/hooks/useCountdown';
+import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { AuthCodeError, OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { tap } from '@/lib/haptics';
+import { readCache, writeCache } from '@/lib/local';
 import { RESEND_WAIT, sendCode, verifyCode } from '@/lib/security';
 import { supabase } from '@/lib/supabase';
 
 export function TwoFactor({ email }: { email: string }) {
   const online = useOnline();
-  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const { refresh } = useAppData();
+  const me = useAuth().session!.user.id;
+  // Guardado en el teléfono: llega con la sincronización y no hace falta preguntar cada vez
+  const enabled = useLocal(() => readCache<boolean>(me, 'two-factor'), me);
+  const setEnabled = (value: boolean) => {
+    writeCache(me, 'two-factor', value);
+    refresh(); // por si había una descarga en camino con el valor anterior
+  };
   /** lo que se quiere hacer; mientras tenga valor, el panel del código está abierto */
   const [target, setTarget] = useState<boolean | null>(null);
   const [code, setCode] = useState('');
@@ -24,13 +36,21 @@ export function TwoFactor({ email }: { email: string }) {
   const [busy, setBusy] = useState(false);
   const [resendAt, setResendAt] = useState(0);
   const wait = useCountdown(resendAt);
+  const [checkError, setCheckError] = useState<string | null>(null);
 
+  // Si todavía no está guardado (la sincronización no lo ha traído), se pregunta
   useEffect(() => {
-    if (!online) return;
-    supabase.rpc('security_status').then(({ data }) => {
-      if (data) setEnabled(!!(data as { two_factor: boolean }).two_factor);
+    if (!online || enabled !== null) return;
+    supabase.rpc('security_status').then(({ data, error }) => {
+      if (error) setCheckError(friendlyError(error));
+      else if (data) writeCache(me, 'two-factor', !!(data as { two_factor: boolean }).two_factor);
     });
-  }, [online]);
+  }, [online, enabled, me]);
+
+  // por qué no se puede tocar el interruptor
+  const blockedBy = !online
+    ? 'Necesitas conexión para cambiarlo.'
+    : enabled === null ? (checkError ?? 'Comprobando el estado…') : null;
 
   const purpose = (next: boolean) => (next ? 'enable_2fa' : 'disable_2fa');
 
@@ -49,6 +69,10 @@ export function TwoFactor({ email }: { email: string }) {
       setResendAt(Date.now() + RESEND_WAIT * 1000);
       setTarget(next);
     } catch (e) {
+      // lo guardado se había quedado atrás: el servidor dice cómo está
+      if (e instanceof AuthCodeError && (e.code === 'already_enabled' || e.code === 'not_enabled')) {
+        setEnabled(e.code === 'already_enabled');
+      }
       showDialog({ title: 'No se pudo enviar el código', message: friendlyError(e), danger: true });
     }
     setBusy(false);
@@ -107,6 +131,7 @@ export function TwoFactor({ email }: { email: string }) {
           trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
           onValueChange={begin} />
       </View>
+      {blockedBy && <Text className="px-1 text-xs leading-4 text-slate-500">{blockedBy}</Text>}
 
       <Sheet visible={target !== null} onClose={() => setTarget(null)}
         title={target ? 'Activar verificación' : 'Desactivar verificación'}>
@@ -115,9 +140,7 @@ export function TwoFactor({ email }: { email: string }) {
             Hemos enviado un código de 6 dígitos a <Text className="font-bold text-white">{email}</Text>.
             Escríbelo para {target ? 'activar' : 'desactivar'} la verificación en dos pasos.
           </Text>
-          <Field icon={ShieldCheck} placeholder="Código de 6 dígitos" keyboardType="number-pad" maxLength={6}
-            autoComplete="one-time-code" textContentType="oneTimeCode" value={code}
-            onChangeText={(v) => setCode(v.replace(/\D/g, ''))} onSubmitEditing={confirm} />
+          <CodeInput value={code} onChange={setCode} onSubmit={confirm} />
           <ErrorNote message={error} />
           <Button title="Confirmar" icon={ShieldCheck} onPress={confirm} loading={busy} />
           <Button title={wait ? `Reenviar código (${wait} s)` : 'Reenviar código'} icon={RefreshCw} variant="ghost"

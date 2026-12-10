@@ -3,14 +3,14 @@ import { ALIAS_TAKEN, SERVER_ERROR, friendlyError, isSessionError } from './erro
 import {
   dequeue, dropPending, enqueue, getOutbox, getPending, saveMessages, updateOutbox, writeCache, type Queued,
 } from './local';
-import { checkSessionError } from './session';
+import { checkSessionError, isDeleted } from './session';
 import { supabase } from './supabase';
 import type { LinkedAccount, Message, Player } from './types';
 
 type ServerState = {
   profile: Player;
   accounts: LinkedAccount[];
-  rejected: { field: string; reason: 'taken' | 'invalid' }[];
+  rejected: { field: string; reason: 'taken' | 'invalid' | 'cooldown' }[];
 };
 
 type DbError = { code?: string; message: string };
@@ -39,7 +39,9 @@ async function syncProfile(owner: string, notices: string[]) {
     notices.push(
       r.field === 'alias' && r.reason === 'taken'
         ? `${ALIAS_TAKEN} Se mantiene "${state.profile.alias}".`
-        : 'No se pudo guardar un cambio de su perfil.',
+        : r.reason === 'cooldown'
+          ? `Solo puede cambiar su alias una vez cada 30 días. Se mantiene "${state.profile.alias}".`
+          : 'No se pudo guardar un cambio de su perfil.',
     );
   }
 }
@@ -71,6 +73,12 @@ async function send(owner: string, action: Queued): Promise<DbError | null> {
       if (data) saveMessages(owner, [data as Message]);
       return error;
     }
+    case 'read': {
+      const { data, error } = await supabase.from('messages').update({ read_at: new Date().toISOString() })
+        .eq('receiver_id', owner).eq('sender_id', to).lte('id', action.payload.upTo).is('read_at', null).select();
+      if (data) saveMessages(owner, data as Message[]);
+      return error;
+    }
     case 'friend-request':
       return (await supabase.rpc('send_friend_request', { p_user: to })).error;
     case 'friend-accept':
@@ -92,7 +100,7 @@ async function flush(owner: string, notices: string[]) {
   for (let [action] = getOutbox(owner); action; [action] = getOutbox(owner)) {
     const error = await send(owner, action);
     if (error && !isPermanent(error)) throw error; // sin red: se reintenta luego, en el mismo orden
-    if (error) {
+    if (error && action.type !== 'read') { // un "leído" que no entra no es cosa del usuario
       notices.push(
         action.type === 'message'
           ? `No se pudo entregar: "${action.payload.content.slice(0, 40)}"`
@@ -133,6 +141,7 @@ export function setNoticeHandler(handler: (message: string) => void) {
 let serverFailing = false;
 
 async function run(owner: string) {
+  if (isDeleted(owner)) return;
   const notices: string[] = [];
   try {
     await flush(owner, notices);

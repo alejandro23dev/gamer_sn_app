@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Ban, Check, MessageCircle, Pencil, Send, X } from 'lucide-react-native';
+import { Ban, Check, MessageCircle, Pencil, Send, ShieldCheck, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AppState, FlatList, KeyboardAvoidingView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
@@ -15,14 +15,12 @@ import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
-import { enqueue, getMessages, getOutbox, saveMessages } from '@/lib/local';
+import { enqueue, getMessages, getOutbox, markChatRead } from '@/lib/local';
 import { newId } from '@/lib/id';
 import { dismissFrom, isActiveChat, setActiveChat } from '@/lib/notifications';
 import { overlayMessages, type Bubble } from '@/lib/overlay';
-import { supabase } from '@/lib/supabase';
 import { deleteMessage, editMessage, syncNow } from '@/lib/sync';
 import { colors } from '@/lib/theme';
-import type { Message } from '@/lib/types';
 
 /** Plazo para editar o eliminar (lo comprueba también el servidor) */
 const EDIT_WINDOW = 60 * 60 * 1000;
@@ -54,19 +52,24 @@ export default function Chat() {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const chosen = bubbles.find((b) => b.key === selected?.key) ?? null;
 
-  const markRead = useCallback(async () => {
+  const [focused, setFocused] = useState(false);
+
+  const markRead = useCallback(() => {
     // Solo cuenta como leído si el chat está a la vista
     if (!isActiveChat(id) || AppState.currentState === 'background') return;
+    // Se anota ya en el teléfono; el servidor se entera ahora o cuando haya conexión
+    const upTo = markChatRead(me, id);
+    if (!upTo) return;
     dismissFrom(id, 'message');
-    const { data } = await supabase.from('messages').update({ read_at: new Date().toISOString() })
-      .eq('receiver_id', me).eq('sender_id', id).is('read_at', null).select();
-    if (data) saveMessages(me, data as Message[]);
+    enqueue(me, { type: 'read', payload: { to: id, upTo } });
+    syncNow(me);
   }, [id, me]);
 
   // Al ver el chat (o volver a la app con él abierto) se pone al día y se quitan sus avisos
   useFocusEffect(
     useCallback(() => {
       setActiveChat(id);
+      setFocused(true);
       dismissFrom(id, 'message');
       refresh();
       const appState = AppState.addEventListener('change', (state) => {
@@ -75,16 +78,16 @@ export default function Chat() {
       return () => {
         appState.remove();
         setActiveChat(null);
+        setFocused(false);
       };
     }, [id, refresh, markRead]),
   );
 
   // Los mensajes llegan a la copia local (ver AppData): aquí solo se marcan como leídos
-  const newestIncoming = bubbles.find((b) => !b.mine);
-  const unreadId = newestIncoming && !newestIncoming.readAt ? newestIncoming.id : undefined;
+  // También al volver a esta pantalla: pueden haber llegado mientras estaba tapada
   useEffect(() => {
-    if (online && unreadId) (async () => markRead())();
-  }, [online, unreadId, markRead]);
+    if (focused) markRead();
+  }, [focused, bubbles, markRead]);
 
   function send() {
     const content = text.trim();
@@ -152,6 +155,12 @@ export default function Chat() {
           </Pressy>
         ) : null} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <View className="mx-4 mb-1 flex-row items-center gap-2 rounded-2xl bg-amber-500/10 px-3 py-2">
+          <ShieldCheck size={16} color="#fcd34d" />
+          <Text className="flex-1 text-xs leading-4 text-amber-100">
+            Usa un lenguaje moderado y trata con respeto a los demás usuarios.
+          </Text>
+        </View>
         <ErrorNote message={syncError} />
         {bubbles.length === 0 && !ready && !syncError ? (
           <ChatSkeleton />

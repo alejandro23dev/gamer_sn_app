@@ -5,6 +5,7 @@
 -- ============================================================
 
 create extension if not exists pg_net;
+create extension if not exists pgcrypto with schema extensions;  -- para comprobar la contraseña
 
 -- ---------- TABLAS ----------
 
@@ -112,6 +113,29 @@ create table if not exists public.push_tokens (
 );
 create index if not exists push_tokens_user_idx on public.push_tokens (user_id);
 
+-- ---------- BLOQUEOS Y REPORTES ----------
+create table if not exists public.blocks (
+  blocker_id uuid not null references public.profiles (id) on delete cascade,
+  blocked_id uuid not null references public.profiles (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (blocker_id, blocked_id),
+  check (blocker_id <> blocked_id)
+);
+create index if not exists blocks_blocked_idx on public.blocks (blocked_id);
+
+-- Los revisa el administrador en Supabase (Table Editor > reports)
+create table if not exists public.reports (
+  id             bigint generated always as identity primary key,
+  reporter_id    uuid references public.profiles (id) on delete set null,
+  reported_id    uuid references public.profiles (id) on delete set null,
+  reported_alias text not null,
+  reason         text not null check (reason in ('abuse', 'spam', 'sexual', 'impersonation', 'cheating', 'other')),
+  details        text not null default '' check (char_length(details) <= 500),
+  messages       jsonb not null default '[]',  -- copia del chat al reportar: aunque lo borren, queda
+  status         text not null default 'pending' check (status in ('pending', 'reviewed')),
+  created_at     timestamptz not null default now()
+);
+
 -- ---------- COLUMNAS Y TABLAS DE SINCRONIZACIÓN Y GP ----------
 
 -- Hora del último cambio de cada dato editable: gana siempre el más reciente
@@ -177,7 +201,8 @@ begin
     new.delivered_at := new.read_at;
   end if;
 
-  new.updated_at := now();
+  -- nunca retrocede, aunque dos cambios lleguen a la vez: si no, la app descartaría el último
+  new.updated_at := greatest(clock_timestamp(), old.updated_at + interval '1 millisecond');
   return new;
 end;
 $$;
@@ -510,6 +535,67 @@ begin
 end;
 $$;
 
+-- ---------- ALIAS (un cambio cada 30 días) Y ÚLTIMA VEZ EN LÍNEA ----------
+
+-- Cuándo cambió el jugador su alias por última vez (null: aún no lo ha cambiado)
+alter table public.profiles add column if not exists alias_changed_at timestamptz;
+-- last_seen se borra al salir (así deja de estar en línea): esta fecha se conserva
+alter table public.profiles add column if not exists last_online_at timestamptz;
+update public.profiles set last_online_at = last_seen where last_online_at is null and last_seen is not null;
+
+-- Todos los alias que ha usado cada jugador (Table Editor > alias_history)
+create table if not exists public.alias_history (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles (id) on delete cascade,
+  old_alias  text,  -- null: el de su registro
+  new_alias  text not null,
+  changed_at timestamptz not null default now()
+);
+create index if not exists alias_history_user_idx on public.alias_history (user_id, changed_at);
+
+-- El límite solo afecta al propio jugador: desde Supabase puedes renombrar a quien quieras
+create or replace function public.guard_alias()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() = old.id then
+    if old.alias_changed_at > now() - interval '30 days' then
+      raise exception 'alias_cooldown' using errcode = 'NX004';
+    end if;
+    new.alias_changed_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_alias_change on public.profiles;
+create trigger on_alias_change
+  before update of alias on public.profiles
+  for each row when (old.alias is distinct from new.alias) execute function public.guard_alias();
+
+create or replace function public.log_alias()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.alias_history (user_id, old_alias, new_alias)
+  values (new.id, case when tg_op = 'UPDATE' then old.alias end, new.alias);
+  return null;
+end;
+$$;
+
+drop trigger if exists on_alias_created on public.profiles;
+create trigger on_alias_created
+  after insert on public.profiles
+  for each row execute function public.log_alias();
+
+drop trigger if exists on_alias_logged on public.profiles;
+create trigger on_alias_logged
+  after update of alias on public.profiles
+  for each row when (old.alias is distinct from new.alias) execute function public.log_alias();
+
+-- El alias actual de quienes ya tenían cuenta
+insert into public.alias_history (user_id, new_alias, changed_at)
+select p.id, p.alias, p.created_at from public.profiles p
+where not exists (select 1 from public.alias_history h where h.user_id = p.id);
+
 -- ---------- VISTA DE ESTADO DE JUGADORES ----------
 -- En línea  = app abierta (latido en los últimos 90 s). Al salir o cerrar sesión se quita.
 -- "Jugando" = no cuenta como estar en línea; caduca solo a las 4 horas.
@@ -535,9 +621,19 @@ select
   p.lang_secondary,
   case when p.id = auth.uid() then p.show_online end as show_online,  -- solo lo ves tú
   p.platform,
-  case when p.id = auth.uid() then p.favorite_games end as favorite_games  -- solo los ves tú
+  case when p.id = auth.uid() then p.favorite_games end as favorite_games,  -- solo los ves tú
+  -- como la presencia: solo si ese jugador se muestra en línea
+  case when v.visible then p.last_online_at end as last_online_at,
+  case when p.id = auth.uid() and p.alias_changed_at > now() - interval '30 days'
+       then p.alias_changed_at + interval '30 days' end as alias_locked_until
 from public.profiles p
-cross join lateral (select coalesce(p.show_online or p.id = auth.uid(), false) as visible) v;
+cross join lateral (select coalesce(p.show_online or p.id = auth.uid(), false) as visible) v
+-- entre dos jugadores con un bloqueo (en cualquier sentido) no se ven
+where not exists (
+  select 1 from public.blocks b
+  where (b.blocker_id = auth.uid() and b.blocked_id = p.id)
+     or (b.blocker_id = p.id and b.blocked_id = auth.uid())
+);
 alter view public.player_status set (security_invoker = false);
 
 -- ---------- ALTA AUTOMÁTICA DEL PERFIL ----------
@@ -587,7 +683,7 @@ $$;
 create or replace function public.heartbeat()
 returns void language sql security definer set search_path = '' as $$
   select public.assert_session();
-  update public.profiles set last_seen = now() where id = auth.uid();
+  update public.profiles set last_seen = now(), last_online_at = now() where id = auth.uid();
   select public.mark_delivered();
 $$;
 
@@ -645,7 +741,9 @@ $$;
 
 create or replace function public.go_offline()
 returns void language sql security definer set search_path = '' as $$
-  update public.profiles set last_seen = null where id = auth.uid();
+  update public.profiles
+  set last_seen = null, last_online_at = case when last_seen is null then last_online_at else now() end
+  where id = auth.uid();
 $$;
 
 create or replace function public.set_playing(p_game uuid default null)
@@ -657,6 +755,31 @@ returns void language sql security definer set search_path = '' as $$
       playing_source  = case when p_game is null then null else 'manual' end,
       field_times     = jsonb_set(field_times, '{playing}', to_jsonb(now()))
   where id = auth.uid();
+$$;
+
+-- Cambia el alias propio. Devuelve 'ok', 'taken', 'invalid' o 'cooldown'
+create or replace function public.change_alias(p_alias text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+begin
+  perform public.assert_session();
+  if me is null then
+    raise exception 'Sesión no válida';
+  end if;
+  if coalesce(p_alias, '') !~ '^[a-z0-9]{3,20}$' then
+    return 'invalid';
+  end if;
+  begin
+    update public.profiles
+    set alias = p_alias, field_times = jsonb_set(field_times, '{alias}', to_jsonb(now()))
+    where id = me and alias <> p_alias;
+  exception
+    when unique_violation then return 'taken';
+    when sqlstate 'NX004' then return 'cooldown';
+  end;
+  return 'ok';
+end;
 $$;
 
 create or replace function public.game_player_counts()
@@ -677,6 +800,12 @@ declare
 begin
   perform public.assert_session();
   if me is null or me = p_user then
+    raise exception 'Solicitud no válida';
+  end if;
+  if exists (
+    select 1 from public.blocks
+    where (blocker_id = me and blocked_id = p_user) or (blocker_id = p_user and blocked_id = me)
+  ) then
     raise exception 'Solicitud no válida';
   end if;
 
@@ -711,6 +840,17 @@ $$;
 -- La lista de chats ya la calcula la app con su copia local
 drop function if exists public.conversations();
 
+-- A quién has bloqueado (va dentro de pull_changes)
+create or replace function public.blocked_users()
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select public.assert_session();
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', p.id, 'alias', p.alias, 'avatar_icon', p.avatar_icon, 'avatar_color', p.avatar_color,
+    'platform', p.platform) order by b.created_at desc), '[]')
+  from public.blocks b join public.profiles p on p.id = b.blocked_id
+  where b.blocker_id = auth.uid();
+$$;
+
 -- Una sola llamada con todo lo que el teléfono todavía no tiene
 create or replace function public.pull_changes(
   p_games_since timestamptz default null,  -- último cambio de juegos que ya tiene
@@ -720,17 +860,24 @@ create or replace function public.pull_changes(
 )
 returns jsonb language sql stable security definer set search_path = '' as $$
   select public.assert_session();
-  with related as (  -- amigos, solicitudes y gente con la que has chateado
+  with blocked as (  -- a quienes has bloqueado: ni su perfil ni sus chats se descargan
+    select b.blocked_id as id from public.blocks b where b.blocker_id = auth.uid()
+  ),
+  everyone as (  -- amigos, solicitudes y gente con la que has chateado
     select case when f.requester_id = auth.uid() then f.addressee_id else f.requester_id end as id
     from public.friendships f where auth.uid() in (f.requester_id, f.addressee_id)
     union
     select case when m.sender_id = auth.uid() then m.receiver_id else m.sender_id end
     from public.messages m where auth.uid() in (m.sender_id, m.receiver_id)
   ),
+  related as (
+    select e.id from everyone e where e.id not in (select id from blocked)
+  ),
   changed_messages as (
     select m.* from public.messages m
     where auth.uid() in (m.sender_id, m.receiver_id)
       and (p_after_at is null or (m.updated_at, m.id) > (p_after_at, p_after_id))
+      and not exists (select 1 from blocked b where b.id in (m.sender_id, m.receiver_id))
     order by m.updated_at, m.id
     limit 500
   )
@@ -760,9 +907,13 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     -- player_status ya oculta a quien no quiere mostrarse en línea
     'presence', (
       select coalesce(jsonb_agg(jsonb_build_object(
-        'id', s.id, 'is_online', s.is_online, 'current_game_id', s.current_game_id)), '[]')
+        'id', s.id, 'is_online', s.is_online, 'current_game_id', s.current_game_id,
+        'last_online_at', s.last_online_at)), '[]')
       from public.player_status s join related r on r.id = s.id),
-    'messages', (select coalesce(jsonb_agg(to_jsonb(c) order by c.updated_at, c.id), '[]') from changed_messages c)
+    'messages', (select coalesce(jsonb_agg(to_jsonb(c) order by c.updated_at, c.id), '[]') from changed_messages c),
+    -- ajustes de la cuenta: el teléfono los guarda para mostrarlos también sin conexión
+    'blocked', public.blocked_users(),
+    'two_factor', (select p.two_factor_enabled from public.profiles p where p.id = auth.uid())
   );
 $$;
 
@@ -856,6 +1007,8 @@ begin
     exception
       when unique_violation then
         rejected := rejected || jsonb_build_object('field', item.key, 'reason', 'taken');
+      when sqlstate 'NX004' then
+        rejected := rejected || jsonb_build_object('field', item.key, 'reason', 'cooldown');
       when check_violation or foreign_key_violation or invalid_text_representation then
         rejected := rejected || jsonb_build_object('field', item.key, 'reason', 'invalid');
     end;
@@ -992,7 +1145,9 @@ begin
   end if;
 
   -- Número del icono de la app: mensajes sin leer + solicitudes recibidas
-  select (select count(*) from public.messages where receiver_id = p_user and read_at is null)
+  select (select count(*) from public.messages m where m.receiver_id = p_user and m.read_at is null
+            and not exists (select 1 from public.blocks b
+                            where b.blocker_id = p_user and b.blocked_id = m.sender_id))
        + (select count(*) from public.friendships where addressee_id = p_user and status = 'pending')
   into pending;
 
@@ -1084,6 +1239,60 @@ drop trigger if exists on_friend_request on public.friendships;
 create trigger on_friend_request
   after insert or update of status on public.friendships
   for each row execute function public.notify_friend_request();
+
+-- Avisa a los amigos cuando alguien empieza a jugar. No avisa si no se muestra en línea, ni de
+-- cambios antiguos subidos tarde, ni más de una vez por hora del mismo juego (6 por hora en total).
+create or replace function public.notify_playing()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare
+  game_title text;
+  friend     uuid;
+begin
+  if new.current_game_id is null or new.show_online is not true
+     or new.playing_since is null or new.playing_since < now() - interval '10 minutes' then
+    return new;
+  end if;
+  -- ya estaba en ese juego
+  if old.current_game_id = new.current_game_id and old.playing_since > now() - interval '4 hours' then
+    return new;
+  end if;
+
+  begin
+    if not (public.hit_rate_limit('playing:' || new.id, 6, 3600) ->> 'allowed')::boolean then
+      return new;
+    end if;
+    select title into game_title from public.games where id = new.current_game_id;
+
+    for friend in
+      select case when f.requester_id = new.id then f.addressee_id else f.requester_id end
+      from public.friendships f
+      where f.status = 'accepted' and new.id in (f.requester_id, f.addressee_id)
+    loop
+      insert into public.push_throttle (user_id, key)
+      values (friend, 'playing:' || new.id || ':' || new.current_game_id)
+      on conflict (user_id, key) do update set sent_at = now()
+      where public.push_throttle.sent_at < now() - interval '1 hour';
+
+      if found then
+        perform public.send_push(
+          friend, '¡A jugar!', new.alias || ' está jugando a ' || game_title,
+          jsonb_build_object('type', 'friend_playing', 'from', new.id),
+          jsonb_build_object('channelId', 'friends',
+                             'tag', 'playing-' || new.id, 'threadId', 'friends'));
+      end if;
+    end loop;
+  exception when others then
+    -- un fallo del aviso nunca debe impedir guardar a qué se juega
+    raise warning 'notify_playing: %', sqlerrm;
+  end;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_started_playing on public.profiles;
+create trigger on_started_playing
+  after update of current_game_id, playing_since on public.profiles
+  for each row execute function public.notify_playing();
 
 -- ---------- RECOMPENSA DIARIA (RACHA) ----------
 -- Día 1 = 10 GP, día 2 = 20... día 7 = 70. Tras el día 7 vuelve a empezar en 10 GP.
@@ -1180,6 +1389,110 @@ begin
 end;
 $$;
 
+-- ---------- BLOQUEAR, REPORTAR Y ELIMINAR LA CUENTA ----------
+
+-- Deja de ser amigo y, mientras dure el bloqueo, ninguno ve al otro ni puede escribirle.
+-- El historial no se borra: quien bloquea deja de descargarlo.
+create or replace function public.block_user(p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+begin
+  perform public.assert_session();
+  if me is null or p_user is null or me = p_user then
+    raise exception 'No se puede bloquear';
+  end if;
+  insert into public.blocks (blocker_id, blocked_id) values (me, p_user) on conflict do nothing;
+  delete from public.friendships
+  where least(requester_id, addressee_id) = least(me, p_user)
+    and greatest(requester_id, addressee_id) = greatest(me, p_user);
+end;
+$$;
+
+create or replace function public.unblock_user(p_user uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+begin
+  perform public.assert_session();
+  delete from public.blocks where blocker_id = me and blocked_id = p_user;
+  if found then
+    -- se marcan como cambiados para que la app vuelva a descargar el chat
+    update public.messages set updated_at = now()
+    where least(sender_id, receiver_id) = least(me, p_user)
+      and greatest(sender_id, receiver_id) = greatest(me, p_user);
+  end if;
+end;
+$$;
+
+-- Devuelve 'ok' o 'rate_limited' (10 reportes por hora)
+create or replace function public.report_user(p_user uuid, p_reason text, p_details text default '')
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  me  uuid := auth.uid();
+  who text;
+begin
+  perform public.assert_session();
+  if me is null or me = p_user then
+    raise exception 'Reporte no válido';
+  end if;
+  select alias into who from public.profiles where id = p_user;
+  if not found then
+    raise exception 'Reporte no válido';
+  end if;
+  if not (public.hit_rate_limit('report:' || me, 10, 3600) ->> 'allowed')::boolean then
+    return 'rate_limited';
+  end if;
+
+  insert into public.reports (reporter_id, reported_id, reported_alias, reason, details, messages)
+  values (me, p_user, who, p_reason, left(btrim(coalesce(p_details, '')), 500), (
+    select coalesce(jsonb_agg(jsonb_build_object('from', x.sender_id, 'content', x.content, 'at', x.created_at)
+                              order by x.id), '[]')
+    from (
+      select m.id, m.sender_id, m.content, m.created_at from public.messages m
+      where least(m.sender_id, m.receiver_id) = least(me, p_user)
+        and greatest(m.sender_id, m.receiver_id) = greatest(me, p_user)
+      order by m.id desc limit 30
+    ) x
+  ));
+  return 'ok';
+end;
+$$;
+
+-- Borra la cuenta y, en cascada, perfil, amigos, mensajes, GP, cuentas enlazadas y sesiones.
+-- Pide la contraseña. Devuelve 'ok', 'wrong_password' o 'rate_limited' (en lugar de un error,
+-- para que los intentos fallidos queden contados).
+create or replace function public.delete_account(p_password text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare
+  me   uuid := auth.uid();
+  mail text;
+  hash text;
+begin
+  perform public.assert_session();
+  if me is null then
+    raise exception 'Sesión no válida';
+  end if;
+  if not (public.hit_rate_limit('delete:' || me, 5, 900) ->> 'allowed')::boolean then
+    return 'rate_limited';
+  end if;
+
+  select lower(email), encrypted_password into mail, hash from auth.users where id = me;
+  if coalesce(hash, '') = '' or hash <> extensions.crypt(coalesce(p_password, ''), hash) then
+    return 'wrong_password';
+  end if;
+
+  -- datos que no se borran en cascada
+  delete from public.email_requests where user_id = me or lower(email) = mail;
+  delete from public.rate_limits
+  where position(me::text in key) > 0 or right(key, length(mail) + 1) = ':' || mail;
+  update public.ads set user_views = array_remove(user_views, me) where me = any (user_views);
+
+  delete from auth.users where id = me;
+  return 'ok';
+end;
+$$;
+
 -- ---------- ANUNCIOS ----------
 -- Los crea solo el administrador desde Supabase (Table Editor > ads).
 -- Se muestran cada vez que se abre la app, entre date_start y date_end.
@@ -1243,12 +1556,17 @@ alter table public.ads             enable row level security;
 alter table public.device_sessions enable row level security;
 alter table public.rate_limits     enable row level security;
 alter table public.email_requests  enable row level security;
+alter table public.blocks          enable row level security;
+alter table public.reports         enable row level security;
+alter table public.alias_history   enable row level security;
 
 -- Tablas internas: la app no puede tocarlas
 revoke all on public.push_requests, public.push_throttle, public.daily_streaks, public.ads,
-  public.device_sessions, public.rate_limits, public.email_requests from anon, authenticated;
+  public.device_sessions, public.rate_limits, public.email_requests, public.blocks, public.reports,
+  public.alias_history
+  from anon, authenticated;
 grant all on public.daily_streaks, public.ads, public.device_sessions, public.rate_limits,
-  public.email_requests to service_role;
+  public.email_requests, public.blocks, public.reports, public.alias_history to service_role;
 
 grant usage on schema public to anon, authenticated, service_role;
 
@@ -1368,6 +1686,17 @@ grant execute on function
   public.store_access_token(uuid, text, text, int), public.consume_access_token(uuid, text, text),
   public.invite_to_game(uuid, uuid)
   to service_role;
+
+-- Bloqueos, reportes y borrado de la cuenta: solo con sesión iniciada
+revoke execute on function
+  public.block_user(uuid), public.unblock_user(uuid), public.blocked_users(),
+  public.report_user(uuid, text, text), public.delete_account(text), public.change_alias(text),
+  public.guard_alias(), public.log_alias(), public.notify_playing()
+  from public, anon, authenticated;
+grant execute on function
+  public.block_user(uuid), public.unblock_user(uuid),
+  public.report_user(uuid, text, text), public.delete_account(text), public.change_alias(text)
+  to authenticated;
 
 -- ---------- TIEMPO REAL ----------
 

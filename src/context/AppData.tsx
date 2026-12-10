@@ -61,6 +61,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       ...p,
       is_online: online && !!presence[p.id]?.is_online,
       current_game_id: (online && presence[p.id]?.current_game_id) || null,
+      last_online_at: presence[p.id]?.last_online_at ?? null,
     }])),
     [saved, presence, online],
   );

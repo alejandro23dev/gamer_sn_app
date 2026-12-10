@@ -25,7 +25,7 @@ import { GameArt } from '@/components/GameArt';
 import { PlatformBadge } from '@/components/platforms';
 import { PlayerRow } from '@/components/PlayerRow';
 import { FriendsSkeleton, RowsSkeleton, ShelfSkeleton } from '@/components/Skeleton';
-import { Button, Empty, ErrorNote, Pressy, Section, SyncBadge } from '@/components/ui';
+import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { byPresence, unwrap } from '@/lib/api';
@@ -164,7 +164,6 @@ export default function Home() {
               <Text className="shrink text-xl font-black text-white" numberOfLines={1}>{profile?.alias}</Text>
               <PlatformBadge platform={profile?.platform} size={20} />
             </View>
-            <SyncBadge />
           </View>
           <GpChip points={profile?.gp ?? 0} />
         </View>

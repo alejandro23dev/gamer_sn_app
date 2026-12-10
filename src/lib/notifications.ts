@@ -17,7 +17,7 @@ const Notifications: typeof NotificationsType | null = unsupported
   : // eslint-disable-next-line @typescript-eslint/no-require-imports -- carga condicional
     require('expo-notifications');
 
-const TYPES = ['message', 'friend_request', 'friend_accept'] as const;
+const TYPES = ['message', 'friend_request', 'friend_accept', 'friend_playing'] as const;
 const ACTIONS = ['reply', 'accept', 'reject'] as const;
 const TOKEN_KEY = 'push-token';
 

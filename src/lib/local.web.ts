@@ -86,12 +86,16 @@ export function saveRows(owner: string, kind: Kind, rows: { id: string }[], keep
 const readChat = (owner: string, partner: string) => read<Message[]>(`chat:${owner}:${partner}`, []);
 const isUnread = (owner: string, m: Message) => m.sender_id !== owner && !m.read_at;
 
+type ReadMark = { id: number; at: string };
+
 export function saveMessages(owner: string, list: Message[]) {
   const partnerOf = (m: Message) => (m.sender_id === owner ? m.receiver_id : m.sender_id);
   let changed = false;
   for (const partner of new Set(list.map(partnerOf))) {
     const chat = new Map(readChat(owner, partner).map((m) => [m.id, m]));
-    for (const m of list.filter((x) => partnerOf(x) === partner)) {
+    const mark = readCache<ReadMark>(owner, `read:${partner}`);
+    for (let m of list.filter((x) => partnerOf(x) === partner)) {
+      if (mark && isUnread(owner, m) && m.id <= mark.id) m = { ...m, read_at: mark.at };
       const old = chat.get(m.id);
       if (old && (Date.parse(m.updated_at) < Date.parse(old.updated_at) || JSON.stringify(old) === JSON.stringify(m))) continue;
       chat.set(m.id, m);
@@ -116,6 +120,17 @@ export function getChats(owner: string): Chat[] {
 }
 
 export const countUnread = (owner: string) => getChats(owner).reduce((total, chat) => total + chat.unread, 0);
+
+export function markChatRead(owner: string, partner: string): number {
+  const chat = readChat(owner, partner);
+  const unread = chat.filter((m) => isUnread(owner, m));
+  if (!unread.length) return 0;
+  const mark: ReadMark = { id: Math.max(...unread.map((m) => m.id)), at: new Date().toISOString() };
+  write(`chat:${owner}:${partner}`, chat.map((m) => (isUnread(owner, m) ? { ...m, read_at: mark.at } : m)));
+  writeCache(owner, `read:${partner}`, mark);
+  emit();
+  return mark.id;
+}
 
 export function deleteChats(owner: string, partners: string[]) {
   let changed = false;
@@ -174,3 +189,9 @@ export function dequeue(id: number) {
 }
 
 export const countPending = (owner: string) => getPending(owner).length + getOutbox(owner).length;
+
+export function clearPending(owner: string) {
+  localStorage.removeItem(`${PREFIX}pending:${owner}`);
+  localStorage.removeItem(`${PREFIX}outbox:${owner}`);
+  emit();
+}

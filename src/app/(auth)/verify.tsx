@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
+import { CodeInput } from '@/components/CodeInput';
 import { showDialog } from '@/components/Dialog';
-import { Button, ErrorNote, Field } from '@/components/ui';
+import { Button, ErrorNote } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { useCountdown } from '@/hooks/useCountdown';
 import { takeCredentials } from '@/lib/authStep';
@@ -83,9 +84,7 @@ export default function Verify() {
         <Text className="text-center text-xs text-slate-400">Caduca en 10 minutos. Revisa también el spam.</Text>
       </View>
 
-      <Field icon={ShieldCheck} placeholder="Código de 6 dígitos" keyboardType="number-pad" maxLength={6}
-        autoComplete="one-time-code" textContentType="oneTimeCode" value={code}
-        onChangeText={(v) => setCode(v.replace(/\D/g, ''))} onSubmitEditing={submit} />
+      <CodeInput value={code} onChange={setCode} onSubmit={submit} />
       <ErrorNote message={error} />
       {notice && <Text className="text-center text-emerald-300">{notice}</Text>}
       <Button title="Verificar" icon={ShieldCheck} onPress={submit} loading={loading} />

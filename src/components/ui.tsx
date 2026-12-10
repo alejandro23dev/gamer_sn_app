@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { ChevronLeft, CloudUpload, WifiOff, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -13,14 +13,10 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native';
-import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useAuth } from '@/context/Auth';
-import { useLocal } from '@/hooks/useLocal';
-import { useOnline } from '@/hooks/useNetwork';
 import { tap } from '@/lib/haptics';
-import { countPending } from '@/lib/local';
 import { colors } from '@/lib/theme';
 
 type PressyProps = {
@@ -93,7 +89,6 @@ export function Header({ title, badge, subtitle, back, right }: {
           {badge}
         </View>
         {subtitle ? <Text className="text-xs text-slate-400">{subtitle}</Text> : null}
-        <SyncBadge />
       </View>
       {right}
     </View>
@@ -149,7 +144,12 @@ const inputStyle = {
   textAlignVertical: 'center' as const,
 };
 
-export function Field({ icon: Icon, error, ...props }: TextInputProps & { icon: LucideIcon; error?: string }) {
+export function Field({ icon: Icon, error, right, ...props }: TextInputProps & {
+  icon: LucideIcon;
+  error?: string;
+  /** dentro del campo, a la derecha */
+  right?: ReactNode;
+}) {
   const [focused, setFocused] = useState(false);
   return (
     <View>
@@ -167,6 +167,7 @@ export function Field({ icon: Icon, error, ...props }: TextInputProps & { icon: 
           onBlur={() => setFocused(false)}
           {...props}
         />
+        {right}
       </View>
       {error ? <Text className="ml-2 mt-1 text-xs text-red-300">{error}</Text> : null}
     </View>
@@ -201,27 +202,6 @@ export function Segmented<T extends string>({ options, value, onChange }: {
         </Pressy>
       ))}
     </View>
-  );
-}
-
-/** Aviso de modo sin conexión o de cambios por subir */
-export function SyncBadge() {
-  const online = useOnline();
-  const { session } = useAuth();
-  const owner = session?.user.id ?? '';
-  const pending = useLocal(() => countPending(owner), owner);
-  if (online && !pending) return null;
-  const Icon = online ? CloudUpload : WifiOff;
-  return (
-    <Animated.View entering={FadeIn} style={{ alignSelf: 'flex-start', marginTop: 4 }}>
-      <View className="flex-row items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-1">
-        <Icon size={12} color="#fcd34d" />
-        <Text className="text-[11px] font-bold text-amber-200">
-          {online ? 'Sincronizando' : 'Sin conexión'}
-          {pending ? ` · ${pending} por subir` : ''}
-        </Text>
-      </View>
-    </Animated.View>
   );
 }
 

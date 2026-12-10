@@ -2,7 +2,7 @@ import { useOnline } from '@/hooks/useNetwork';
 import { GpChip } from '@/components/Gp';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Check, Clock, MessageCircle, UserMinus, UserPlus } from 'lucide-react-native';
+import { Check, Clock, MessageCircle, UserMinus, UserPlus, UserX } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
@@ -13,8 +13,9 @@ import { showDialog } from '@/components/Dialog';
 import { GameArt } from '@/components/GameArt';
 import { PlatformBadge, platformOf } from '@/components/platforms';
 import { usePlayerStatus } from '@/components/PlayerRow';
+import { SafetyActions } from '@/components/SafetyActions';
 import { PlayerSkeleton } from '@/components/Skeleton';
-import { Background, Button, ErrorNote, Header, Pressy, Section } from '@/components/ui';
+import { Background, Button, Empty, ErrorNote, Header, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { friendAction, unwrap } from '@/lib/api';
@@ -40,10 +41,11 @@ export default function PlayerScreen() {
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
   const { data, error } = useCached(`player:${id}`, async () => {
     const [player, accounts] = await Promise.all([
-      supabase.from('player_status').select('*').eq('id', id).single(),
+      // sin fila: la cuenta ya no existe o hay un bloqueo entre los dos
+      supabase.from('player_status').select('*').eq('id', id).maybeSingle(),
       supabase.from('linked_accounts').select('*').eq('user_id', id),
     ]);
-    return { player: unwrap(player) as Player, accounts: unwrap(accounts) as LinkedAccount[] };
+    return { player: unwrap(player) as Player | null, accounts: unwrap(accounts) as LinkedAccount[] };
   }, { every: 10000, enabled: !known?.version });
 
   async function act(action: () => Promise<void>) {
@@ -75,7 +77,9 @@ export default function PlayerScreen() {
       <Header title="Jugador" back />
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
         <ErrorNote message={actionError ?? error} />
-        {!player && !error && <PlayerSkeleton />}
+        {!player && !error && (data
+          ? <Empty icon={UserX} text="Este jugador no está disponible." />
+          : <PlayerSkeleton />)}
         {player && (
           <>
             <Animated.View entering={ZoomIn.duration(300)} style={{ alignItems: 'center', gap: 8 }}>
@@ -118,6 +122,7 @@ export default function PlayerScreen() {
                       }} />
                   </>
                 )}
+                <SafetyActions player={player} />
               </Animated.View>
             )}
 

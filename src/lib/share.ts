@@ -1,4 +1,4 @@
-import * as Linking from 'expo-linking';
+import * as Clipboard from 'expo-clipboard';
 import { Share } from 'react-native';
 
 import { showDialog } from '@/components/Dialog';
@@ -14,8 +14,8 @@ export async function shareText(message: string) {
   }
 }
 
-export function shareProfile(id: string, alias: string) {
-  return shareText(
-    `¡Agrégame en Nexo Gamer! 🎮\nBusca mi alias «${alias}» en Social > Buscar o abre mi perfil:\n${Linking.createURL(`player/${id}`)}`,
-  );
+/** El alias es único: con él basta para encontrar a alguien. Se copia y se abre el menú de compartir */
+export async function shareProfile(alias: string) {
+  await Clipboard.setStringAsync(alias).catch(() => {}); // si no deja, queda el menú de compartir
+  await shareText(alias);
 }

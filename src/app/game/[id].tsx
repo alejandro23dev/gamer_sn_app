@@ -1,7 +1,7 @@
 import { setPending } from '@/lib/local';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ChevronLeft, Gamepad2, Play, Square, UserPlus } from 'lucide-react-native';
+import { ChevronLeft, Gamepad2, Play, Power, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
@@ -76,7 +76,7 @@ export default function GameScreen() {
                 ))}
               </View>
               <Text className="leading-6 text-slate-300">{game.description}</Text>
-              <Button title={playingThis ? 'Dejar de jugar' : 'Estoy jugando'} icon={playingThis ? Square : Play}
+              <Button title={playingThis ? 'Dejar de jugar' : 'Estoy jugando'} icon={playingThis ? Power : Play}
                 variant={playingThis ? 'ghost' : 'primary'} loading={busy} onPress={toggle} />
               {/* solo mientras se juega: la invitación es "ven a jugar conmigo" */}
               {playingThis && (

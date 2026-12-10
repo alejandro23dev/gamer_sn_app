@@ -114,11 +114,21 @@ export function saveRows(owner: string, kind: Kind, rows: { id: string }[], keep
 // --- chats ---
 export type Chat = { partner: string; last: Message; unread: number };
 
+// Hasta qué mensaje se ha leído cada chat en este teléfono, aunque el servidor aún no lo sepa
+type ReadMark = { id: number; at: string };
+
 export function saveMessages(owner: string, list: Message[]) {
   let changes = 0;
+  const marks = new Map<string, ReadMark | null>();
   sqlite.withTransactionSync(() => {
-    for (const m of list) {
+    for (let m of list) {
       const mine = m.sender_id === owner;
+      if (!mine && !m.read_at) {
+        // lo ya leído aquí no vuelve a salir como nuevo
+        if (!marks.has(m.sender_id)) marks.set(m.sender_id, readCache<ReadMark>(owner, `read:${m.sender_id}`));
+        const mark = marks.get(m.sender_id);
+        if (mark && m.id <= mark.id) m = { ...m, read_at: mark.at };
+      }
       // una respuesta atrasada no puede pisar un estado más nuevo
       changes += sqlite.runSync(
         `INSERT INTO messages (owner, id, partner, unread, updated_at, data) VALUES (?, ?, ?, ?, ?, ?)
@@ -156,6 +166,24 @@ export function getChats(owner: string): Chat[] {
 export function countUnread(owner: string): number {
   return sqlite.getFirstSync<{ total: number }>(
     'SELECT COUNT(*) AS total FROM messages WHERE owner = ? AND unread = 1', [owner])?.total ?? 0;
+}
+
+/** Da por leído un chat en el acto. Devuelve el último mensaje leído, o 0 si no había ninguno nuevo */
+export function markChatRead(owner: string, partner: string): number {
+  const unread = sqlite.getAllSync<{ data: string }>(
+    'SELECT data FROM messages WHERE owner = ? AND partner = ? AND unread = 1 ORDER BY id', [owner, partner]);
+  if (!unread.length) return 0;
+  const messages = unread.map((r) => JSON.parse(r.data) as Message);
+  const mark: ReadMark = { id: messages[messages.length - 1].id, at: new Date().toISOString() };
+  sqlite.withTransactionSync(() => {
+    for (const m of messages) {
+      sqlite.runSync('UPDATE messages SET unread = 0, data = ? WHERE owner = ? AND id = ?',
+        [JSON.stringify({ ...m, read_at: mark.at }), owner, m.id]);
+    }
+  });
+  writeCache(owner, `read:${partner}`, mark);
+  emit();
+  return mark.id;
 }
 
 export function deleteChats(owner: string, partners: string[]) {
@@ -196,6 +224,7 @@ export type Action =
   | { type: 'message'; payload: { to: string; content: string; clientId: string } }
   | { type: 'message-edit'; payload: { to: string; content: string; clientId?: string; id?: number } }
   | { type: 'message-delete'; payload: { to: string; clientId?: string; id?: number } }
+  | { type: 'read'; payload: { to: string; upTo: number } }
   | { type: 'friend-request' | 'friend-accept' | 'friend-reject' | 'friend-remove'; payload: { to: string } };
 
 export type Queued = Action & { id: number; created_at: number };
@@ -226,3 +255,10 @@ export function dequeue(id: number) {
 }
 
 export const countPending = (owner: string) => getPending(owner).length + getOutbox(owner).length;
+
+/** Al eliminar la cuenta: tampoco queda nada por subir */
+export function clearPending(owner: string) {
+  sqlite.runSync('DELETE FROM pending WHERE owner = ?', [owner]);
+  sqlite.runSync('DELETE FROM outbox WHERE owner = ?', [owner]);
+  emit();
+}

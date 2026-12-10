@@ -4,13 +4,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { readStep, writeStep, type AuthStep } from '@/lib/authStep';
-import { clearCache, getPending, readCache } from '@/lib/local';
+import { clearCache, clearPending, getPending, readCache } from '@/lib/local';
 import { unregisterPush } from '@/lib/notifications';
 import { overlayProfile } from '@/lib/overlay';
 import { goOffline, pauseBeats } from '@/lib/presence';
 import { cancelPulls } from '@/lib/pull';
 import { RESEND_WAIT, claimSession, sendCode } from '@/lib/security';
-import { announceReplaced, onSessionReplaced } from '@/lib/session';
+import { announceReplaced, markDeleted, onSessionReplaced } from '@/lib/session';
 import { SESSION_KEY, isConfigured, supabase } from '@/lib/supabase';
 import { syncNow } from '@/lib/sync';
 import type { Player } from '@/lib/types';
@@ -28,6 +28,8 @@ type AuthValue = {
   cancelStep: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Borra la cuenta para siempre. Pide la contraseña */
+  deleteAccount: (password: string) => Promise<'ok' | 'wrong_password' | 'rate_limited'>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -112,6 +114,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     pauseBeats(false);
   }, [online, userId, leave]);
 
+  const deleteAccount = useCallback(async (password: string) => {
+    const { data, error } = await supabase.rpc('delete_account', { p_password: password });
+    if (error) throw error;
+    if (data !== 'ok') return data as 'wrong_password' | 'rate_limited';
+    pauseBeats(true);
+    if (userId) markDeleted(userId);
+    await leave();
+    // al final: al cerrarse las pantallas aún puede guardarse algo a medio escribir
+    if (userId) clearPending(userId);
+    pauseBeats(false);
+    return 'ok' as const;
+  }, [userId, leave]);
+
   // Otro dispositivo ha tomado la cuenta: aquí ya no hay nada que subir, el servidor lo rechazaría
   const leaving = useRef(false);
   const replaced = useCallback(async () => {
@@ -181,7 +196,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [step, setStep]);
 
   return (
-    <AuthContext.Provider value={{ session, profile, step, setStep, signIn, cancelStep, refreshProfile, signOut }}>
+    <AuthContext.Provider
+      value={{ session, profile, step, setStep, signIn, cancelStep, refreshProfile, signOut, deleteAccount }}>
       {children}
     </AuthContext.Provider>
   );

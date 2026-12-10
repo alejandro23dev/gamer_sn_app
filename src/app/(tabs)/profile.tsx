@@ -1,14 +1,18 @@
 import { router } from 'expo-router';
 import {
-  AtSign, Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, LogOut, Pencil, Share2, Square,
+  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, LogOut, Pencil, Power, Share2,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, Switch, Text, View } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
+import { AliasEditor } from '@/components/AliasEditor';
 import { Avatar, avatarColors } from '@/components/Avatar';
 import { avatarKey, avatarList } from '@/components/avatars';
+import { BlockedUsers } from '@/components/BlockedUsers';
 import { ChangePassword } from '@/components/ChangePassword';
+import { CopyButton } from '@/components/CopyButton';
+import { DeleteAccount } from '@/components/DeleteAccount';
 import { showDialog } from '@/components/Dialog';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { GpChip } from '@/components/Gp';
@@ -22,16 +26,12 @@ import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { useLocal } from '@/hooks/useLocal';
-import { useOnline } from '@/hooks/useNetwork';
-import { cleanSteam, steamPath } from '@/lib/accounts';
-import { ALIAS, ALIAS_RULE, cleanAlias } from '@/lib/alias';
-import { ALIAS_TAKEN, friendlyError } from '@/lib/errors';
+import { accountView, cleanSteam, steamPath } from '@/lib/accounts';
 import { tap } from '@/lib/haptics';
 import { countPending, getPending, readCache, setPending } from '@/lib/local';
 import { overlayAccounts } from '@/lib/overlay';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
 import { shareProfile } from '@/lib/share';
-import { supabase } from '@/lib/supabase';
 import type { LinkedAccount, Player, Provider } from '@/lib/types';
 
 const DEFAULT_BIO = 'Estoy en NexoGamer!'; // igual que en db.sql
@@ -47,6 +47,15 @@ function HelpButton({ name, onPress }: { name: string; onPress: () => void }) {
       <CircleHelp size={20} color="#22d3ee" />
     </Pressy>
   );
+}
+
+/** Copia la cuenta tal como la pegaría un amigo (un enlace de Steam, completo) */
+function CopyAccount({ provider, name, value }: { provider: Provider; name: string; value: string }) {
+  const text = value.trim();
+  const copy = text
+    ? accountView({ user_id: '', provider, external_id: text, external_name: text, verified: false }).copy
+    : '';
+  return <CopyButton text={copy} label={`Copiar tu cuenta de ${name}`} />;
 }
 
 function PlatformCard({ name, onHelp, children }: { name: string; onHelp: () => void; children: ReactNode }) {
@@ -87,7 +96,6 @@ function Selector({ label, value, placeholder, icon, onPress }: {
 function ProfileForm({ profile }: { profile: Player }) {
   const { session, refreshProfile, signOut } = useAuth();
   const { gameById, gpRules, refresh } = useAppData();
-  const online = useOnline();
   const tabSpace = useTabSpace();
   const me = session!.user.id;
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -111,19 +119,6 @@ function ProfileForm({ profile }: { profile: Player }) {
     change(field, value);
     return null;
   };
-
-  const alias = useAutoSave(profile.alias, async (value) => {
-    const next = value.trim();
-    if (!ALIAS.test(next)) return ALIAS_RULE;
-    // Con conexión se comprueba ya; sin ella se comprobará al sincronizar
-    if (online && next !== profile.alias) {
-      const { data, error } = await supabase.rpc('alias_available', { p_alias: next });
-      if (error) return friendlyError(error);
-      if (data === false) return ALIAS_TAKEN;
-    }
-    change('alias', next);
-    return null;
-  });
 
   // Si se deja vacía, vuelve la frase por defecto
   const bio = useAutoSave(profile.bio, async (value) => simple('bio')(value.trim() ? value : DEFAULT_BIO));
@@ -189,7 +184,7 @@ function ProfileForm({ profile }: { profile: Player }) {
         </View>
 
         <View className="mx-5 mt-3">
-          <Button title="Compartir mi perfil" icon={Share2} onPress={() => shareProfile(me, profile.alias)} />
+          <Button title="Compartir mi perfil" icon={Share2} onPress={() => shareProfile(profile.alias)} />
         </View>
 
         {playing && (
@@ -197,7 +192,7 @@ function ProfileForm({ profile }: { profile: Player }) {
             <Pressy label={playing.title} onPress={() => router.push(`/game/${playing.id}`)}>
               <Text className="text-center text-cyan-200">Jugando a <Text className="font-bold">{playing.title}</Text></Text>
             </Pressy>
-            <Button title="Dejar de jugar" icon={Square} variant="ghost" onPress={() => change('playing', '')} />
+            <Button title="Dejar de jugar" icon={Power} variant="ghost" onPress={() => change('playing', '')} />
           </View>
         )}
 
@@ -209,10 +204,7 @@ function ProfileForm({ profile }: { profile: Player }) {
           {tab === 'Información' && (
             <>
               <Section title="Tu alias" />
-              <View className="gap-2 px-5">
-                <Field icon={AtSign} placeholder="Alias" maxLength={20} value={alias.value}
-                  error={alias.error ?? undefined} onChangeText={(v) => alias.change(cleanAlias(v))} />
-              </View>
+              <AliasEditor profile={profile} />
 
               <Section title="Plataforma principal" />
               <View className="gap-2 px-5">
@@ -243,7 +235,8 @@ function ProfileForm({ profile }: { profile: Player }) {
               <Section title="Cuentas enlazadas" />
               <PlatformCard name="Steam" onHelp={() => setHelp('steam')}>
                 <Field icon={Gamepad2} placeholder="Código de amigo o enlace" value={steam.value}
-                  onChangeText={(v) => steam.change(cleanSteam(v))} maxLength={200} />
+                  onChangeText={(v) => steam.change(cleanSteam(v))} maxLength={200}
+                  right={<CopyAccount provider="steam" name="Steam" value={steam.value} />} />
                 {!!steam.value.trim() && !steamPath(steam.value) && (
                   <Text className="text-xs leading-4 text-amber-200">
                     Con solo el nombre, tus amigos tendrán que buscarte. Pon tu código de amigo para que entren directo a tu perfil.
@@ -251,10 +244,12 @@ function ProfileForm({ profile }: { profile: Player }) {
                 )}
               </PlatformCard>
               <PlatformCard name="Xbox / Microsoft" onHelp={() => setHelp('xbox')}>
-                <Field icon={Gamepad2} placeholder="Tu gamertag" value={xbox.value} onChangeText={xbox.change} maxLength={64} />
+                <Field icon={Gamepad2} placeholder="Tu gamertag" value={xbox.value} onChangeText={xbox.change} maxLength={64}
+                  right={<CopyAccount provider="xbox" name="Xbox" value={xbox.value} />} />
               </PlatformCard>
               <PlatformCard name="PlayStation" onHelp={() => setHelp('psn')}>
-                <Field icon={Gamepad2} placeholder="Tu Online ID de PSN" value={psn.value} onChangeText={psn.change} maxLength={64} />
+                <Field icon={Gamepad2} placeholder="Tu Online ID de PSN" value={psn.value} onChangeText={psn.change} maxLength={64}
+                  right={<CopyAccount provider="psn" name="PlayStation" value={psn.value} />} />
               </PlatformCard>
               <Text className="mx-6 text-xs text-slate-500">
                 Estas cuentas no importan amigos. Quien visite tu perfil podrá verlas y abrirlas para añadirte allí.
@@ -299,6 +294,9 @@ function ProfileForm({ profile }: { profile: Player }) {
               <Section title="Cambiar contraseña" />
               <ChangePassword email={session!.user.email ?? ''} />
 
+              <Section title="Usuarios bloqueados" />
+              <BlockedUsers />
+
               <Section title="Sesión" />
               <Text className="mx-6 mb-3 text-xs leading-4 text-slate-500">
                 Tu cuenta solo puede estar abierta en un dispositivo a la vez: si entras en otro, este se cierra.
@@ -306,6 +304,9 @@ function ProfileForm({ profile }: { profile: Player }) {
               <View className="px-5">
                 <Button title="Cerrar sesión" icon={LogOut} variant="danger" onPress={confirmSignOut} />
               </View>
+
+              <Section title="Eliminar cuenta" />
+              <DeleteAccount />
             </>
           )}
         </Animated.View>
