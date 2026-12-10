@@ -24,6 +24,7 @@ type Changes = {
   // ajustes de la cuenta: sin ellos si db.sql no está actualizado
   blocked?: BlockedUser[];
   two_factor?: boolean;
+  pro_price?: number;
 };
 
 const latest = (dates: string[], previous: string | null) =>
@@ -89,6 +90,7 @@ async function run(owner: string) {
     writeCache(owner, 'gp-rules', changes.gp_rules);
     if (changes.blocked) writeCache(owner, 'blocked', changes.blocked);
     if (changes.two_factor !== undefined) writeCache(owner, 'two-factor', changes.two_factor);
+    if (changes.pro_price !== undefined) writeCache(owner, 'pro-price', changes.pro_price);
     savePresence(owner, changes.presence);
     writeCache(owner, 'friendships', changes.friendships);
 

@@ -10,6 +10,7 @@ import { PickerSheet } from '@/components/Sheet';
 import { useOnline } from '@/hooks/useNetwork';
 import { friendlyError } from '@/lib/errors';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
+import { isPro } from '@/lib/pro';
 import { Background, Empty, ErrorNote, Field, Header, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
@@ -79,13 +80,16 @@ export default function Social() {
     'discover',
     async () => {
       const connected = unwrap(
-        await supabase.from('player_status').select('*').eq('is_online', true).neq('id', me).order('alias').limit(100),
+        await supabase.from('player_status').select('*').eq('is_online', true).neq('id', me)
+          .order('is_pro', { ascending: false }).order('alias').limit(100),
       ) as Player[];
       let found: Player[] = [];
       if (searching) {
         // Filtros de plataforma, país e idioma (principal o secundario)
         const players = () => {
-          let query = supabase.from('player_status').select('*').neq('id', me).order('is_online', { ascending: false }).limit(50);
+          // los PRO salen primero y, dentro de cada grupo, quien está en línea
+          let query = supabase.from('player_status').select('*').neq('id', me)
+            .order('is_pro', { ascending: false }).order('is_online', { ascending: false }).limit(50);
           if (platform) query = query.eq('platform', platform);
           if (country) query = query.eq('country', country);
           if (language) query = query.or(`lang_primary.eq.${language},lang_secondary.eq.${language}`);
@@ -105,6 +109,7 @@ export default function Social() {
             .map((r) => r.user_id)
             .filter((id) => !first.some((p) => p.id === id));
           found = extra.length ? [...first, ...(unwrap(await players().in('id', extra)) as Player[])] : first;
+          found.sort((a, b) => Number(isPro(b)) - Number(isPro(a)));
         }
       }
       return { online: connected, found, query: filters };

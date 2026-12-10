@@ -151,7 +151,7 @@ export default function Chat() {
         subtitle={partner ? statusOf(partner).text : undefined} back
         right={partner ? (
           <Pressy label="Ver perfil" onPress={() => router.push(`/player/${id}`)}>
-            <Avatar icon={partner.avatar_icon} color={partner.avatar_color} size={40} online={online && partner.is_online} />
+            <Avatar icon={partner.avatar_icon} color={partner.avatar_color} size={40} online={online && partner.is_online} player={partner} />
           </Pressy>
         ) : null} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">

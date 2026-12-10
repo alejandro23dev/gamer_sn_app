@@ -1,4 +1,4 @@
-// Cambiar el alias: una vez cada 30 días (lo aplica el servidor). No se guarda solo, porque
+// Cambiar el alias: una vez cada 30 días, 15 si eres PRO (lo aplica el servidor). No se guarda solo, porque
 // un nombre a medio escribir quedaría bloqueado un mes: hay que pulsar el botón y confirmar.
 import { AtSign, Check } from 'lucide-react-native';
 import { useState } from 'react';
@@ -14,11 +14,10 @@ import { unwrap } from '@/lib/api';
 import { daysUntil } from '@/lib/dates';
 import { ALIAS_TAKEN, friendlyError } from '@/lib/errors';
 import { readCache, writeCache } from '@/lib/local';
+import { FREE_ALIAS_DAYS, PRO_ALIAS_DAYS, isPro } from '@/lib/pro';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Player } from '@/lib/types';
-
-const LOCK_MS = 30 * 86400000;
 
 export function AliasEditor({ profile }: { profile: Player }) {
   const { session, refreshProfile } = useAuth();
@@ -29,6 +28,7 @@ export function AliasEditor({ profile }: { profile: Player }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const every = isPro(profile) ? PRO_ALIAS_DAYS : FREE_ALIAS_DAYS;
   const daysLeft = daysUntil(profile.alias_locked_until);
   const locked = daysLeft > 0;
   const value = locked ? profile.alias : (draft ?? profile.alias);
@@ -38,7 +38,7 @@ export function AliasEditor({ profile }: { profile: Player }) {
     if (!ALIAS.test(value)) return setError(ALIAS_RULE);
     const accepted = await showDialog({
       title: `¿Cambiar tu alias a ${value}?`,
-      message: 'No podrás volver a cambiarlo hasta dentro de 30 días.',
+      message: `No podrás volver a cambiarlo hasta dentro de ${every} días.`,
       confirmText: 'Cambiar',
       cancelText: 'Cancelar',
       icon: AtSign,
@@ -56,7 +56,7 @@ export function AliasEditor({ profile }: { profile: Player }) {
           // se ve al momento; la sincronización trae la fecha exacta
           const saved = readCache<Player>(me, 'profile');
           writeCache(me, 'profile', {
-            ...saved, alias: value, alias_locked_until: new Date(Date.now() + LOCK_MS).toISOString(),
+            ...saved, alias: value, alias_locked_until: new Date(Date.now() + every * 86400000).toISOString(),
           });
         }
         setDraft(null);
@@ -83,7 +83,7 @@ export function AliasEditor({ profile }: { profile: Player }) {
         {locked
           ? `Podrás cambiar tu alias en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}.`
           : online
-            ? 'Solo puedes cambiarlo una vez cada 30 días.'
+            ? `Solo puedes cambiarlo una vez cada ${every} días.`
             : 'Necesitas conexión para cambiar tu alias.'}
       </Text>
       {changed && online && (

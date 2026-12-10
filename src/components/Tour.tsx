@@ -106,6 +106,11 @@ const STEPS: Step[] = [
       + 'ves a quién has bloqueado y puedes eliminar la cuenta.',
   },
   {
+    route: '/profile', target: 'profile-pro', view: 'Suscripción', scroll: true, title: 'Hazte PRO Player',
+    text: 'Se paga con tus GP y dura 30 días: avatares exclusivos, insignia del mando de oro, alias cada 15 días, '
+      + 'sales primero en las búsquedas y entras en el ranking de jugadores de Inicio.',
+  },
+  {
     route: '/', icon: PartyPopper, title: '¡Listo para jugar!',
     text: 'Ya conoces lo esencial. Marca a qué estás jugando y encuentra compañeros.',
   },

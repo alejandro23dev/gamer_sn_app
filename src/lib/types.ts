@@ -35,9 +35,11 @@ export type Player = {
   last_online_at?: string | null;
   /** hasta cuándo no puedes volver a cambiar el alias; solo llega en tu propio perfil */
   alias_locked_until?: string | null;
+  /** PRO Player hasta esta fecha (ver lib/pro.ts) */
+  pro_until?: string | null;
 };
 
-export type BlockedUser = Pick<Player, 'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'platform'>;
+export type BlockedUser = Pick<Player, 'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'platform' | 'pro_until'>;
 
 /** Amigo, solicitud o contacto guardado en el teléfono */
 export type KnownPlayer = Player & {
@@ -52,6 +54,10 @@ export type Presence = Record<string, {
   current_game_id: string | null;
   last_online_at?: string | null;
 }>;
+
+export type RankedPlayer = Pick<Player,
+  'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'platform' | 'country' | 'pro_until' | 'is_online'
+> & { points: number; place: number };
 
 export type GpRule = { code: string; points: number; description: string };
 

@@ -43,7 +43,7 @@ export function PlayerRow({ player, index = 0, right, detail, onPress }: {
       <View className="mx-5 mb-2 flex-row items-center gap-2 rounded-2xl border border-white/5 bg-white/5 p-3">
         <Pressy style={{ flex: 1 }} label={player.alias} className="flex-row items-center gap-3"
           onPress={onPress ?? (() => router.push(`/player/${player.id}`))}>
-          <Avatar icon={player.avatar_icon} color={player.avatar_color} online={online && player.is_online} />
+          <Avatar icon={player.avatar_icon} color={player.avatar_color} online={online && player.is_online} player={player} />
           <View className="flex-1">
             <View className="flex-row items-center gap-1.5">
               <Text className="shrink text-base font-bold text-white" numberOfLines={1}>{player.alias}</Text>

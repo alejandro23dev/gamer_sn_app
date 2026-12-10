@@ -1,8 +1,8 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
-  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, LogOut, Pencil, Power, Share2,
+  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, Lock, LogOut, Pencil, Power, Share2,
 } from 'lucide-react-native';
-import { useState, type ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, Switch, Text, View } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
@@ -19,6 +19,7 @@ import { GpChip } from '@/components/Gp';
 import { PlatformHelp } from '@/components/PlatformHelp';
 import { PlatformBadge, PlatformPicker } from '@/components/platforms';
 import { PickerSheet, Sheet } from '@/components/Sheet';
+import { Subscription } from '@/components/Subscription';
 import { Bone, ProfileSkeleton } from '@/components/Skeleton';
 import { TwoFactor } from '@/components/TwoFactor';
 import { Background, Button, Field, Header, Pressy, Section, Segmented } from '@/components/ui';
@@ -31,13 +32,14 @@ import { tap } from '@/lib/haptics';
 import { countPending, getPending, readCache, setPending } from '@/lib/local';
 import { overlayAccounts } from '@/lib/overlay';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
+import { isPro } from '@/lib/pro';
 import { shareProfile } from '@/lib/share';
 import { tourRef, tourScroll, useTourView } from '@/lib/tour';
 import type { LinkedAccount, Player, Provider } from '@/lib/types';
 
 const DEFAULT_BIO = 'Estoy en NexoGamer!'; // igual que en db.sql
 
-const TABS = ['Información', 'Cuentas', 'Seguridad'] as const;
+const TABS = ['Información', 'Cuentas', 'Seguridad', 'Suscripción'] as const;
 
 type Picker = 'country' | 'lang_primary' | 'lang_secondary';
 
@@ -104,6 +106,18 @@ function ProfileForm({ profile }: { profile: Player }) {
   const [help, setHelp] = useState<Provider | null>(null);
   const [chosen, setTab] = useState<(typeof TABS)[number]>('Información');
   const tab = (useTourView('/profile') as (typeof TABS)[number] | undefined) ?? chosen;
+  const pro = isPro(profile);
+
+  // otras pantallas pueden abrir una pestaña concreta (p. ej. el ranking bloqueado)
+  const { tab: requested } = useLocalSearchParams<{ tab?: string }>();
+  useFocusEffect(
+    useCallback(() => {
+      const next = TABS.find((t) => t === requested);
+      if (!next) return;
+      setTab(next);
+      router.setParams({ tab: undefined });
+    }, [requested]),
+  );
 
   const accounts = useLocal(
     () => overlayAccounts(me, readCache<LinkedAccount[]>(me, 'accounts') ?? [], getPending(me)),
@@ -172,10 +186,10 @@ function ProfileForm({ profile }: { profile: Player }) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView ref={tourScroll('/profile')} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: tabSpace }}>
-        <View className="items-center gap-2">
+        <View className="items-center gap-2 pt-3">
           <View ref={tourRef('profile-avatar')} collapsable={false}>
             <Pressy label="Cambiar avatar y color" onPress={() => setAvatarOpen(true)}>
-              <Avatar icon={icon} color={color} size={112} />
+              <Avatar icon={icon} color={color} size={112} player={profile} />
               <View className="absolute -bottom-1 -right-1 h-10 w-10 items-center justify-center rounded-full border-4 border-night bg-cyan-500">
                 <Pencil size={15} color="#fff" />
               </View>
@@ -277,6 +291,13 @@ function ProfileForm({ profile }: { profile: Player }) {
             </>
           )}
 
+          {tab === 'Suscripción' && (
+            <>
+              <Section title="Tu suscripción" />
+              <Subscription profile={profile} />
+            </>
+          )}
+
           {tab === 'Seguridad' && (
             <>
               <View ref={tourRef('profile-privacy')} collapsable={false}>
@@ -327,17 +348,39 @@ function ProfileForm({ profile }: { profile: Player }) {
 
       <Sheet visible={avatarOpen} title="Tu avatar" onClose={() => setAvatarOpen(false)}>
         <ScrollView style={{ flexGrow: 0 }}
-          contentContainerStyle={{ alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingBottom: 8 }}>
-          <Avatar icon={icon} color={color} size={96} />
-          <View className="flex-row flex-wrap justify-center gap-1.5">
-            {avatarList.map(({ key, name }) => (
-              <Pressy key={key} label={`Avatar ${name}`} onPress={() => avatar.change(`${key}|${color}`)}>
-                <View className={`rounded-[20px] border-2 p-0.5 ${avatarKey(icon) === key ? 'border-cyan-300' : 'border-transparent'}`}>
-                  <Avatar icon={key} color={color} size={54} />
-                </View>
-              </Pressy>
-            ))}
-          </View>
+          contentContainerStyle={{ alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
+          <Avatar icon={icon} color={color} size={96} player={profile} />
+          {[true, false].map((premium) => (
+            <View key={String(premium)} className="items-center gap-2">
+              <Text className={`text-xs font-bold uppercase tracking-widest ${premium ? 'text-amber-300' : 'text-slate-400'}`}>
+                {premium ? 'PRO Player' : 'Básicos'}
+              </Text>
+              <View className="flex-row flex-wrap justify-center gap-1.5">
+                {avatarList.filter((a) => a.premium === premium).map(({ key, name }) => {
+                  const locked = premium && !pro;
+                  return (
+                    <Pressy key={key} label={locked ? `Avatar ${name}, solo PRO` : `Avatar ${name}`}
+                      onPress={() => {
+                        if (!locked) return avatar.change(`${key}|${color}`);
+                        setAvatarOpen(false);
+                        setTab('Suscripción');
+                      }}>
+                      <View className={`rounded-[20px] border-2 p-0.5 ${avatarKey(icon) === key && !locked ? 'border-cyan-300' : 'border-transparent'}`}>
+                        <View className={locked ? 'opacity-40' : ''}>
+                          <Avatar icon={key} color={color} size={54} />
+                        </View>
+                        {locked && (
+                          <View className="absolute bottom-0 right-0 h-6 w-6 items-center justify-center rounded-full bg-black/80">
+                            <Lock size={13} color="#fbbf24" />
+                          </View>
+                        )}
+                      </View>
+                    </Pressy>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
           <View className="flex-row flex-wrap justify-center gap-2">
             {avatarColors.map((c) => (
               <Pressy key={c} label={`Color ${c}`} onPress={() => avatar.change(`${icon}|${c}`)}>

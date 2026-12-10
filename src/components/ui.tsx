@@ -198,7 +198,10 @@ export function Segmented<T extends string>({ options, value, onChange }: {
       {options.map((option) => (
         <Pressy key={option} style={{ flex: 1 }} label={option} onPress={() => onChange(option)}
           className={`items-center rounded-full py-2.5 ${value === option ? 'bg-indigo-500' : ''}`}>
-          <Text className={`text-sm font-bold ${value === option ? 'text-white' : 'text-slate-400'}`}>{option}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit
+            className={`${options.length > 3 ? 'text-xs' : 'text-sm'} font-bold ${value === option ? 'text-white' : 'text-slate-400'}`}>
+            {option}
+          </Text>
         </Pressy>
       ))}
     </View>

@@ -83,7 +83,7 @@ export default function PlayerScreen() {
         {player && (
           <>
             <Animated.View entering={ZoomIn.duration(300)} style={{ alignItems: 'center', gap: 8 }}>
-              <Avatar icon={player.avatar_icon} color={player.avatar_color} size={110} online={online && player.is_online} />
+              <Avatar icon={player.avatar_icon} color={player.avatar_color} size={110} online={online && player.is_online} player={player} />
               <View className="flex-row items-center gap-2 px-6">
                 <Text className="shrink text-3xl font-black text-white" numberOfLines={1}>{player.alias}</Text>
                 <PlatformBadge platform={player.platform} size={28} />

@@ -24,6 +24,7 @@ import { FavoriteButton } from '@/components/FavoriteButton';
 import { GameArt } from '@/components/GameArt';
 import { PlatformBadge } from '@/components/platforms';
 import { PlayerRow } from '@/components/PlayerRow';
+import { Ranking } from '@/components/Ranking';
 import { FriendsSkeleton, RowsSkeleton, ShelfSkeleton } from '@/components/Skeleton';
 import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
@@ -157,7 +158,7 @@ export default function Home() {
         <View className="flex-row items-center gap-3 px-5 pb-4" style={{ paddingTop: insets.top + 12 }}>
           {profile && (
             <Pressy label="Mi perfil" onPress={() => router.push('/profile')}>
-              <Avatar icon={profile.avatar_icon} color={profile.avatar_color} online />
+              <Avatar icon={profile.avatar_icon} color={profile.avatar_color} online player={profile} />
             </Pressy>
           )}
           <View className="flex-1">
@@ -220,7 +221,7 @@ export default function Home() {
               {friends.map((p, i) => (
                 <Animated.View key={p.id} entering={FadeInRight.delay(i * 60)}>
                   <Pressy label={p.alias} className="w-16 items-center gap-2" onPress={() => router.push(`/player/${p.id}`)}>
-                    <Avatar icon={p.avatar_icon} color={p.avatar_color} size={56} online />
+                    <Avatar icon={p.avatar_icon} color={p.avatar_color} size={56} online player={p} />
                     <View className="w-full flex-row items-center justify-center gap-1">
                       <Text className="shrink text-xs text-slate-200" numberOfLines={1}>{p.alias}</Text>
                       <PlatformBadge platform={p.platform} size={13} />
@@ -235,6 +236,8 @@ export default function Home() {
               : 'Sin conexión no se puede saber quién está en línea.'} />
           )}
         </View>
+
+        <Ranking />
 
         <Section title="Jugando ahora" />
         {!data && !error ? (

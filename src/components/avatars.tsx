@@ -610,6 +610,161 @@ const art = {
       <Path d="M38 63.5 L41 69 L44 64.5 Z M56 64.5 L59 69 L62 63.5 Z" fill="#fff" stroke="none" />
     </>
   ),
+  // ---- Premium: solo para PRO Player. Su nombre empieza por 'pro-' (así los reconoce db.sql) ----
+  'pro-phoenix': (
+    <>
+      <Path d="M50 96 C20 90 4 66 8 40 C18 54 24 56 30 56 C20 44 20 28 24 18 C32 34 40 38 46 40 L54 40 C60 38 68 34 76 18 C80 28 80 44 70 56 C76 56 82 54 92 40 C96 66 80 90 50 96 Z" fill="#ea580c" />
+      <Path d="M50 90 C34 84 24 70 24 58 C34 66 42 64 50 70 C58 64 66 66 76 58 C76 70 66 84 50 90 Z" fill="#f59e0b" />
+      <Path d="M42 18 Q44 6 52 2 Q50 10 56 12 Q60 6 66 7 Q58 14 60 22 Z" fill="#facc15" />
+      <Circle cx={50} cy={42} r={22} fill="#f97316" />
+      <Path d="M30 36 Q38 28 47 38 L46 44 Q36 42 30 36 Z M70 36 Q62 28 53 38 L54 44 Q64 42 70 36 Z" fill="#fef08a" />
+      <Eye x={40} y={40} r={3.5} />
+      <Eye x={60} y={40} r={3.5} />
+      <Path d="M42 48 Q50 44 58 48 Q56 58 50 66 Q44 58 42 48 Z" fill="#facc15" />
+      <Line d="M43 50 Q50 54 57 50" />
+    </>
+  ),
+  'pro-cyborg': (
+    <>
+      <Body fill="#334155" />
+      <Line d="M30 86 L40 96 M70 86 L60 96" color="#22d3ee" width={3} />
+      <Ellipse cx={50} cy={50} rx={27} ry={29} fill="#d9a07a" />
+      <Path d="M50 21 C68 21 77 35 77 50 C77 66 66 79 50 79 L50 62 L56 54 L50 46 Z" fill="#94a3b8" />
+      <Path d="M23 46 C20 22 36 14 50 16 C66 14 80 22 78 44 Q66 30 50 34 Q34 30 23 46 Z" fill="#111827" />
+      <Eye x={39} y={50} r={4} />
+      <Circle cx={63} cy={50} r={8} fill="#111827" />
+      <Circle cx={63} cy={50} r={4} fill="#ef4444" stroke="none" />
+      <Circle cx={64.5} cy={48.5} r={1.4} fill="#fff" stroke="none" />
+      <Circle cx={71} cy={64} r={1.8} fill={INK} stroke="none" />
+      <Line d="M70 38 L76 34" color="#22d3ee" />
+      <Line d="M40 65 Q50 70 60 65" />
+      <Rect x={74} y={44} width={9} height={16} rx={3} fill="#22d3ee" />
+    </>
+  ),
+  'pro-demon': (
+    <>
+      <Body fill="#450a0a" />
+      <Path d="M26 40 C10 34 8 14 20 4 C18 18 28 24 40 28 Z" fill="#1f2937" />
+      <Path d="M74 40 C90 34 92 14 80 4 C82 18 72 24 60 28 Z" fill="#1f2937" />
+      <Path d="M20 50 C20 28 34 22 50 22 C66 22 80 28 80 50 C80 68 64 82 50 84 C36 82 20 68 20 50 Z" fill="#dc2626" />
+      <Path d="M30 42 L46 50 Q40 56 33 52 Z M70 42 L54 50 Q60 56 67 52 Z" fill="#fde047" />
+      <Circle cx={40} cy={50} r={1.8} fill={INK} stroke="none" />
+      <Circle cx={60} cy={50} r={1.8} fill={INK} stroke="none" />
+      <Path d="M34 64 Q50 70 66 64 Q60 78 50 78 Q40 78 34 64 Z" fill={INK} />
+      <Path d="M38 66 L41 73 L44 67.5 Z M62 66 L59 73 L56 67.5 Z" fill="#fff" stroke="none" />
+      <Path d="M47 28 L50 38 L53 28 Z" fill="#7f1d1d" />
+    </>
+  ),
+  'pro-angel': (
+    <>
+      <Path d="M32 74 C14 74 4 60 2 42 C10 50 16 50 20 49 C12 44 10 36 10 30 C22 40 34 46 36 62 Z" fill="#f8fafc" />
+      <Path d="M68 74 C86 74 96 60 98 42 C90 50 84 50 80 49 C88 44 90 36 90 30 C78 40 66 46 64 62 Z" fill="#f8fafc" />
+      <Body fill="#e0e7ff" />
+      <Ellipse cx={50} cy={14} rx={19} ry={6} fill="none" stroke="#facc15" strokeWidth={4} />
+      <Circle cx={50} cy={52} r={23} fill="#f6d2b0" />
+      <Path d="M27 52 C24 24 76 24 73 52 Q68 40 58 36 Q50 46 36 42 Q30 46 27 52 Z" fill="#fbbf24" />
+      <Line d="M37 53 Q42 49 46 53 M54 53 Q58 49 63 53" />
+      <Ellipse cx={35} cy={61} rx={4} ry={2.5} fill="#f9a8d4" stroke="none" />
+      <Ellipse cx={65} cy={61} rx={4} ry={2.5} fill="#f9a8d4" stroke="none" />
+      <Line d="M43 63 Q50 69 57 63" />
+    </>
+  ),
+  'pro-tiger': (
+    <>
+      <Body fill="#c2410c" />
+      <Path d="M38 76 L50 96 L62 76 Z" fill="#fff7ed" />
+      <Circle cx={27} cy={25} r={11} fill="#f97316" />
+      <Circle cx={73} cy={25} r={11} fill="#f97316" />
+      <Circle cx={27} cy={25} r={5} fill="#fecaca" stroke="none" />
+      <Circle cx={73} cy={25} r={5} fill="#fecaca" stroke="none" />
+      <Path d="M18 50 C18 28 34 20 50 20 C66 20 82 28 82 50 C82 68 68 80 50 80 C32 80 18 68 18 50 Z" fill="#fb923c" />
+      <Path d="M30 62 Q50 50 70 62 Q68 78 50 78 Q32 78 30 62 Z" fill="#fff7ed" />
+      <Path d="M44 20 L50 36 L56 20 Z M30 24 L40 36 L36 22 Z M70 24 L60 36 L64 22 Z" fill={INK} stroke="none" />
+      <Line d="M18 46 L29 49 M19 57 L29 56 M82 46 L71 49 M81 57 L71 56" width={3.5} />
+      <Eye x={38} y={48} r={4.5} />
+      <Eye x={62} y={48} r={4.5} />
+      <Path d="M45 60 L55 60 L50 66 Z" fill="#be185d" />
+      <Line d="M50 66 L50 70 M42 71 Q46 74 50 70 Q54 74 58 71" />
+    </>
+  ),
+  'pro-wolf': (
+    <>
+      <Body fill="#1e293b" />
+      <Path d="M34 76 L42 96 L50 82 L58 96 L66 76 Z" fill="#cbd5e1" />
+      <Path d="M22 42 L18 6 L42 26 Z" fill="#475569" />
+      <Path d="M78 42 L82 6 L58 26 Z" fill="#475569" />
+      <Path d="M25 32 L24 16 L35 26 Z M75 32 L76 16 L65 26 Z" fill="#1e293b" stroke="none" />
+      <Path d="M18 48 C18 28 34 22 50 22 C66 22 82 28 82 48 L90 58 L78 60 Q72 74 58 78 L50 82 L42 78 Q28 74 22 60 L10 58 Z" fill="#64748b" />
+      <Path d="M34 56 L50 44 L66 56 Q64 74 50 78 Q36 74 34 56 Z" fill="#e2e8f0" />
+      <Path d="M30 42 L45 47 Q38 54 31 49 Z M70 42 L55 47 Q62 54 69 49 Z" fill="#38bdf8" />
+      <Circle cx={39} cy={48} r={1.8} fill={INK} stroke="none" />
+      <Circle cx={61} cy={48} r={1.8} fill={INK} stroke="none" />
+      <Path d="M44 60 L56 60 L50 67 Z" fill={INK} />
+      <Line d="M50 67 L50 71 M43 71 Q50 75 57 71" />
+    </>
+  ),
+  'pro-mecha': (
+    <>
+      <Body fill="#92400e" />
+      <Path d="M38 82 L50 78 L62 82 L58 96 L42 96 Z" fill="#fde047" />
+      <Path d="M30 30 L4 6 L20 40 Z M70 30 L96 6 L80 40 Z" fill="#fbbf24" />
+      <Path d="M22 36 L36 18 L64 18 L78 36 L76 64 L62 80 L38 80 L24 64 Z" fill="#f59e0b" />
+      <Path d="M44 18 L50 4 L56 18 L53 38 L47 38 Z" fill="#fde047" />
+      <Path d="M28 42 L46 48 L50 44 L54 48 L72 42 L68 56 L54 58 L50 52 L46 58 L32 56 Z" fill="#0f172a" />
+      <Path d="M33 47 L44 51 L42 54 L35 53 Z M67 47 L56 51 L58 54 L65 53 Z" fill="#22d3ee" stroke="none" />
+      <Path d="M38 64 L62 64 L58 76 L42 76 Z" fill="#b45309" />
+      <Line d="M44 66 L44 74 M50 66 L50 74 M56 66 L56 74" width={1.8} />
+    </>
+  ),
+  'pro-pharaoh': (
+    <>
+      <Body fill="#a16207" />
+      <Path d="M28 82 Q50 98 72 82 L76 92 Q50 108 24 92 Z" fill="#facc15" />
+      <Path d="M20 44 C22 20 36 12 50 12 C64 12 78 20 80 44 L90 82 L70 80 L66 50 L34 50 L30 80 L10 82 Z" fill="#facc15" />
+      <Line d="M26 30 L36 34 M22 42 L32 44 M17 58 L31 58 M14 70 L30 70 M74 30 L64 34 M78 42 L68 44 M83 58 L69 58 M86 70 L70 70" color="#1d4ed8" width={4} />
+      <Ellipse cx={50} cy={53} rx={19} ry={23} fill="#c68a5e" />
+      <Rect x={30} y={30} width={40} height={8} rx={3} fill="#1d4ed8" />
+      <Path d="M47 30 Q44 18 50 16 Q56 18 53 30 Z" fill="#facc15" />
+      <Circle cx={50} cy={22} r={2} fill="#ef4444" stroke="none" />
+      <Eye x={42} y={50} r={3} />
+      <Eye x={58} y={50} r={3} />
+      <Line d="M36 49 Q42 45 47 49 L50 49 M64 49 Q58 45 53 49 M36 50 L31 53 M64 50 L69 53" width={2} />
+      <Line d="M44 63 Q50 66 56 63" />
+      <Path d="M46 74 L54 74 L52 86 L48 86 Z" fill="#1d4ed8" />
+    </>
+  ),
+  'pro-kitsune': (
+    <>
+      <Body fill="#be123c" />
+      <Path d="M36 76 L50 94 L64 76 Z" fill="#fff" />
+      <Circle cx={12} cy={66} r={6} fill="#38bdf8" stroke="none" />
+      <Circle cx={90} cy={58} r={4.5} fill="#38bdf8" stroke="none" />
+      <Path d="M22 44 L16 6 L44 26 Z" fill="#f8fafc" />
+      <Path d="M78 44 L84 6 L56 26 Z" fill="#f8fafc" />
+      <Path d="M24 34 L22 16 L36 27 Z M76 34 L78 16 L64 27 Z" fill="#ef4444" stroke="none" />
+      <Path d="M18 46 C18 28 34 22 50 22 C66 22 82 28 82 46 C82 62 62 74 50 84 C38 74 18 62 18 46 Z" fill="#f8fafc" />
+      <Path d="M50 24 Q44 34 50 42 Q56 34 50 24 Z" fill="#ef4444" stroke="none" />
+      <Line d="M29 44 Q36 40 45 50 M71 44 Q64 40 55 50" color="#ef4444" width={4} />
+      <Line d="M33 49 Q39 47 44 53 M67 49 Q61 47 56 53" />
+      <Line d="M24 58 L34 60 M24 65 L34 64 M76 58 L66 60 M76 65 L66 64" color="#ef4444" width={2} />
+      <Path d="M46 66 L54 66 L50 71 Z" fill={INK} />
+    </>
+  ),
+  'pro-lion': (
+    <>
+      <Body fill="#92400e" />
+      <Path d="M50 6 L62 14 L76 12 L80 26 L92 34 L86 48 L94 60 L82 68 L82 82 L68 80 L60 92 L50 84 L40 92 L32 80 L18 82 L18 68 L6 60 L14 48 L8 34 L20 26 L24 12 L38 14 Z" fill="#c2410c" />
+      <Circle cx={31} cy={30} r={8} fill="#f59e0b" />
+      <Circle cx={69} cy={30} r={8} fill="#f59e0b" />
+      <Path d="M25 50 C25 32 37 25 50 25 C63 25 75 32 75 50 C75 66 64 77 50 77 C36 77 25 66 25 50 Z" fill="#fbbf24" />
+      <Path d="M35 62 Q50 52 65 62 Q64 76 50 76 Q36 76 35 62 Z" fill="#fef3c7" />
+      <Eye x={40} y={47} r={4} />
+      <Eye x={60} y={47} r={4} />
+      <Line d="M33 40 L45 43 M67 40 L55 43" />
+      <Path d="M44 59 L56 59 L50 66 Z" fill="#7c2d12" />
+      <Line d="M50 66 L50 69 M43 70 Q47 73 50 69 Q53 73 57 70" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type AvatarKey = keyof typeof art;
@@ -622,9 +777,17 @@ const NAMES: Record<AvatarKey, string> = {
   skull: 'Calavera', zombie: 'Zombi', vampire: 'Vampiro', hero: 'Superhéroe', cowboy: 'Vaquero',
   samurai: 'Samurái', pilot: 'Piloto', hacker: 'Hacker', dino: 'Dinosaurio', shark: 'Tiburón',
   octopus: 'Pulpo', elf: 'Elfa', witch: 'Bruja', king: 'Rey', cyclops: 'Cíclope',
+  'pro-phoenix': 'Fénix', 'pro-cyborg': 'Cíborg', 'pro-demon': 'Demonio', 'pro-angel': 'Ángel',
+  'pro-tiger': 'Tigre', 'pro-wolf': 'Lobo', 'pro-mecha': 'Mecha dorado', 'pro-pharaoh': 'Faraón',
+  'pro-kitsune': 'Kitsune', 'pro-lion': 'León',
 };
 
-export const avatarList = (Object.keys(art) as AvatarKey[]).map((key) => ({ key, name: NAMES[key] }));
+export const isPremiumAvatar = (key: string) => !!key?.startsWith('pro-'); // sin dato no es premium
+
+/** Los premium van primero para que se vean */
+export const avatarList = (Object.keys(art) as AvatarKey[])
+  .map((key) => ({ key, name: NAMES[key], premium: isPremiumAvatar(key) }))
+  .sort((a, b) => Number(b.premium) - Number(a.premium));
 
 // Quien tenía uno de los iconos antiguos ve el personaje más parecido
 const OLD_ICONS: Record<string, AvatarKey> = {

@@ -49,7 +49,7 @@ export function BlockedUsers() {
       )}
       {data?.map((user) => (
         <View key={user.id} className="flex-row items-center gap-3 rounded-2xl bg-white/5 p-3">
-          <Avatar icon={user.avatar_icon} color={user.avatar_color} size={44} />
+          <Avatar icon={user.avatar_icon} color={user.avatar_color} size={44} player={user} />
           <View className="flex-1 flex-row items-center gap-1.5">
             <Text className="shrink text-base font-bold text-white" numberOfLines={1}>{user.alias}</Text>
             <PlatformBadge platform={user.platform} />

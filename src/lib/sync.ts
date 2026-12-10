@@ -10,7 +10,7 @@ import type { LinkedAccount, Message, Player } from './types';
 type ServerState = {
   profile: Player;
   accounts: LinkedAccount[];
-  rejected: { field: string; reason: 'taken' | 'invalid' | 'cooldown' }[];
+  rejected: { field: string; reason: 'taken' | 'invalid' | 'cooldown' | 'premium' }[];
 };
 
 type DbError = { code?: string; message: string };
@@ -40,8 +40,10 @@ async function syncProfile(owner: string, notices: string[]) {
       r.field === 'alias' && r.reason === 'taken'
         ? `${ALIAS_TAKEN} Se mantiene "${state.profile.alias}".`
         : r.reason === 'cooldown'
-          ? `Solo puede cambiar su alias una vez cada 30 días. Se mantiene "${state.profile.alias}".`
-          : 'No se pudo guardar un cambio de su perfil.',
+          ? `Aún no puede volver a cambiar su alias. Se mantiene "${state.profile.alias}".`
+          : r.reason === 'premium'
+            ? 'Ese avatar es solo para PRO Players.'
+            : 'No se pudo guardar un cambio de su perfil.',
     );
   }
 }

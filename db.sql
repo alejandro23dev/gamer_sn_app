@@ -164,6 +164,10 @@ alter table public.profiles add column if not exists show_online boolean not nul
 -- Juegos favoritos: salen primero en las listas
 alter table public.profiles add column if not exists favorite_games uuid[] not null default '{}';
 
+-- Suscripción: es PRO Player mientras esta fecha no haya pasado (null: nunca lo ha sido).
+-- Para regalar PRO a alguien, escribe aquí la fecha en Table Editor > profiles.
+alter table public.profiles add column if not exists pro_until timestamptz;
+
 -- Identificador creado en el teléfono: evita duplicar mensajes al reintentar
 alter table public.messages add column if not exists client_id uuid;
 create unique index if not exists messages_client_unique on public.messages (sender_id, client_id);
@@ -248,9 +252,9 @@ drop trigger if exists on_player_changed on public.profiles;
 create trigger on_player_changed
   before update on public.profiles
   for each row when (
-    (old.alias, old.bio, old.avatar_icon, old.avatar_color, old.gp, old.country, old.lang_primary, old.lang_secondary, old.platform)
+    (old.alias, old.bio, old.avatar_icon, old.avatar_color, old.gp, old.country, old.lang_primary, old.lang_secondary, old.platform, old.pro_until)
     is distinct from
-    (new.alias, new.bio, new.avatar_icon, new.avatar_color, new.gp, new.country, new.lang_primary, new.lang_secondary, new.platform)
+    (new.alias, new.bio, new.avatar_icon, new.avatar_color, new.gp, new.country, new.lang_primary, new.lang_secondary, new.platform, new.pro_until)
   ) execute function public.stamp_player();
 
 -- Sus cuentas enlazadas forman parte del perfil guardado
@@ -279,7 +283,8 @@ insert into public.gp_rules (code, points, description) values
   ('link_xbox',   50, 'Añadir tu gamertag de Xbox'),
   ('link_psn',    50, 'Añadir tu Online ID de PlayStation'),
   ('friendship',  25, 'Hacer un nuevo amigo'),
-  ('daily',       10, 'Racha diaria: 10 GP el primer día y 10 más por cada día seguido, hasta 7. Después vuelve a empezar')
+  ('daily',       10, 'Racha diaria: 10 GP el primer día y 10 más por cada día seguido, hasta 7. Después vuelve a empezar'),
+  ('pro',          0, 'Suscripción PRO Player (se paga con GP; no da puntos)')
 on conflict (code) do nothing;
 
 -- La racha ahora dura 7 días (solo cambia el texto original, no el que hayas escrito tú)
@@ -535,7 +540,7 @@ begin
 end;
 $$;
 
--- ---------- ALIAS (un cambio cada 30 días) Y ÚLTIMA VEZ EN LÍNEA ----------
+-- ---------- ALIAS (un cambio cada 30 días, 15 los PRO) Y ÚLTIMA VEZ EN LÍNEA ----------
 
 -- Cuándo cambió el jugador su alias por última vez (null: aún no lo ha cambiado)
 alter table public.profiles add column if not exists alias_changed_at timestamptz;
@@ -558,7 +563,7 @@ create or replace function public.guard_alias()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if auth.uid() = old.id then
-    if old.alias_changed_at > now() - interval '30 days' then
+    if old.alias_changed_at > now() - make_interval(days => case when old.pro_until > now() then 15 else 30 end) then
       raise exception 'alias_cooldown' using errcode = 'NX004';
     end if;
     new.alias_changed_at := now();
@@ -624,10 +629,16 @@ select
   case when p.id = auth.uid() then p.favorite_games end as favorite_games,  -- solo los ves tú
   -- como la presencia: solo si ese jugador se muestra en línea
   case when v.visible then p.last_online_at end as last_online_at,
-  case when p.id = auth.uid() and p.alias_changed_at > now() - interval '30 days'
-       then p.alias_changed_at + interval '30 days' end as alias_locked_until
+  case when p.id = auth.uid() and p.alias_changed_at > now() - v.alias_wait
+       then p.alias_changed_at + v.alias_wait end as alias_locked_until,
+  p.pro_until,
+  v.pro as is_pro  -- para ordenar las búsquedas
 from public.profiles p
-cross join lateral (select coalesce(p.show_online or p.id = auth.uid(), false) as visible) v
+cross join lateral (select
+  coalesce(p.show_online or p.id = auth.uid(), false) as visible,
+  coalesce(p.pro_until > now(), false) as pro,
+  make_interval(days => case when p.pro_until > now() then 15 else 30 end) as alias_wait
+) v
 -- entre dos jugadores con un bloqueo (en cualquier sentido) no se ven
 where not exists (
   select 1 from public.blocks b
@@ -846,9 +857,16 @@ returns jsonb language sql stable security definer set search_path = '' as $$
   select public.assert_session();
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', p.id, 'alias', p.alias, 'avatar_icon', p.avatar_icon, 'avatar_color', p.avatar_color,
-    'platform', p.platform) order by b.created_at desc), '[]')
+    'platform', p.platform, 'pro_until', p.pro_until) order by b.created_at desc), '[]')
   from public.blocks b join public.profiles p on p.id = b.blocked_id
   where b.blocker_id = auth.uid();
+$$;
+
+-- Cuesta justo lo que da la racha reclamada 30 días seguidos desde el día 1 (con 10 GP: 1150)
+create or replace function public.pro_price()
+returns int language sql stable security definer set search_path = '' as $$
+  select (sum(d % 7 + 1) * coalesce((select points from public.gp_rules where code = 'daily'), 10))::int
+  from generate_series(0, 29) as d;
 $$;
 
 -- Una sola llamada con todo lo que el teléfono todavía no tiene
@@ -886,7 +904,9 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       select coalesce(jsonb_agg(to_jsonb(g)), '[]') from public.games g
       where p_games_since is null or g.updated_at > p_games_since),
     'game_ids', (select coalesce(jsonb_agg(g.id), '[]') from public.games g),
-    'gp_rules', (select coalesce(jsonb_agg(to_jsonb(r) order by r.points desc, r.code), '[]') from public.gp_rules r),
+    'gp_rules', (select coalesce(jsonb_agg(to_jsonb(r) order by r.points desc, r.code), '[]') from public.gp_rules r
+                 where r.code <> 'pro'),
+    'pro_price', public.pro_price(),
     'friendships', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'id', f.id, 'requester_id', f.requester_id, 'addressee_id', f.addressee_id, 'status', f.status
@@ -898,6 +918,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
         'id', p.id, 'alias', p.alias, 'avatar_icon', p.avatar_icon, 'avatar_color', p.avatar_color,
         'bio', p.bio, 'gp', p.gp, 'country', p.country,
         'lang_primary', p.lang_primary, 'lang_secondary', p.lang_secondary, 'platform', p.platform,
+        'pro_until', p.pro_until,
         'version', p.info_updated_at,
         'accounts', (select coalesce(jsonb_agg(to_jsonb(a) order by a.provider), '[]')
                      from public.linked_accounts a where a.user_id = p.id)
@@ -1009,6 +1030,8 @@ begin
         rejected := rejected || jsonb_build_object('field', item.key, 'reason', 'taken');
       when sqlstate 'NX004' then
         rejected := rejected || jsonb_build_object('field', item.key, 'reason', 'cooldown');
+      when sqlstate 'NX005' then
+        rejected := rejected || jsonb_build_object('field', item.key, 'reason', 'premium');
       when check_violation or foreign_key_violation or invalid_text_representation then
         rejected := rejected || jsonb_build_object('field', item.key, 'reason', 'invalid');
     end;
@@ -1357,6 +1380,96 @@ begin
 end;
 $$;
 
+-- ---------- SUSCRIPCIÓN PRO PLAYER Y RANKING ----------
+-- Se paga con GP y dura 30 días. Ventajas: avatares premium (los que empiezan por 'pro-'),
+-- insignia en el avatar, alias cada 15 días, salir primero en las búsquedas y el ranking.
+
+create or replace function public.has_pro(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select pro_until > now() from public.profiles where id = p_user), false);
+$$;
+
+-- Los avatares premium solo los puede elegir un PRO
+create or replace function public.guard_avatar()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() = new.id and new.avatar_icon like 'pro-%' and not coalesce(new.pro_until > now(), false) then
+    raise exception 'pro_required' using errcode = 'NX005';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_avatar_change on public.profiles;
+create trigger on_avatar_change
+  before update of avatar_icon on public.profiles
+  for each row when (old.avatar_icon is distinct from new.avatar_icon) execute function public.guard_avatar();
+
+-- Devuelve { result: 'ok' | 'not_enough' | 'too_early', gp, pro_until }.
+-- Se puede renovar cuando quedan 7 días o menos (así dos pulsaciones no cobran dos veces).
+create or replace function public.buy_pro()
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  me     uuid := auth.uid();
+  price  int := public.pro_price();
+  p      public.profiles;
+  result text := 'ok';
+begin
+  perform public.assert_session();
+  select * into p from public.profiles where id = me for update;
+  if not found then
+    raise exception 'Perfil no encontrado';
+  end if;
+
+  if p.pro_until > now() + interval '7 days' then
+    result := 'too_early';
+  elsif p.gp < price then
+    result := 'not_enough';
+  else
+    update public.profiles
+    set gp = gp - price, pro_until = greatest(now(), pro_until) + interval '30 days'
+    where id = me
+    returning * into p;
+    -- el cobro queda en el historial de GP (en negativo)
+    insert into public.gp_transactions (user_id, code, ref, points)
+    values (me, 'pro', p.pro_until::text, -price);
+  end if;
+
+  return jsonb_build_object('result', result, 'gp', p.gp, 'pro_until', p.pro_until);
+end;
+$$;
+
+-- Solo para PRO: los demás reciben un error y ningún dato. Ordena a los PRO por los GP
+-- que han ganado en total (gastarlos no hace bajar de puesto).
+create or replace function public.player_ranking()
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  me      uuid := auth.uid();
+  ranking jsonb;
+begin
+  perform public.assert_session();
+  if me is null or not public.has_pro(me) then
+    raise exception 'pro_required' using errcode = 'NX006';
+  end if;
+
+  with ranked as (
+    select s.id, s.alias, s.avatar_icon, s.avatar_color, s.platform, s.country, s.pro_until, s.is_online, t.points,
+           row_number() over (order by t.points desc, s.alias) as place
+    from public.player_status s  -- ya excluye a quienes tienen un bloqueo contigo
+    cross join lateral (
+      select coalesce(sum(g.points), 0)::int as points
+      from public.gp_transactions g where g.user_id = s.id and g.points > 0
+    ) t
+    where s.is_pro
+  )
+  select jsonb_build_object(
+    'top', (select coalesce(jsonb_agg(to_jsonb(r) order by r.place), '[]') from ranked r where r.place <= 20),
+    'me', (select to_jsonb(r) from ranked r where r.id = me)
+  ) into ranking;
+  return ranking;
+end;
+$$;
+
 -- ---------- INVITAR A UN AMIGO A JUGAR ----------
 -- Desde la pantalla de un juego, mientras se está jugando a él. La invitación llega como un
 -- mensaje de chat (con su aviso push). Límites: 1 invitación por amigo cada 10 minutos
@@ -1691,11 +1804,13 @@ grant execute on function
 revoke execute on function
   public.block_user(uuid), public.unblock_user(uuid), public.blocked_users(),
   public.report_user(uuid, text, text), public.delete_account(text), public.change_alias(text),
-  public.guard_alias(), public.log_alias(), public.notify_playing()
+  public.guard_alias(), public.log_alias(), public.notify_playing(),
+  public.pro_price(), public.has_pro(uuid), public.guard_avatar(), public.buy_pro(), public.player_ranking()
   from public, anon, authenticated;
 grant execute on function
   public.block_user(uuid), public.unblock_user(uuid),
-  public.report_user(uuid, text, text), public.delete_account(text), public.change_alias(text)
+  public.report_user(uuid, text, text), public.delete_account(text), public.change_alias(text),
+  public.buy_pro(), public.player_ranking()
   to authenticated;
 
 -- ---------- TIEMPO REAL ----------

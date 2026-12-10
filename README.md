@@ -127,6 +127,23 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
 El alias solo se puede cambiar **una vez cada 30 días** (el elegido al registrarse no cuenta) y con conexión.
 Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `alias_history`.
 
+## PRO Player
+
+Suscripción que se paga con GP desde **Perfil > Suscripción**. Cuesta lo que da la racha diaria reclamada
+30 días seguidos (con los valores actuales, **1150 GP**), dura 30 días y no se renueva sola; se puede
+renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
+
+| Ventaja de PRO | Dónde se aplica |
+|---|---|
+| 10 avatares exclusivos (`pro-…`) | `db.sql` rechaza que los elija quien no es PRO |
+| Insignia del mando de oro en el avatar | App |
+| Alias cada 15 días en lugar de 30 | `db.sql` |
+| Primero en las búsquedas | Social > Buscar y En línea |
+| Ranking de jugadores (Inicio) | `db.sql` solo lo entrega a PRO; los demás lo ven bloqueado |
+
+El ranking ordena a los PRO por los GP ganados en total (gastarlos no baja puestos). Para regalar PRO,
+escribe la fecha en `profiles.pro_until` desde Table Editor.
+
 ## Recorrido de bienvenida
 
 La primera vez que se entra, la app guía al jugador por sus funciones (`src/components/Tour.tsx`, donde
