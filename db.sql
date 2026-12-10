@@ -1633,6 +1633,7 @@ language sql stable security definer set search_path = '' as $$
   select a.id, a.image, a.body, a.time
   from public.ads a
   where auth.uid() is not null and now() >= a.date_start and now() < a.date_end
+    and not public.has_pro(auth.uid())  -- los PRO Player no ven anuncios
   order by a.date_start, a.id;
 $$;
 

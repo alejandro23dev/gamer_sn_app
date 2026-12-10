@@ -19,6 +19,7 @@ import { AuthProvider, useAuth } from '@/context/Auth';
 import { NetworkProvider } from '@/hooks/useNetwork';
 import { useNotifications } from '@/hooks/useNotifications';
 import { SESSION_REPLACED } from '@/lib/errors';
+import { isPro } from '@/lib/pro';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 
@@ -38,7 +39,7 @@ function SetupRequired() {
 }
 
 function Navigator() {
-  const { session } = useAuth();
+  const { session, profile } = useAuth();
   const [splash, setSplash] = useState(true);
   useNotifications();
   const tour = useTour(!splash);
@@ -74,8 +75,8 @@ function Navigator() {
       {!splash && session && <PlatformGate />}
       {/* recorrido de bienvenida: la primera vez, y no se puede omitir */}
       {tour.active && <Tour userId={tour.userId} step={tour.step} />}
-      {/* anuncios: tras el splash, con sesión iniciada y sin el recorrido a medias */}
-      {!splash && session && !tour.pending && <AdOverlay key={session.user.id} />}
+      {/* anuncios: tras el splash, con sesión iniciada y sin el recorrido a medias; los PRO no los ven */}
+      {!splash && session && !!profile && !isPro(profile) && !tour.pending && <AdOverlay key={session.user.id} />}
       <DialogHost />
       {splash && <AnimatedSplash ready onDone={() => setSplash(false)} />}
     </View>

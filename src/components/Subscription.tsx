@@ -28,6 +28,7 @@ const FREE = [
   `Cambiar el alias cada ${FREE_ALIAS_DAYS} días`,
 ];
 const PRO = [
+  'Sin anuncios',
   '10 avatares exclusivos',
   'Insignia del mando de oro en tu avatar',
   `Cambiar el alias cada ${PRO_ALIAS_DAYS} días`,
@@ -106,7 +107,7 @@ export function Subscription({ profile }: { profile: Player }) {
       if (result === 'ok') {
         showDialog({
           title: '¡Ya eres PRO Player!',
-          message: 'Tienes tu insignia, los avatares exclusivos y el ranking en la pantalla de inicio.',
+          message: 'Ya tienes tu insignia, los avatares exclusivos, el ranking y la app sin anuncios.',
           icon: Crown,
         });
       }

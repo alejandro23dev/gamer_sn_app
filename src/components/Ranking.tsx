@@ -1,7 +1,7 @@
-// Inicio > Ranking de jugadores. Solo para PRO Player: a los demás se les enseña bloqueado y
+// Pestaña Ranking. Solo para PRO Player: a los demás se les enseña bloqueado y
 // no se pide ningún dato (además, el servidor lo rechaza). No se guarda en el teléfono.
 import { router, useFocusEffect } from 'expo-router';
-import { Crown, Lock } from 'lucide-react-native';
+import { Lock } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -24,19 +24,22 @@ const MEDALS = ['#fbbf24', '#cbd5e1', '#d97706']; // oro, plata y bronce
 function Locked() {
   return (
     <View className="mx-5 overflow-hidden rounded-3xl border border-amber-400/30 bg-white/5">
-      <View className="gap-2 p-4 opacity-30" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        {[0, 1, 2].map((i) => (
+      <View className="gap-3 p-4 opacity-30" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {[0, 1, 2, 3, 4, 5, 6].map((i) => (
           <View key={i} className="flex-row items-center gap-3">
-            <Text className="w-6 text-center font-black" style={{ color: MEDALS[i] }}>{i + 1}</Text>
+            <Text className="w-6 text-center font-black" style={{ color: MEDALS[i] ?? '#94a3b8' }}>{i + 1}</Text>
             <View className="h-10 w-10 rounded-xl bg-white/20" />
             <View className="h-3 flex-1 rounded-full bg-white/20" />
             <View className="h-3 w-14 rounded-full bg-white/20" />
           </View>
         ))}
       </View>
-      <View className="absolute inset-0 items-center justify-center gap-2 bg-black/50 px-6">
-        <Lock size={26} color={MEDALS[0]} />
-        <Text className="text-center text-base font-black text-white">Solo para PRO Players</Text>
+      <View className="absolute inset-0 items-center justify-center gap-3 bg-black/50 px-8">
+        <Lock size={36} color={MEDALS[0]} />
+        <Text className="text-center text-lg font-black text-white">Solo para PRO Players</Text>
+        <Text className="text-center text-sm leading-5 text-slate-300">
+          Hazte PRO para ver la clasificación y aparecer en ella.
+        </Text>
         <Pressy label="Ver suscripción"
           onPress={() => router.navigate({ pathname: '/profile', params: { tab: 'Suscripción' } })}
           className="rounded-full bg-amber-400 px-5 py-2.5">
@@ -109,13 +112,5 @@ function Table() {
 
 export function Ranking() {
   const { profile } = useAuth();
-  return (
-    <View>
-      <View className="mb-3 mt-5 flex-row items-center gap-2 px-5">
-        <Crown size={15} color={MEDALS[0]} />
-        <Text className="text-xs font-bold uppercase tracking-widest text-slate-400">Ranking de jugadores</Text>
-      </View>
-      {isPro(profile) ? <Table /> : <Locked />}
-    </View>
-  );
+  return isPro(profile) ? <Table /> : <Locked />;
 }

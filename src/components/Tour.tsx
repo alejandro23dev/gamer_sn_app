@@ -21,7 +21,7 @@ import { colors } from '@/lib/theme';
 import { readTour, saveTour, setTourView, tourScrollers, tourTargets } from '@/lib/tour';
 
 type Step = {
-  route: '/' | '/games' | '/social' | '/messages' | '/profile';
+  route: '/' | '/games' | '/social' | '/ranking' | '/messages' | '/profile';
   /** elemento que se ilumina; sin él la tarjeta va centrada */
   target?: string;
   /** pestaña interna que debe estar abierta */
@@ -41,7 +41,8 @@ const STEPS: Step[] = [
   },
   {
     route: '/', target: 'tabbar', radius: 30, title: 'Muévete por la app',
-    text: 'Inicio, Juegos, Social, Mensajes y Perfil. Los números te avisan de solicitudes y mensajes sin leer.',
+    text: 'De izquierda a derecha: Inicio, Juegos, Social, Ranking (en el centro), Mensajes y Perfil. '
+      + 'Los números te avisan de solicitudes y mensajes sin leer.',
   },
   {
     route: '/', target: 'home-gp', radius: 24, title: 'Tus Gamer Points',
@@ -76,6 +77,10 @@ const STEPS: Step[] = [
     text: 'Busca por alias, gamertag, PSN ID o Steam, y filtra por plataforma, país e idioma. Envíales una solicitud.',
   },
   {
+    route: '/ranking', target: 'tab-ranking', radius: 30, title: 'Ranking de jugadores',
+    text: 'El botón del centro. Aquí compiten los PRO Player por los GP que han ganado; sin PRO lo verás con candado.',
+  },
+  {
     route: '/messages', target: 'tab-messages', radius: 24, title: 'Chatea con tus amigos',
     text: 'Verás si cada mensaje está enviado, recibido o leído, y puedes editarlo o borrarlo durante la primera hora. '
       + 'Trata a los demás con respeto: desde su perfil puedes reportar o bloquear.',
@@ -107,8 +112,8 @@ const STEPS: Step[] = [
   },
   {
     route: '/profile', target: 'profile-pro', view: 'Suscripción', scroll: true, title: 'Hazte PRO Player',
-    text: 'Se paga con tus GP y dura 30 días: avatares exclusivos, insignia del mando de oro, alias cada 15 días, '
-      + 'sales primero en las búsquedas y entras en el ranking de jugadores de Inicio.',
+    text: 'Se paga con tus GP y dura 30 días: sin anuncios, avatares exclusivos, insignia del mando de oro, '
+      + 'alias cada 15 días, sales primero en las búsquedas y entras en el ranking.',
   },
   {
     route: '/', icon: PartyPopper, title: '¡Listo para jugar!',

@@ -139,7 +139,8 @@ renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 | Insignia del mando de oro en el avatar | App |
 | Alias cada 15 días en lugar de 30 | `db.sql` |
 | Primero en las búsquedas | Social > Buscar y En línea |
-| Ranking de jugadores (Inicio) | `db.sql` solo lo entrega a PRO; los demás lo ven bloqueado |
+| Pestaña Ranking (la del centro) | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
+| Sin anuncios | `db.sql` no se los entrega y la app no los pide |
 
 El ranking ordena a los PRO por los GP ganados en total (gastarlos no baja puestos). Para regalar PRO,
 escribe la fecha en `profiles.pro_until` desde Table Editor.
@@ -264,7 +265,8 @@ cambia en `gp_rules`, fila `daily`. El día lo calcula el servidor con la zona h
 
 ## Anuncios
 
-Solo los crea el administrador. Se muestran cada vez que se abre la app, entre
+Solo los crea el administrador. Los PRO Player no los ven. A los demás se les muestran cada vez que se
+abre la app, entre
 `date_start` y `date_end`. Ocupan la pantalla completa y el usuario no puede cerrarlos: se van al
 terminar su tiempo, de 15 segundos como máximo. Si hay varios vigentes, salen uno tras otro.
 

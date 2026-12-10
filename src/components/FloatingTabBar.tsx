@@ -1,9 +1,9 @@
-// Barra de pestañas flotante con desenfoque (iOS y Android).
+// Barra de pestañas flotante con desenfoque (iOS y Android): solo iconos y el ranking en el centro.
 // En Android, expo-blur necesita que el contenido a desenfocar esté dentro de un
 // BlurTargetView y que el BlurView quede fuera de él. Cada pestaña registra el suyo.
 import { BlurTargetView, BlurView } from 'expo-blur';
 import type { Tabs } from 'expo-router';
-import type { LucideIcon } from 'lucide-react-native';
+import { Lock, type LucideIcon } from 'lucide-react-native';
 import {
   createContext, useContext, useEffect, useRef, useState,
   type ComponentProps, type ComponentRef, type ReactNode, type RefObject,
@@ -43,14 +43,23 @@ export function TabScene({ name, children }: { name: string; children: ReactNode
   );
 }
 
-const HEIGHT = 68;
+const HEIGHT = 62;
+const GOLD = '#fbbf24';
 
 /** Espacio inferior que debe dejar el contenido para no quedar tapado */
 export function useTabSpace() {
   return HEIGHT + Math.max(useSafeAreaInsets().bottom, 12) + 16;
 }
 
-export type TabInfo = { icon: LucideIcon; title: string; badge?: number };
+export type TabInfo = {
+  icon: LucideIcon;
+  /** no se ve: es el nombre para los lectores de pantalla */
+  title: string;
+  badge?: number;
+  /** botón destacado del centro de la barra */
+  center?: boolean;
+  locked?: boolean;
+};
 
 function Item({ name, info, focused, onPress }: {
   name: string;
@@ -66,19 +75,34 @@ function Item({ name, info, focused, onPress }: {
   const pill = useAnimatedStyle(() => ({ opacity: t.value, transform: [{ scale: 0.6 + t.value * 0.4 }] }));
   const Icon = info.icon;
 
+  if (info.center) {
+    return (
+      <Pressable ref={tourRef(`tab-${name}`)} style={styles.center} onPress={onPress} accessibilityRole="tab"
+        accessibilityState={{ selected: focused }} accessibilityLabel={info.title}>
+        <Animated.View style={[styles.orb, focused && styles.orbOn, icon]}>
+          <Icon size={24} color={focused ? '#1c1303' : GOLD} />
+          {info.locked && (
+            <View style={styles.lock}>
+              <Lock size={9} color={GOLD} strokeWidth={3} />
+            </View>
+          )}
+        </Animated.View>
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable ref={tourRef(`tab-${name}`)} style={styles.item} onPress={onPress} accessibilityRole="tab"
       accessibilityState={{ selected: focused }} accessibilityLabel={info.title}>
       <Animated.View style={[styles.pill, pill]} />
       <Animated.View style={icon}>
-        <Icon size={22} color={focused ? colors.cyan : '#94a3b8'} />
+        <Icon size={24} color={focused ? colors.cyan : '#94a3b8'} />
         {!!info.badge && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{info.badge > 99 ? '99+' : info.badge}</Text>
           </View>
         )}
       </Animated.View>
-      <Text style={[styles.label, focused && { color: '#fff' }]} numberOfLines={1}>{info.title}</Text>
     </Pressable>
   );
 }
@@ -103,6 +127,21 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
 
   if (keyboard) return null;
 
+  const items = state.routes.map((route, index) => {
+    const info = tabs[route.name];
+    if (!info) return null;
+    const focused = state.index === index;
+    return (
+      <Item key={route.key} name={route.name} info={info} focused={focused}
+        onPress={() => {
+          tap();
+          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+        }} />
+    );
+  });
+  const middle = state.routes.findIndex((route) => tabs[route.name]?.center);
+
   return (
     <View ref={tourRef('tabbar')} collapsable={false} style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
       {/* La clave fuerza a enlazar el nuevo contenido al cambiar de pestaña */}
@@ -114,20 +153,11 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
         blurTarget={target}
         blurMethod="dimezisBlurViewSdk31Plus"
       />
+      {/* dos mitades iguales: el botón queda justo en el centro aunque haya distinto número a cada lado */}
       <View style={styles.row}>
-        {state.routes.map((route, index) => {
-          const info = tabs[route.name];
-          if (!info) return null;
-          const focused = state.index === index;
-          return (
-            <Item key={route.key} name={route.name} info={info} focused={focused}
-              onPress={() => {
-                tap();
-                const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-                if (!focused && !event.defaultPrevented) navigateToTab(route.key);
-              }} />
-          );
-        })}
+        <View style={styles.side}>{items.slice(0, middle)}</View>
+        {items[middle]}
+        <View style={styles.side}>{items.slice(middle + 1)}</View>
       </View>
     </View>
   );
@@ -140,12 +170,19 @@ const styles = StyleSheet.create({
   },
   // Velo oscuro: da contraste y sirve de fondo donde Android no puede desenfocar
   row: { flex: 1, flexDirection: 'row', paddingHorizontal: 6, backgroundColor: '#0a0c1f66' },
-  item: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  pill: {
-    position: 'absolute', top: 7, bottom: 7, left: 3, right: 3, borderRadius: 22,
-    backgroundColor: '#ffffff1c',
+  side: { flex: 1, flexDirection: 'row' },
+  item: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  pill: { position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff1c' },
+  center: { width: 62, alignItems: 'center', justifyContent: 'center' },
+  orb: {
+    width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1.5, borderColor: '#fbbf2480', backgroundColor: '#fbbf241f',
   },
-  label: { color: '#94a3b8', fontSize: 10, fontWeight: '600' },
+  orbOn: { backgroundColor: GOLD, borderColor: GOLD },
+  lock: {
+    position: 'absolute', right: -2, bottom: -2, width: 17, height: 17, borderRadius: 9,
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#0a0c1f', borderWidth: 1, borderColor: GOLD,
+  },
   badge: {
     position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9,
     paddingHorizontal: 4, backgroundColor: colors.violet, alignItems: 'center', justifyContent: 'center',

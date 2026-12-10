@@ -24,7 +24,6 @@ import { FavoriteButton } from '@/components/FavoriteButton';
 import { GameArt } from '@/components/GameArt';
 import { PlatformBadge } from '@/components/platforms';
 import { PlayerRow } from '@/components/PlayerRow';
-import { Ranking } from '@/components/Ranking';
 import { FriendsSkeleton, RowsSkeleton, ShelfSkeleton } from '@/components/Skeleton';
 import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
@@ -236,8 +235,6 @@ export default function Home() {
               : 'Sin conexión no se puede saber quién está en línea.'} />
           )}
         </View>
-
-        <Ranking />
 
         <Section title="Jugando ahora" />
         {!data && !error ? (
