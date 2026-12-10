@@ -18,6 +18,7 @@ import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { GpChip } from '@/components/Gp';
 import { PlatformHelp } from '@/components/PlatformHelp';
 import { PlatformBadge, PlatformPicker } from '@/components/platforms';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { PickerSheet, Sheet } from '@/components/Sheet';
 import { Subscription } from '@/components/Subscription';
 import { Bone, ProfileSkeleton } from '@/components/Skeleton';
@@ -341,6 +342,10 @@ function ProfileForm({ profile }: { profile: Player }) {
 
               <Section title="Eliminar cuenta" />
               <DeleteAccount />
+
+              <View className="mt-4">
+                <PrivacyLink />
+              </View>
             </>
           )}
         </Animated.View>

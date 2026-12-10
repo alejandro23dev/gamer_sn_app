@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
 import { PlatformPicker } from '@/components/platforms';
+import { PrivacyLink } from '@/components/PrivacyLink';
 import { Button, ErrorNote, Field } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { ALIAS, ALIAS_RULE, cleanAlias } from '@/lib/alias';
@@ -77,6 +78,7 @@ export default function Register() {
         Te enviaremos un código por correo para verificar tu cuenta.
       </Text>
       <Button title="Registrarme" icon={UserPlus} onPress={submit} loading={loading} />
+      <PrivacyLink />
       <Link href="/login" className="py-3 text-center" onPress={tap}>
         <Text className="text-slate-400">¿Ya tienes cuenta? <Text className="font-bold text-cyan-300">Entra</Text></Text>
       </Link>

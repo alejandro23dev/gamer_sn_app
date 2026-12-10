@@ -177,6 +177,32 @@ Cualquiera que visite su perfil ve esas cuentas y puede tocarlas (`src/lib/accou
 *Perfil > Compartir mi perfil* copia el alias y abre el menú de compartir solo con él: como es único,
 basta para encontrar al jugador en *Social > Buscar*. Cada cuenta enlazada tiene además un botón para copiarla.
 
+## Política de privacidad y eliminación de cuenta
+
+Google Play pide dos páginas públicas. Están en `legal/` y se publican con EAS Hosting:
+
+```bash
+npx eas-cli@latest deploy --export-dir legal --prod
+```
+
+| Dónde se pone | Dirección |
+| --- | --- |
+| Play Console > Contenido de la app > Política de privacidad | `https://nexo-gamer.expo.app/privacidad.html` |
+| Play Console > Contenido de la app > Seguridad de los datos > URL para eliminar la cuenta | `https://nexo-gamer.expo.app/eliminar-cuenta.html` |
+
+La app enlaza la política desde el registro y *Perfil > Seguridad*: la dirección está en
+[src/lib/legal.ts](src/lib/legal.ts). Si cambia lo que la app recoge, actualiza las dos páginas.
+
+Cuando alguien pida por correo eliminar su cuenta (comprueba que escribe desde ese correo), ejecuta en el
+SQL Editor, cambiando la dirección en las cuatro líneas:
+
+```sql
+update public.ads set user_views = array_remove(user_views, u.id) from auth.users u where lower(u.email) = 'correo@ejemplo.com';
+delete from public.email_requests where lower(email) = 'correo@ejemplo.com';
+delete from public.rate_limits where key like '%:correo@ejemplo.com';
+delete from auth.users where lower(email) = 'correo@ejemplo.com';
+```
+
 ## Notificaciones push
 
 | Aviso | Botones | Al tocarlo |
