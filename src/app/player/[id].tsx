@@ -75,7 +75,7 @@ export default function PlayerScreen() {
   return (
     <Background tint={player ? `${player.avatar_color}77` : undefined}>
       <Header title="Jugador" back />
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ paddingTop: 16, paddingBottom: 40 }}>
         <ErrorNote message={actionError ?? error} />
         {!player && !error && (data
           ? <Empty icon={UserX} text="Este jugador no está disponible." />

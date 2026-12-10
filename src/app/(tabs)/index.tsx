@@ -209,7 +209,7 @@ export default function Home() {
         {!ready && !syncError ? (
           <FriendsSkeleton />
         ) : friends.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 20 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingVertical: 12 }}>
             {friends.map((p, i) => (
               <Animated.View key={p.id} entering={FadeInRight.delay(i * 60)}>
                 <Pressy label={p.alias} className="w-16 items-center gap-2" onPress={() => router.push(`/player/${p.id}`)}>
