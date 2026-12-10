@@ -6,6 +6,7 @@ import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { useSync } from '@/hooks/useSync';
 import { friendlyError } from '@/lib/errors';
+import { countUnseen, getNotifications } from '@/lib/inbox';
 import { countUnread, getOutbox, getRows, readCache, saveMessages } from '@/lib/local';
 import { overlayFriendships } from '@/lib/overlay';
 import { beat, goOffline } from '@/lib/presence';
@@ -13,7 +14,7 @@ import { pull, pullPresence } from '@/lib/pull';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { syncNow } from '@/lib/sync';
-import type { Friendship, Game, GpRule, KnownPlayer, Message, Presence } from '@/lib/types';
+import type { AppNotification, Friendship, Game, GpRule, KnownPlayer, Message, Presence } from '@/lib/types';
 
 type AppDataValue = {
   games: Game[];
@@ -23,6 +24,10 @@ type AppDataValue = {
   /** amigos, solicitudes y contactos guardados en el teléfono */
   people: Map<string, KnownPlayer>;
   unread: number;
+  /** las 25 últimas, de la más nueva a la más antigua */
+  notifications: AppNotification[];
+  /** notificaciones que aún no se han visto */
+  unseen: number;
   /** false hasta que se completa la primera descarga */
   ready: boolean;
   syncError: string | null;
@@ -48,6 +53,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const presence = useLocal(() => readCache<Presence>(owner, 'presence') ?? {}, owner);
   const gpRules = useLocal(() => readCache<GpRule[]>(owner, 'gp-rules') ?? [], owner);
   const unread = useLocal(() => countUnread(owner), owner);
+  const notifications = useLocal(() => getNotifications(owner), owner);
+  const unseen = useLocal(() => countUnseen(owner), owner);
   const ready = useLocal(() => readCache(owner, 'friendships') != null, owner);
   const friendships = useLocal(
     () => overlayFriendships(owner, readCache<Friendship[]>(owner, 'friendships') ?? [], getOutbox(owner)),
@@ -135,17 +142,28 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
         if (status === 'SUBSCRIBED') refresh(); // lo que pasó mientras se conectaba
       });
 
+    // En canal aparte: con un db.sql sin actualizar solo falla este, no el chat
+    const inbox = supabase
+      .channel(`inbox-${userId}-${Date.now()}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+        () => refresh(),
+      )
+      .subscribe();
+
     return () => {
       stop();
       appState.remove();
       supabase.removeChannel(channel);
+      supabase.removeChannel(inbox);
     };
   }, [userId, online, refresh]);
 
   return (
     <AppDataContext.Provider
       value={{
-        games, gameById, gpRules, friendships, people, unread, ready,
+        games, gameById, gpRules, friendships, people, unread, notifications, unseen, ready,
         syncError: online ? syncError : null,
         refresh,
       }}>

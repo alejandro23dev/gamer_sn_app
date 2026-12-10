@@ -21,7 +21,7 @@ import { colors } from '@/lib/theme';
 import { readTour, saveTour, setTourView, tourScrollers, tourTargets } from '@/lib/tour';
 
 type Step = {
-  route: '/' | '/games' | '/social' | '/ranking' | '/messages' | '/profile';
+  route: '/' | '/games' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
   /** elemento que se ilumina; sin él la tarjeta va centrada */
   target?: string;
   /** pestaña interna que debe estar abierta */
@@ -41,8 +41,8 @@ const STEPS: Step[] = [
   },
   {
     route: '/', target: 'tabbar', radius: 30, title: 'Muévete por la app',
-    text: 'De izquierda a derecha: Inicio, Juegos, Social, Ranking (en el centro), Mensajes y Perfil. '
-      + 'Los números te avisan de solicitudes y mensajes sin leer.',
+    text: 'De izquierda a derecha: Inicio, Juegos, Social, Ranking (en el centro), Mensajes, Notificaciones '
+      + 'y Perfil. Los números te avisan de lo que tienes pendiente.',
   },
   {
     route: '/', target: 'home-gp', radius: 24, title: 'Tus Gamer Points',
@@ -84,6 +84,11 @@ const STEPS: Step[] = [
     route: '/messages', target: 'tab-messages', radius: 24, title: 'Chatea con tus amigos',
     text: 'Verás si cada mensaje está enviado, recibido o leído, y puedes editarlo o borrarlo durante la primera hora. '
       + 'Trata a los demás con respeto: desde su perfil puedes reportar o bloquear.',
+  },
+  {
+    route: '/notifications', target: 'tab-notifications', radius: 24, title: 'Tus notificaciones',
+    text: 'Los últimos 25 avisos: mensajes, solicitudes y cuándo se ponen a jugar tus amigos. '
+      + 'También se ven sin conexión.',
   },
   {
     route: '/profile', target: 'profile-avatar', scroll: true, radius: 40, title: 'Tu avatar',

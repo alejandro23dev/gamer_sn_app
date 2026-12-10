@@ -59,6 +59,16 @@ export type RankedPlayer = Pick<Player,
   'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'platform' | 'country' | 'pro_until' | 'is_online'
 > & { points: number; place: number };
 
+/** Un aviso del historial (pestaña Notificaciones), con quién lo provocó */
+export type AppNotification = {
+  id: number;
+  type: 'message' | 'friend_request' | 'friend_accept' | 'friend_playing';
+  title: string;
+  body: string;
+  created_at: string;
+  from: Pick<Player, 'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'pro_until'>;
+};
+
 export type GpRule = { code: string; points: number; description: string };
 
 export type Friendship = {

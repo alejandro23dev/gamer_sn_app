@@ -127,6 +127,13 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
 El alias solo se puede cambiar **una vez cada 30 días** (el elegido al registrarse no cuenta) y con conexión.
 Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `alias_history`.
 
+## Notificaciones
+
+La pestaña de la campana muestra las 25 últimas: mensajes, solicitudes de amistad (recibidas y
+aceptadas) y amigos que se ponen a jugar. Las apunta `db.sql` al enviar cada aviso push, aunque el
+teléfono no tenga los avisos activados, y se guardan en la copia local para verlas sin conexión. Varios
+mensajes de un mismo chat ocupan una sola línea.
+
 ## PRO Player
 
 Suscripción que se paga con GP desde **Perfil > Suscripción**. Cuesta lo que da la racha diaria reclamada

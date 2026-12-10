@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Gamepad2, House, MessageCircle, Trophy, UserRound, Users } from 'lucide-react-native';
+import { Bell, Gamepad2, House, MessageCircle, Trophy, UserRound, Users } from 'lucide-react-native';
 
 import { BlurTargetsProvider, FloatingTabBar, type TabInfo } from '@/components/FloatingTabBar';
 import { useAppData } from '@/context/AppData';
@@ -8,7 +8,7 @@ import { isPro } from '@/lib/pro';
 import { colors } from '@/lib/theme';
 
 export default function TabsLayout() {
-  const { unread, friendships } = useAppData();
+  const { unread, unseen, friendships } = useAppData();
   const { session, profile } = useAuth();
   const requests = friendships.filter((f) => f.status === 'pending' && f.addressee_id === session?.user.id).length;
 
@@ -18,6 +18,7 @@ export default function TabsLayout() {
     social: { title: 'Social', icon: Users, badge: requests },
     ranking: { title: 'Ranking', icon: Trophy, center: true, locked: !!profile && !isPro(profile) },
     messages: { title: 'Mensajes', icon: MessageCircle, badge: unread },
+    notifications: { title: 'Notificaciones', icon: Bell, badge: unseen },
     profile: { title: 'Perfil', icon: UserRound },
   };
 

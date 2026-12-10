@@ -113,6 +113,23 @@ create table if not exists public.push_tokens (
 );
 create index if not exists push_tokens_user_idx on public.push_tokens (user_id);
 
+-- ---------- HISTORIAL DE NOTIFICACIONES ----------
+-- Los últimos 25 avisos de cada jugador (pestaña Notificaciones). Uno por etiqueta: un chat con
+-- varios mensajes, o un amigo que cambia de juego, ocupan una sola línea que vuelve arriba.
+create table if not exists public.notifications (
+  id         bigint generated always as identity primary key,
+  user_id    uuid not null references public.profiles (id) on delete cascade,  -- quien la recibe
+  from_id    uuid not null references public.profiles (id) on delete cascade,  -- quien la provoca
+  type       text not null,
+  tag        text not null,
+  title      text not null,
+  body       text not null,
+  message_id bigint,  -- en los avisos de chat: si se edita o borra, aquí también cambia
+  created_at timestamptz not null default now(),
+  unique (user_id, tag)
+);
+create index if not exists notifications_user_idx on public.notifications (user_id, created_at desc);
+
 -- ---------- BLOQUEOS Y REPORTES ----------
 create table if not exists public.blocks (
   blocker_id uuid not null references public.profiles (id) on delete cascade,
@@ -907,6 +924,25 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'gp_rules', (select coalesce(jsonb_agg(to_jsonb(r) order by r.points desc, r.code), '[]') from public.gp_rules r
                  where r.code <> 'pro'),
     'pro_price', public.pro_price(),
+    'notifications', (
+      select coalesce(jsonb_agg(x.item order by x.created_at desc, x.id desc), '[]')
+      from (
+        select n.id, n.created_at, jsonb_build_object(
+          'id', n.id, 'type', n.type, 'title', n.title, 'created_at', n.created_at,
+          'body', case
+            when m.deleted_at is not null then '🚫 Mensaje eliminado'
+            when m.edited_at is null then n.body
+            when length(m.content) > 140 then left(m.content, 139) || '…'
+            else m.content end,
+          'from', jsonb_build_object('id', p.id, 'alias', p.alias, 'avatar_icon', p.avatar_icon,
+            'avatar_color', p.avatar_color, 'pro_until', p.pro_until)) as item
+        from public.notifications n
+        join public.profiles p on p.id = n.from_id
+        left join public.messages m on m.id = n.message_id
+        where n.user_id = auth.uid() and n.from_id not in (select id from blocked)
+        order by n.created_at desc, n.id desc
+        limit 25
+      ) x),
     'friendships', (
       select coalesce(jsonb_agg(jsonb_build_object(
         'id', f.id, 'requester_id', f.requester_id, 'addressee_id', f.addressee_id, 'status', f.status
@@ -1153,12 +1189,29 @@ declare
   pending int;
   request bigint;
 begin
+  -- Se apunta en el historial aunque el jugador no tenga ningún teléfono registrado.
+  -- Va en su propio bloque: si luego falla el envío, no se pierde.
+  begin
+    insert into public.notifications (user_id, from_id, type, tag, title, body, message_id)
+    values (p_user, (p_data ->> 'from')::uuid, p_data ->> 'type', p_options ->> 'tag', p_title, p_body,
+            (p_data ->> 'message')::bigint)
+    on conflict (user_id, tag) do update
+    set type = excluded.type, title = excluded.title, body = excluded.body,
+        message_id = excluded.message_id, created_at = now();
+    delete from public.notifications where id in (
+      select id from public.notifications where user_id = p_user
+      order by created_at desc, id desc offset 25);
+  exception when others then
+    raise warning 'save_notification: %', sqlerrm;
+  end;
+
   begin
     perform public.clean_push_tokens();
   exception when others then
     raise warning 'clean_push_tokens: %', sqlerrm;
   end;
 
+  begin
   -- Expo admite hasta 100 avisos por petición
   select array_agg(x.token) into targets from (
     select token from public.push_tokens where user_id = p_user order by updated_at desc limit 100
@@ -1190,9 +1243,10 @@ begin
 
   insert into public.push_requests (request_id, tokens) values (request, targets)
   on conflict (request_id) do update set tokens = excluded.tokens, created_at = now();
-exception when others then
-  -- un fallo del aviso nunca debe impedir guardar el mensaje
-  raise warning 'send_push: %', sqlerrm;
+  exception when others then
+    -- un fallo del aviso nunca debe impedir guardar el mensaje
+    raise warning 'send_push: %', sqlerrm;
+  end;
 end;
 $$;
 
@@ -1210,7 +1264,7 @@ begin
     new.receiver_id,
     case when unread > 1 then who || ' (' || unread || ' mensajes)' else who end,
     case when length(new.content) > 140 then left(new.content, 139) || '…' else new.content end,
-    jsonb_build_object('type', 'message', 'from', new.sender_id),
+    jsonb_build_object('type', 'message', 'from', new.sender_id, 'message', new.id),
     -- tag y threadId agrupan los avisos de un mismo chat
     jsonb_build_object('channelId', 'messages', 'categoryId', 'message',
                        'tag', 'chat-' || new.sender_id, 'threadId', 'chat-' || new.sender_id));
@@ -1673,6 +1727,7 @@ alter table public.email_requests  enable row level security;
 alter table public.blocks          enable row level security;
 alter table public.reports         enable row level security;
 alter table public.alias_history   enable row level security;
+alter table public.notifications   enable row level security;
 
 -- Tablas internas: la app no puede tocarlas
 revoke all on public.push_requests, public.push_throttle, public.daily_streaks, public.ads,
@@ -1702,6 +1757,13 @@ grant select on public.messages to authenticated;
 grant insert (sender_id, receiver_id, content, client_id) on public.messages to authenticated;
 grant update (read_at) on public.messages to authenticated;
 grant select, delete on public.linked_accounts to authenticated;
+
+-- cada uno ve solo sus notificaciones (la app las escucha en tiempo real); las escribe el servidor
+revoke all on public.notifications from anon, authenticated;
+grant all on public.notifications to service_role;
+grant select on public.notifications to authenticated;
+drop policy if exists notifications_own on public.notifications;
+create policy notifications_own on public.notifications for select to authenticated using (user_id = auth.uid());
 
 drop policy if exists gp_rules_read on public.gp_rules;
 create policy gp_rules_read on public.gp_rules for select to authenticated using (true);
@@ -1820,7 +1882,7 @@ do $$
 declare
   t text;
 begin
-  foreach t in array array['messages', 'friendships'] loop
+  foreach t in array array['messages', 'friendships', 'notifications'] loop
     if not exists (
       select 1 from pg_publication_tables
       where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = t

@@ -5,7 +5,7 @@ import { downloadCovers } from './covers';
 import { deleteChats, getOutbox, getRows, readCache, saveMessages, saveRows, writeCache } from './local';
 import { isDeleted } from './session';
 import { supabase } from './supabase';
-import type { BlockedUser, Friendship, Game, GpRule, KnownPlayer, Message, Presence } from './types';
+import type { AppNotification, BlockedUser, Friendship, Game, GpRule, KnownPlayer, Message, Presence } from './types';
 
 const PAGE = 500; // el mismo tope que pull_changes en db.sql
 const OVERLAP = 30000; // solape por si dos cambios se guardaron desordenados
@@ -25,6 +25,7 @@ type Changes = {
   blocked?: BlockedUser[];
   two_factor?: boolean;
   pro_price?: number;
+  notifications?: AppNotification[];
 };
 
 const latest = (dates: string[], previous: string | null) =>
@@ -91,6 +92,8 @@ async function run(owner: string) {
     if (changes.blocked) writeCache(owner, 'blocked', changes.blocked);
     if (changes.two_factor !== undefined) writeCache(owner, 'two-factor', changes.two_factor);
     if (changes.pro_price !== undefined) writeCache(owner, 'pro-price', changes.pro_price);
+    // llegan siempre las 25 últimas: se guardan para verlas sin conexión
+    if (changes.notifications) writeCache(owner, 'notifications', changes.notifications);
     savePresence(owner, changes.presence);
     writeCache(owner, 'friendships', changes.friendships);
 
