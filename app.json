@@ -42,7 +42,8 @@
         }
       ],
       "expo-sqlite",
-      "expo-image"
+      "expo-image",
+      "expo-status-bar"
     ],
     "scheme": "nexogamer",
     "backgroundColor": "#05060f",
