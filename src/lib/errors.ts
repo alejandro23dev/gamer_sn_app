@@ -6,7 +6,30 @@ export const ALIAS_TAKEN = 'Su alias ya está registrado.';
 export const EMAIL_TAKEN = 'Su correo ya está registrado.';
 export const SESSION_REPLACED = 'Tu cuenta se ha abierto en otro dispositivo. Solo puede estar activa en uno a la vez.';
 
-export const ACCOUNT_SUSPENDED = 'Tu cuenta está suspendida.';
+/** Lo que dice la base de datos de una cuenta suspendida (db.sql: suspension_of) */
+export type Suspension = { reason: string | null; days: number | null; until: string | null };
+
+/** Explica la suspensión: motivo y duración. Sin datos, al menos que está suspendida */
+export function suspensionText(suspension: Suspension | null) {
+  if (!suspension) return 'Tu cuenta está suspendida.';
+  const { reason, days, until } = suspension;
+  const end = until
+    && new Date(until).toLocaleString('es', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  let duration = 'permanente';
+  if (end) duration = days ? `${days === 1 ? '1 día' : `${days} días`} (hasta el ${end})` : `hasta el ${end}`;
+  return [
+    'Tu cuenta ha sido suspendida.',
+    reason ? `Motivo: ${reason}` : null,
+    `Duración: ${duration}`,
+  ].filter(Boolean).join('\n');
+}
+
+/** Al intentar entrar con una cuenta suspendida */
+export class SuspendedError extends Error {
+  constructor(public suspension: Suspension | null) {
+    super('user_banned');
+  }
+}
 
 /** Código de error de la base de datos cuando esta sesión ya no es la activa (db.sql: assert_session) */
 export const SESSION_REPLACED_CODE = 'NX001';
@@ -51,14 +74,15 @@ export function friendlyError(error: unknown): string {
   if (code === 'alias_taken') return ALIAS_TAKEN;
   if (code === 'email_taken') return EMAIL_TAKEN;
   if (CODE_ERRORS[code]) return CODE_ERRORS[code];
-  if (code === SESSION_REPLACED_CODE) return SESSION_REPLACED;
+  if (code === SESSION_REPLACED_CODE) return 'Tu sesión se ha cerrado.';
   if (code === 'NX003') return 'Ya enviaste una invitación hace poco. Espera unos minutos.';
   if (code === '23505' && message.includes('alias')) return ALIAS_TAKEN;
   if (code === 'user_already_exists' || code === 'email_exists' || message.includes('already registered')) {
     return EMAIL_TAKEN;
   }
   if (code === 'invalid_credentials' || message.includes('invalid login')) return 'Correo o contraseña incorrectos.';
-  if (code === 'user_banned') return ACCOUNT_SUSPENDED;
+  if (error instanceof SuspendedError) return suspensionText(error.suspension);
+  if (code === 'user_banned') return suspensionText(null);
   if (code === 'email_not_confirmed') return 'Verifica tu correo antes de entrar.';
   if (code === 'same_password') return 'La nueva contraseña debe ser distinta de la actual.';
   if (code === 'otp_expired' || code === 'session_not_found') return 'El enlace ha caducado. Pide uno nuevo.';

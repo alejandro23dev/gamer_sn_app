@@ -4,12 +4,13 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { readStep, writeStep, type AuthStep } from '@/lib/authStep';
+import { SuspendedError } from '@/lib/errors';
 import { clearCache, clearPending, getPending, readCache } from '@/lib/local';
 import { unregisterPush } from '@/lib/notifications';
 import { overlayProfile } from '@/lib/overlay';
 import { goOffline, pauseBeats } from '@/lib/presence';
 import { cancelPulls } from '@/lib/pull';
-import { RESEND_WAIT, claimSession, isSuspended, sendCode } from '@/lib/security';
+import { RESEND_WAIT, claimSession, loginSuspension, mySuspension, sendCode } from '@/lib/security';
 import { announceReplaced, markDeleted, onSessionReplaced } from '@/lib/session';
 import { SESSION_KEY, isConfigured, supabase } from '@/lib/supabase';
 import { syncNow } from '@/lib/sync';
@@ -134,11 +135,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     leaving.current = true;
     pauseBeats(true);
     // antes de salir: sin sesión ya no se puede preguntar
-    const suspended = await isSuspended();
+    const suspension = await mySuspension();
     await leave();
     pauseBeats(false);
     leaving.current = false;
-    announceReplaced(suspended);
+    announceReplaced(suspension);
   }, [leave]);
 
   useEffect(() => {
@@ -167,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSigningIn(true);
     try {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error?.code === 'user_banned') throw new SuspendedError(await loginSuspension(email, password));
       if (error) throw error;
 
       let state;

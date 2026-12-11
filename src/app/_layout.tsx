@@ -18,7 +18,7 @@ import { AppDataProvider } from '@/context/AppData';
 import { AuthProvider, useAuth } from '@/context/Auth';
 import { NetworkProvider } from '@/hooks/useNetwork';
 import { useNotifications } from '@/hooks/useNotifications';
-import { ACCOUNT_SUSPENDED, SESSION_REPLACED } from '@/lib/errors';
+import { SESSION_REPLACED, suspensionText } from '@/lib/errors';
 import { isPro } from '@/lib/pro';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
@@ -46,10 +46,10 @@ function Navigator() {
 
   // Otro dispositivo ha tomado la cuenta o está suspendida: la sesión de este ya se cerró, aquí se explica por qué
   useEffect(() => {
-    onSessionReplacedNotice((suspended) => {
+    onSessionReplacedNotice((suspension) => {
       showDialog({
-        title: suspended ? 'Cuenta suspendida' : 'Sesión cerrada',
-        message: suspended ? ACCOUNT_SUSPENDED : SESSION_REPLACED,
+        title: suspension ? 'Cuenta suspendida' : 'Sesión cerrada',
+        message: suspension ? suspensionText(suspension) : SESSION_REPLACED,
         icon: ShieldAlert,
         danger: true,
       });

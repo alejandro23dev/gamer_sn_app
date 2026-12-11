@@ -1,5 +1,5 @@
 // Llamadas a la función nexo-auth (correos con Resend) y a la sesión única
-import { AuthCodeError } from './errors';
+import { AuthCodeError, type Suspension } from './errors';
 import { supabase } from './supabase';
 
 export type CodePurpose = 'verify' | 'reset' | 'login' | 'enable_2fa' | 'disable_2fa';
@@ -60,10 +60,16 @@ export async function claimSession(takeover: boolean, from?: string | null): Pro
   return data as ClaimState;
 }
 
-/** ¿El administrador ha suspendido la cuenta de esta sesión? Si el servidor no lo dice, se da por que no */
-export async function isSuspended() {
+/** La suspensión de la cuenta de esta sesión; null si no lo está o el servidor no lo dice */
+export async function mySuspension(): Promise<Suspension | null> {
   const { data, error } = await supabase.rpc('security_status');
-  return !error && (data as { suspended?: boolean } | null)?.suspended === true;
+  return error ? null : ((data as { suspension?: Suspension | null } | null)?.suspension ?? null);
+}
+
+/** Lo mismo sin sesión, para quien intenta entrar: el servidor comprueba antes la contraseña */
+export async function loginSuspension(email: string, password: string): Promise<Suspension | null> {
+  const { data, error } = await supabase.rpc('login_suspension', { p_email: email, p_password: password });
+  return error ? null : (data as Suspension | null);
 }
 
 /** Identificador de la sesión actual (va dentro del token de acceso) */

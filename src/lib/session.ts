@@ -1,9 +1,9 @@
 // Sesión única: si otro dispositivo toma la cuenta, el servidor rechaza a este con NX001
 // y la app debe cerrar sesión. Quien detecta el error lo avisa aquí.
-import { SESSION_REPLACED_CODE } from './errors';
+import { SESSION_REPLACED_CODE, type Suspension } from './errors';
 
 let handler: () => void = () => {};
-let notice: (suspended: boolean) => void = () => {};
+let notice: (suspension: Suspension | null) => void = () => {};
 
 /** Lo registra el proveedor de sesión: cierra la sesión de este dispositivo */
 export function onSessionReplaced(next: () => void) {
@@ -11,11 +11,11 @@ export function onSessionReplaced(next: () => void) {
 }
 
 /** Lo registra la raíz de la app: avisa al jugador de por qué se cerró su sesión */
-export function onSessionReplacedNotice(next: (suspended: boolean) => void) {
+export function onSessionReplacedNotice(next: (suspension: Suspension | null) => void) {
   notice = next;
 }
 
-export const announceReplaced = (suspended: boolean) => notice(suspended);
+export const announceReplaced = (suspension: Suspension | null) => notice(suspension);
 
 // Cuentas eliminadas desde este teléfono: un guardado que llegue tarde ya no se sube
 const deleted = new Set<string>();
