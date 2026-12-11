@@ -5,7 +5,7 @@ Expo SDK 58 · TypeScript · NativeWind · Supabase.
 
 ## Puesta en marcha
 
-1. **Base de datos:** en Supabase abre *SQL Editor*, pega todo [db.sql](db.sql) y pulsa *Run*.
+1. **Base de datos:** en Supabase abre *SQL Editor*, pega todo [db.sql](database/db.sql) y pulsa *Run*.
 2. **Credenciales:** en `.env` escribe los dos valores (*Project Settings > API Keys*):
 
    ```
@@ -37,7 +37,7 @@ Todo pasa por la Edge Function [nexo-auth](supabase/functions/nexo-auth/index.ts
 
 ### Puesta en marcha (una vez)
 
-1. Vuelve a ejecutar [db.sql](db.sql) en el SQL Editor (es repetible).
+1. Vuelve a ejecutar [db.sql](database/db.sql) en el SQL Editor (es repetible).
 2. En Supabase, *Authentication > Sign In / Providers*: deja **Confirm email activado** (así Supabase no
    deja entrar a nadie sin verificar) y **desactiva "Allow new users to sign up"**: las cuentas las crea
    la función, y así nadie puede saltarse el código llamando directamente a la API de Supabase.
@@ -115,7 +115,7 @@ La frase de perfil por defecto es *Estoy en NexoGamer!*.
 
 ## Moderación y borrado de cuenta
 
-Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql](db.sql).
+Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql](database/db.sql).
 
 - **Bloquear** (perfil del jugador): dejan de ser amigos, no se ven en búsquedas ni listas y no pueden
   escribirse. A quien bloquea se le oculta el chat; al desbloquear (*Perfil > Seguridad*) lo recupera.

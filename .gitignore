@@ -45,3 +45,6 @@ yarn-error.*
 
 # caché local de la CLI de Supabase
 supabase/.temp/
+
+# scripts SQL (solo en local, no se suben a GitHub)
+/database/

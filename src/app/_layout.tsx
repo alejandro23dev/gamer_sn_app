@@ -30,7 +30,7 @@ function SetupRequired() {
     <View className="flex-1 justify-center gap-4 bg-night px-8">
       <Text className="text-2xl font-black text-white">Falta conectar Supabase</Text>
       <Text className="text-base leading-6 text-slate-300">
-        1. Ejecuta db.sql en el SQL Editor de Supabase.{'\n'}
+        1. Ejecuta database/db.sql en el SQL Editor de Supabase.{'\n'}
         2. Escribe la URL y la clave publicable en el archivo .env.{'\n'}
         3. Reinicia con: npx expo start -c
       </Text>
