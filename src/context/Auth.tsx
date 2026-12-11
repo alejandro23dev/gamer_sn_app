@@ -9,7 +9,7 @@ import { unregisterPush } from '@/lib/notifications';
 import { overlayProfile } from '@/lib/overlay';
 import { goOffline, pauseBeats } from '@/lib/presence';
 import { cancelPulls } from '@/lib/pull';
-import { RESEND_WAIT, claimSession, sendCode } from '@/lib/security';
+import { RESEND_WAIT, claimSession, isSuspended, sendCode } from '@/lib/security';
 import { announceReplaced, markDeleted, onSessionReplaced } from '@/lib/session';
 import { SESSION_KEY, isConfigured, supabase } from '@/lib/supabase';
 import { syncNow } from '@/lib/sync';
@@ -127,16 +127,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return 'ok' as const;
   }, [userId, leave]);
 
-  // Otro dispositivo ha tomado la cuenta: aquí ya no hay nada que subir, el servidor lo rechazaría
+  // Otro dispositivo ha tomado la cuenta (o el administrador la ha suspendido): aquí ya no hay nada que subir, el servidor lo rechazaría
   const leaving = useRef(false);
   const replaced = useCallback(async () => {
     if (leaving.current) return;
     leaving.current = true;
     pauseBeats(true);
+    // antes de salir: sin sesión ya no se puede preguntar
+    const suspended = await isSuspended();
     await leave();
     pauseBeats(false);
     leaving.current = false;
-    announceReplaced();
+    announceReplaced(suspended);
   }, [leave]);
 
   useEffect(() => {

@@ -3,7 +3,7 @@
 import { SESSION_REPLACED_CODE } from './errors';
 
 let handler: () => void = () => {};
-let notice: () => void = () => {};
+let notice: (suspended: boolean) => void = () => {};
 
 /** Lo registra el proveedor de sesión: cierra la sesión de este dispositivo */
 export function onSessionReplaced(next: () => void) {
@@ -11,11 +11,11 @@ export function onSessionReplaced(next: () => void) {
 }
 
 /** Lo registra la raíz de la app: avisa al jugador de por qué se cerró su sesión */
-export function onSessionReplacedNotice(next: () => void) {
+export function onSessionReplacedNotice(next: (suspended: boolean) => void) {
   notice = next;
 }
 
-export const announceReplaced = () => notice();
+export const announceReplaced = (suspended: boolean) => notice(suspended);
 
 // Cuentas eliminadas desde este teléfono: un guardado que llegue tarde ya no se sube
 const deleted = new Set<string>();

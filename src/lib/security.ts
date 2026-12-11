@@ -60,6 +60,12 @@ export async function claimSession(takeover: boolean, from?: string | null): Pro
   return data as ClaimState;
 }
 
+/** ¿El administrador ha suspendido la cuenta de esta sesión? Si el servidor no lo dice, se da por que no */
+export async function isSuspended() {
+  const { data, error } = await supabase.rpc('security_status');
+  return !error && (data as { suspended?: boolean } | null)?.suspended === true;
+}
+
 /** Identificador de la sesión actual (va dentro del token de acceso) */
 export async function currentSessionId(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();

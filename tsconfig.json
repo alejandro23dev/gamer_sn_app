@@ -10,6 +10,7 @@
   },
   "exclude": [
     "node_modules",
-    "supabase"
+    "supabase",
+    "admin_app"
   ]
 }

@@ -48,3 +48,6 @@ supabase/.temp/
 
 # scripts SQL (solo en local, no se suben a GitHub)
 /database/
+
+# panel de administración (solo en local, no se sube a GitHub)
+/admin_app/

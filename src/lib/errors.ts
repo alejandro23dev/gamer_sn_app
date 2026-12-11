@@ -6,6 +6,8 @@ export const ALIAS_TAKEN = 'Su alias ya está registrado.';
 export const EMAIL_TAKEN = 'Su correo ya está registrado.';
 export const SESSION_REPLACED = 'Tu cuenta se ha abierto en otro dispositivo. Solo puede estar activa en uno a la vez.';
 
+export const ACCOUNT_SUSPENDED = 'Tu cuenta está suspendida.';
+
 /** Código de error de la base de datos cuando esta sesión ya no es la activa (db.sql: assert_session) */
 export const SESSION_REPLACED_CODE = 'NX001';
 
@@ -56,6 +58,7 @@ export function friendlyError(error: unknown): string {
     return EMAIL_TAKEN;
   }
   if (code === 'invalid_credentials' || message.includes('invalid login')) return 'Correo o contraseña incorrectos.';
+  if (code === 'user_banned') return ACCOUNT_SUSPENDED;
   if (code === 'email_not_confirmed') return 'Verifica tu correo antes de entrar.';
   if (code === 'same_password') return 'La nueva contraseña debe ser distinta de la actual.';
   if (code === 'otp_expired' || code === 'session_not_found') return 'El enlace ha caducado. Pide uno nuevo.';
