@@ -8,6 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { showDialog } from '@/components/Dialog';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { RowsSkeleton } from '@/components/Skeleton';
+import { SoundSetting } from '@/components/SoundSetting';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
@@ -54,6 +55,7 @@ export default function Notifications() {
         ) : null} />
         <ErrorNote message={syncError} />
         <ScrollView contentContainerStyle={{ paddingBottom: tabSpace }}>
+          <SoundSetting />
           {!ready && !notifications.length && !syncError && <RowsSkeleton count={7} />}
           {ready && !notifications.length && (
             <Empty icon={Bell} text="Aún no tienes notificaciones. Aquí verás mensajes, solicitudes y cuándo juegan tus amigos." />

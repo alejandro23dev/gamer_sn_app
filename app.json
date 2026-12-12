@@ -30,7 +30,15 @@
         {
           "icon": "./assets/notification-icon.png",
           "color": "#6366f1",
-          "defaultChannel": "default"
+          "defaultChannel": "default",
+          "sounds": [
+            "./assets/sounds/players.wav",
+            "./assets/sounds/cristal.wav",
+            "./assets/sounds/nivel.wav",
+            "./assets/sounds/pulso.wav",
+            "./assets/sounds/retro.wav",
+            "./assets/sounds/radar.wav"
+          ]
         }
       ],
       "expo-router",

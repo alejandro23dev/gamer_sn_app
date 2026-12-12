@@ -4,6 +4,7 @@ import * as Device from 'expo-device';
 import type * as NotificationsType from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { readSound, type SoundId } from './sounds';
 import { supabase } from './supabase';
 
 // La web y Expo Go en Android no admiten push: ahí no se carga el módulo
@@ -67,13 +68,23 @@ Notifications?.setNotificationHandler({
   },
 });
 
-/** Canales de Android y botones de los avisos. Los nombres coinciden con db.sql */
-async function configure(api: typeof NotificationsType) {
+// Android fija el sonido al crear el canal: cada sonido tiene sus propios canales.
+// Los nombres coinciden con send_push en db.sql
+const channelId = (base: 'messages' | 'friends', sound: SoundId) => (sound === 'default' ? base : `${base}_${sound}`);
+
+/** Canales de Android y botones de los avisos */
+async function configure(api: typeof NotificationsType, sound: SoundId) {
   if (Platform.OS === 'android') {
-    const channels = { default: 'General', messages: 'Mensajes', friends: 'Amistades' };
-    for (const [id, name] of Object.entries(channels)) {
-      await api.setNotificationChannelAsync(id, {
-        name,
+    const custom = sound === 'default' ? undefined : `${sound}.wav`;
+    const channels = [
+      { id: 'default', name: 'General', sound: undefined },
+      { id: channelId('messages', sound), name: 'Mensajes', sound: custom },
+      { id: channelId('friends', sound), name: 'Amistades', sound: custom },
+    ];
+    for (const channel of channels) {
+      await api.setNotificationChannelAsync(channel.id, {
+        name: channel.name,
+        ...(channel.sound && { sound: channel.sound }),
         importance: api.AndroidImportance.HIGH,
         vibrationPattern: [0, 250, 150, 250],
         lightColor: '#6366f1',
@@ -95,14 +106,35 @@ async function configure(api: typeof NotificationsType) {
   ]);
 }
 
+/** Quita los canales de los sonidos que ya no se usan */
+async function removeOldChannels(api: typeof NotificationsType, sound: SoundId) {
+  if (Platform.OS !== 'android') return;
+  const keep = [channelId('messages', sound), channelId('friends', sound)];
+  for (const { id } of await api.getNotificationChannelsAsync()) {
+    if (/^(messages|friends)(_|$)/.test(id) && !keep.includes(id)) await api.deleteNotificationChannelAsync(id);
+  }
+}
+
+type RegisterOptions = { ask?: boolean; device?: NotificationsType.DevicePushToken };
+
+let queue: Promise<unknown> = Promise.resolve();
+
 /**
- * Registra este teléfono para el usuario actual.
+ * Registra este teléfono (y el sonido elegido) para el usuario actual.
  * Con `ask: false` no muestra el permiso: solo registra si ya estaba concedido.
  */
-export async function registerPush({ ask = true, device }: { ask?: boolean; device?: NotificationsType.DevicePushToken } = {}) {
+export function registerPush(options: RegisterOptions = {}) {
+  // de uno en uno: dos registros a la vez podrían borrar los canales que el otro acaba de anunciar
+  const next = queue.then(() => register(options));
+  queue = next.catch(() => {});
+  return next;
+}
+
+async function register({ ask = true, device }: RegisterOptions) {
   if (!Notifications) return;
+  const sound = readSound();
   // Los canales deben existir antes de pedir permiso (Android 13+)
-  await configure(Notifications);
+  await configure(Notifications, sound);
   if (!Device.isDevice) return;
 
   let { status } = await Notifications.getPermissionsAsync();
@@ -118,8 +150,10 @@ export async function registerPush({ ask = true, device }: { ask?: boolean; devi
 
   const { data } = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken: device });
   localStorage.setItem(TOKEN_KEY, data);
-  const { error } = await supabase.rpc('register_push_token', { p_token: data });
+  const { error } = await supabase.rpc('register_push_token', { p_token: data, p_sound: sound });
   if (error) throw error;
+  // solo cuando el servidor ya envía por los canales nuevos
+  await removeOldChannels(Notifications, sound);
 }
 
 /** Deja de enviar avisos a este teléfono. Si falla (sin red) se reintenta más tarde */
