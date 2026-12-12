@@ -1,17 +1,15 @@
-import { Link } from 'expo-router';
 import { AtSign, Lock, Mail, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
 import { PlatformPicker } from '@/components/platforms';
-import { PrivacyLink } from '@/components/PrivacyLink';
-import { Button, ErrorNote, Field } from '@/components/ui';
+import { PrivacyCheck } from '@/components/PrivacyLink';
+import { Button, ErrorNote, Field, TextLink } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { ALIAS, ALIAS_RULE, cleanAlias } from '@/lib/alias';
 import { rememberCredentials } from '@/lib/authStep';
 import { ALIAS_TAKEN, friendlyError } from '@/lib/errors';
-import { tap } from '@/lib/haptics';
 import { RESEND_WAIT, registerAccount } from '@/lib/security';
 import { supabase } from '@/lib/supabase';
 
@@ -23,6 +21,7 @@ export default function Register() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [platform, setPlatform] = useState('');
+  const [accepted, setAccepted] = useState(false);
   const [taken, setTaken] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -39,6 +38,7 @@ export default function Register() {
     if (!EMAIL.test(email.trim())) return setError('Escribe un correo válido.');
     if (password.length < 8) return setError('La contraseña necesita al menos 8 caracteres.');
     if (!platform) return setError('Elige la plataforma en la que más juegas.');
+    if (!accepted) return setError('Marca la casilla de la política de privacidad para continuar.');
 
     setLoading(true);
     try {
@@ -77,11 +77,11 @@ export default function Register() {
       <Text className="text-center text-xs text-slate-500">
         Te enviaremos un código por correo para verificar tu cuenta.
       </Text>
+      <PrivacyCheck checked={accepted} onChange={(value) => { setAccepted(value); setError(null); }} />
       <Button title="Registrarme" icon={UserPlus} onPress={submit} loading={loading} />
-      <PrivacyLink />
-      <Link href="/login" className="py-3 text-center" onPress={tap}>
+      <TextLink href="/login">
         <Text className="text-slate-400">¿Ya tienes cuenta? <Text className="font-bold text-cyan-300">Entra</Text></Text>
-      </Link>
+      </TextLink>
     </AuthScreen>
   );
 }

@@ -1,5 +1,5 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
+import { Link, router, type Href } from 'expo-router';
 import { ChevronLeft, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
@@ -134,6 +134,19 @@ export function Button({ title, onPress, icon: Icon, variant = 'primary', loadin
         <View className={variant === 'danger' ? 'bg-red-500/15' : 'bg-white/10'}>{content}</View>
       )}
     </Pressy>
+  );
+}
+
+/**
+ * Línea de texto que lleva a otra pantalla, siempre centrada.
+ * Va con `style`: en el móvil, Link ignora `className`.
+ */
+export function TextLink({ href, children }: { href: Href; children: ReactNode }) {
+  return (
+    <Link href={href} onPress={tap}
+      style={{ alignSelf: 'center', textAlign: 'center', paddingVertical: 8, paddingHorizontal: 4 }}>
+      {children}
+    </Link>
   );
 }
 

@@ -1,4 +1,4 @@
-import { Link, router } from 'expo-router';
+import { router } from 'expo-router';
 import { KeyRound, Mail, MailCheck, RefreshCw, Send, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -6,10 +6,9 @@ import { Text, View } from 'react-native';
 import { AuthScreen } from '@/components/AuthScreen';
 import { CodeInput } from '@/components/CodeInput';
 import { showDialog } from '@/components/Dialog';
-import { Button, ErrorNote, Field } from '@/components/ui';
+import { Button, ErrorNote, Field, TextLink } from '@/components/ui';
 import { useCountdown } from '@/hooks/useCountdown';
 import { AuthCodeError, friendlyError } from '@/lib/errors';
-import { tap } from '@/lib/haptics';
 import { checkNewPassword } from '@/lib/password';
 import { RESEND_WAIT, sendCode, verifyCode } from '@/lib/security';
 
@@ -97,9 +96,9 @@ export default function Forgot() {
       ) : (
         <Button title="Enviar código" icon={Send} onPress={request} loading={loading} />
       )}
-      <Link href="/login" className="py-3 text-center" onPress={tap}>
+      <TextLink href="/login">
         <Text className="font-bold text-cyan-300">Volver a iniciar sesión</Text>
-      </Link>
+      </TextLink>
     </AuthScreen>
   );
 }
