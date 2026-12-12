@@ -97,7 +97,7 @@ export function PlatformHelp({ provider, onClose }: { provider: Provider | null;
   return (
     <Sheet visible={!!guide} title={guide?.title ?? ''} onClose={() => { setMethod(0); onClose(); }}>
       {guide && selected && (
-        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8 }}>
           <Text className="mb-4 text-base leading-6 text-slate-300">{guide.intro}</Text>
 
           {guide.methods.length > 1 && (

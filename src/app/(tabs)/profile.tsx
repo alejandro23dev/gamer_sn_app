@@ -182,7 +182,7 @@ function ProfileForm({ profile }: { profile: Player }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScrollView keyboardShouldPersistTaps="handled"
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: tabSpace }}>
         <View className="items-center gap-2 pt-3">
           <Pressy label="Cambiar avatar y color" onPress={() => setAvatarOpen(true)}>
@@ -337,7 +337,7 @@ function ProfileForm({ profile }: { profile: Player }) {
       </ScrollView>
 
       <Sheet visible={avatarOpen} title="Tu avatar" onClose={() => setAvatarOpen(false)}>
-        <ScrollView style={{ flexGrow: 0 }}
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }}
           contentContainerStyle={{ alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
           <Avatar icon={icon} color={color} size={96} player={profile} />
           {[true, false].map((premium) => (

@@ -9,7 +9,7 @@ export function AuthScreen({ title, children }: { title: string; children: React
   return (
     <Background>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView keyboardShouldPersistTaps="handled"
+        <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24 }}>
           <Animated.View entering={ZoomIn.duration(500)} style={{ alignItems: 'center' }}>
             <Logo size={112} />

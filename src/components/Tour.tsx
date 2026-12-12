@@ -253,7 +253,7 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
               </View>
               <Text className="text-xl font-black text-white">{step.title}</Text>
               {/* con letra muy grande se desplaza el texto: el botón siempre queda a la vista */}
-              <ScrollView style={{ maxHeight: size.height * 0.28, flexGrow: 0 }}>
+              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: size.height * 0.28, flexGrow: 0 }}>
                 <Text className="text-[15px] leading-6 text-slate-300">{step.text}</Text>
               </ScrollView>
               <View className="mt-1 flex-row items-center justify-between gap-3">

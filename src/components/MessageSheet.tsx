@@ -51,7 +51,7 @@ export function MessageSheet({ message, editable, onEdit, onDelete, onClose }: {
   return (
     <Sheet visible={!!message} title={confirming ? '¿Eliminar mensaje?' : 'Info del mensaje'} onClose={close}>
       {message && (
-        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }}>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }}>
           <View className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-indigo-500 px-4 py-2.5">
             <Text className={`text-base ${message.deleted ? 'italic text-indigo-200' : 'text-white'}`} numberOfLines={4}>
               {message.deleted ? 'Eliminaste este mensaje' : message.content}

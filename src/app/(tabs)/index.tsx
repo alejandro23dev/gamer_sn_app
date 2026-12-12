@@ -57,7 +57,7 @@ function Tile({ game, index, size, scrollX, players }: {
   return (
     <Animated.View style={[{ width: size, height: size * COVER_RATIO }, style]}>
       <Pressy style={{ flex: 1 }} label={game.title} onPress={() => router.push(`/game/${game.id}`)}>
-        <View style={{ width: size, height: size * COVER_RATIO, borderRadius: 20, borderWidth: 2, borderColor: '#ffffff30' }}>
+        <View style={{ width: size, height: size * COVER_RATIO, borderRadius: 20, borderWidth: 2, borderColor: game.is_goty ? 'transparent' : '#ffffff30' }}>
           <GameArt game={game} radius={18} />
           {players > 0 && (
             <View className="absolute left-2 top-2 flex-row items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1">
@@ -142,7 +142,7 @@ export default function Home() {
             locations={[0, 0.65, 1]} style={StyleSheet.absoluteFill} />
         </View>
       )}
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: tabSpace }}
         refreshControl={
           <RefreshControl tintColor="#fff" refreshing={refreshing}

@@ -61,7 +61,7 @@ export function PickerSheet({ visible, title, options, selected, noneLabel, flag
       <View className="px-5 pb-2">
         <Field icon={Search} placeholder="Buscar" value={query} onChangeText={setQuery} />
       </View>
-      <FlatList
+      <FlatList showsVerticalScrollIndicator={false}
         style={{ height: 360, flexGrow: 0, flexShrink: 1 }}
         data={data}
         keyExtractor={(o) => o.code || 'none'}

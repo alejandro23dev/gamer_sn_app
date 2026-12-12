@@ -13,6 +13,13 @@ export type Game = {
   accent_color: string;
   steam_app_id: number | null;
   is_featured: boolean;
+  // opcionales: las copias guardadas en el teléfono antes de existir no los traen
+  /** compañía que lo creó */
+  developer?: string;
+  play_mode?: '' | 'solo' | 'coop' | 'both' | 'versus';
+  /** null: sin confirmar */
+  crossplay?: boolean | null;
+  is_goty?: boolean;
 };
 
 export type Player = {

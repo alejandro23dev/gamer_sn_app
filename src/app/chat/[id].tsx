@@ -169,7 +169,7 @@ export default function Chat() {
             <Empty icon={MessageCircle} text="Rompe el hielo: envía el primer mensaje." />
           </View>
         ) : (
-          <FlatList
+          <FlatList showsVerticalScrollIndicator={false}
             inverted
             data={bubbles}
             keyExtractor={(m) => m.key}

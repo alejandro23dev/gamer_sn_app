@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { GameArt } from '@/components/GameArt';
+import { GameInfo } from '@/components/GameInfo';
 import { GameHero } from '@/components/GameHero';
 import { InviteSheet } from '@/components/InviteSheet';
 import { PlayerRow } from '@/components/PlayerRow';
@@ -54,7 +55,7 @@ export default function GameScreen() {
 
   return (
     <View className="flex-1 bg-night">
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
         {game ? (
           <>
             <View style={{ height: heroHeight }}>
@@ -78,6 +79,7 @@ export default function GameScreen() {
                 ))}
               </View>
               <Text className="leading-6 text-slate-300">{game.description}</Text>
+              <GameInfo game={game} />
               <Button title={playingThis ? 'Dejar de jugar' : 'Estoy jugando'} icon={playingThis ? Power : Play}
                 variant={playingThis ? 'ghost' : 'primary'} loading={busy} onPress={toggle} />
               {/* solo mientras se juega: la invitación es "ven a jugar conmigo" */}

@@ -28,7 +28,7 @@ export default function TabsLayout() {
         tabBar={(props) => <FloatingTabBar {...props} tabs={tabs} />}
         screenOptions={{
           headerShown: false,
-          animation: 'shift',
+          animation: 'fade', // la vista actual se desvanece y aparece la nueva
           sceneStyle: { backgroundColor: colors.night },
         }}>
         {Object.keys(tabs).map((name) => (

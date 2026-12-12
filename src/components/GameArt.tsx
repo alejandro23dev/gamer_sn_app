@@ -3,6 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { GoldBorder } from './GoldBorder';
 import { Bone } from './Skeleton';
 import { coverSource } from '@/lib/covers';
 import type { Game } from '@/lib/types';
@@ -15,8 +16,10 @@ export function GameArt({ game, wide, radius = 16 }: { game: Game; wide?: boolea
   const onDevice = !!uri?.startsWith('file:');
   const [failed, setFailed] = useState<string | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
-  return (
-    <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden' }]}>
+  // el Juego del año lleva el marco dorado en sus portadas verticales (no en las imágenes apaisadas)
+  const gold = !!game.is_goty && !wide;
+  const art = (
+    <View style={[StyleSheet.absoluteFill, { borderRadius: gold ? 0 : radius, overflow: 'hidden' }]}>
       <LinearGradient colors={[game.accent_color, '#0d1030']} style={StyleSheet.absoluteFill} />
       {uri && failed !== uri ? (
         <>
@@ -32,4 +35,5 @@ export function GameArt({ game, wide, radius = 16 }: { game: Game; wide?: boolea
       )}
     </View>
   );
+  return gold ? <GoldBorder radius={radius}>{art}</GoldBorder> : art;
 }

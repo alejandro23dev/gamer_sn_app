@@ -27,7 +27,7 @@ export default function Messages() {
     <Background tint="#2a1649">
       <Header title="Mensajes" />
       <ErrorNote message={syncError} />
-      <ScrollView contentContainerStyle={{ paddingBottom: tabSpace }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabSpace }}>
         {!ready && !chats.length && !syncError && <RowsSkeleton count={7} />}
         {ready && chats.length === 0 && (
           <Empty icon={MessageCircle} text="Sin conversaciones. Abre el perfil de un amigo y escríbele." />

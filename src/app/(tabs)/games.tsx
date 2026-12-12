@@ -45,7 +45,7 @@ export default function Games() {
         <Field icon={Search} placeholder="Buscar juego o género" value={query} onChangeText={setQuery} />
       </View>
       <ErrorNote message={error ?? syncError} />
-      <FlatList
+      <FlatList showsVerticalScrollIndicator={false}
         key={columns}
         data={list}
         numColumns={columns}

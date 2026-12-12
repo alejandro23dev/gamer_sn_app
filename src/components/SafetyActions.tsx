@@ -93,7 +93,7 @@ export function SafetyActions({ player }: { player: Player }) {
       </View>
 
       <Sheet visible={reporting} title={`Reportar a ${player.alias}`} onClose={() => setReporting(false)}>
-        <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled"
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 8 }}>
           {REPORT_REASONS.map((r) => (
             <Pressy key={r.code} label={r.name} onPress={() => setReason(r.code)}>

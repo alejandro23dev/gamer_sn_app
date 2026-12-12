@@ -69,12 +69,12 @@ function FullScreenAd({ ad, onDone }: { ad: Ad; onDone: () => void }) {
 
       {!!ad.body && (ad.image ? (
         <LinearGradient colors={['#00000000', '#000000e6']} style={[styles.caption, { paddingBottom: insets.bottom + 24 }]}>
-          <ScrollView style={{ maxHeight: height * 0.3 }}>
+          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: height * 0.3 }}>
             <Text style={styles.captionText}>{ad.body}</Text>
           </ScrollView>
         </LinearGradient>
       ) : (
-        <ScrollView contentContainerStyle={styles.center}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.center}>
           <Text style={styles.headline}>{ad.body}</Text>
         </ScrollView>
       ))}

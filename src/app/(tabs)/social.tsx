@@ -162,7 +162,7 @@ export default function Social() {
         ))}
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: tabSpace }}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: tabSpace }}>
         <ErrorNote message={actionError ?? (tab === 'En línea' || tab === 'Buscar' ? error : syncError)} />
         {!ready && !syncError && (tab === 'Amigos' || tab === 'Solicitudes') && <RowsSkeleton count={6} />}
         {!data && !error && tab === 'En línea' && <RowsSkeleton count={6} />}

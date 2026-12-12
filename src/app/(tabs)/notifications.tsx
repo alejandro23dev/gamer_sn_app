@@ -54,7 +54,7 @@ export default function Notifications() {
           </Pressy>
         ) : null} />
         <ErrorNote message={syncError} />
-        <ScrollView contentContainerStyle={{ paddingBottom: tabSpace }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabSpace }}>
           <SoundSetting />
           {!ready && !notifications.length && !syncError && <RowsSkeleton count={7} />}
           {ready && !notifications.length && (

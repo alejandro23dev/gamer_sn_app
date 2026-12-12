@@ -52,7 +52,7 @@ export function InviteSheet({ game, visible, onClose }: { game: Game; visible: b
       </Text>
       <ErrorNote message={error} />
       {friends.length ? (
-        <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 8 }}>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 8 }}>
           {friends.map((friend, i) => {
             const done = invited.has(friend.id);
             return (

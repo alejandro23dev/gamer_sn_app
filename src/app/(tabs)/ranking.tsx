@@ -10,7 +10,7 @@ export default function RankingTab() {
     <TabScene name="ranking">
       <Background tint="#4a3310">
         <Header title="Ranking" subtitle="Los mejores PRO Players" />
-        <ScrollView contentContainerStyle={{ paddingBottom: tabSpace }}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabSpace }}>
           <Ranking />
         </ScrollView>
       </Background>

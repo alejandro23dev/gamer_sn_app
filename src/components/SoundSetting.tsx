@@ -47,7 +47,7 @@ export function SoundSetting() {
       </Pressy>
 
       <Sheet visible={open} title="Sonido de notificación" onClose={close}>
-        <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 4 }}>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 4 }}>
           {SOUNDS.map((sound) => (
             <Pressy key={sound.id} label={sound.name} onPress={() => choose(sound)}>
               <View className={`flex-row items-center gap-3 rounded-2xl px-4 py-3 ${sound.id === selected ? 'bg-indigo-500/30' : ''}`}>
