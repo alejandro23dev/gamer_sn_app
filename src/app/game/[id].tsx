@@ -3,12 +3,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, Gamepad2, Play, Power, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { GameArt } from '@/components/GameArt';
+import { GameHero } from '@/components/GameHero';
 import { InviteSheet } from '@/components/InviteSheet';
 import { PlayerRow } from '@/components/PlayerRow';
 import { GameSkeleton, RowsSkeleton } from '@/components/Skeleton';
@@ -24,6 +25,9 @@ import { useCached } from '@/hooks/useCached';
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // en pantallas anchas crece para no recortar tanto el trailer
+  const heroHeight = Math.max(270, Math.min((width * 9) / 16, 460));
   const { gameById } = useAppData();
   const { session, profile, refreshProfile } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -54,8 +58,8 @@ export default function GameScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 32 }}>
         {game ? (
           <>
-            <View style={{ height: 270 }}>
-              <GameArt game={game} wide radius={0} />
+            <View style={{ height: heroHeight }}>
+              <GameHero game={game} />
               <LinearGradient colors={['#05060f55', '#05060f00', colors.night]} style={StyleSheet.absoluteFill} />
             </View>
             <View className="-mt-16 flex-row items-end gap-4 px-5">

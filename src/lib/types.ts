@@ -8,6 +8,8 @@ export type Game = {
   release_year: number | null;
   cover_url: string | null;
   banner_url: string | null;
+  /** trailer oficial: video directo (.m3u8 o .mp4) */
+  trailer_url?: string | null;
   accent_color: string;
   steam_app_id: number | null;
   is_featured: boolean;

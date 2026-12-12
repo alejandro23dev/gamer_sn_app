@@ -14,10 +14,12 @@ import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { DialogHost, showDialog } from '@/components/Dialog';
 import { PlatformGate } from '@/components/PlatformGate';
 import { Tour, useTour } from '@/components/Tour';
+import { UpdateRequired } from '@/components/UpdateRequired';
 import { AppDataProvider } from '@/context/AppData';
 import { AuthProvider, useAuth } from '@/context/Auth';
 import { NetworkProvider } from '@/hooks/useNetwork';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useRequiredUpdate } from '@/hooks/useRequiredUpdate';
 import { SESSION_REPLACED, suspensionText } from '@/lib/errors';
 import { isPro } from '@/lib/pro';
 import { onSessionReplacedNotice } from '@/lib/session';
@@ -43,6 +45,7 @@ function Navigator() {
   const [splash, setSplash] = useState(true);
   useNotifications();
   const tour = useTour(!splash);
+  const storeUrl = useRequiredUpdate();
 
   // Otro dispositivo ha tomado la cuenta o está suspendida: la sesión de este ya se cerró, aquí se explica por qué
   useEffect(() => {
@@ -55,6 +58,9 @@ function Navigator() {
       });
     });
   }, []);
+
+  // versión antigua: no se monta nada más, así ningún otro diálogo queda por encima
+  if (!splash && storeUrl) return <UpdateRequired storeUrl={storeUrl} />;
 
   return (
     <View className="flex-1 bg-night">

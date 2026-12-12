@@ -339,3 +339,17 @@ Sin imagen, la app dibuja una portada con `accent_color`. Con `steam_app_id`, `d
 | `src/context` | Sesión, datos globales y tiempo real |
 | `src/lib` | Cliente de Supabase, notificaciones y datos locales |
 | `supabase/functions` | Edge Function `nexo-auth` (códigos por correo con Resend) |
+
+## Trailers de los juegos
+
+La pantalla de cada juego reproduce en bucle y sin sonido el video de `games.trailer_url` (`.m3u8` o `.mp4`);
+mientras carga, o si no hay conexión, se ve la foto. En el panel de administración, **Juegos > Buscar trailers**
+los toma de la ficha de Steam; los juegos que no están en Steam se ponen a mano.
+
+## Obligar a actualizar
+
+1. Sube `version` en `app.json`, compila y publica en la tienda.
+2. Cuando ya esté disponible, pon ese número en el panel, **Versiones** (tabla `app_versions`).
+
+Las versiones anteriores verán un aviso que no se puede cerrar, con un botón a la tienda.
+Solo avisan las compilaciones que ya incluyen esta función.
