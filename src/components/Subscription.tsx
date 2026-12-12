@@ -17,7 +17,6 @@ import { readCache, writeCache } from '@/lib/local';
 import { FREE_ALIAS_DAYS, PRO_ALIAS_DAYS, PRO_DAYS, RENEW_DAYS, isPro } from '@/lib/pro';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
-import { tourRef } from '@/lib/tour';
 import type { Player } from '@/lib/types';
 
 const GOLD = '#fbbf24';
@@ -49,7 +48,7 @@ function Plan({ name, price, current, gold, features, children }: {
   return (
     <View className={`gap-3 rounded-3xl border p-4 ${gold ? 'border-amber-400/50 bg-amber-400/10' : 'border-white/10 bg-white/5'}`}>
       {/* el recorrido guiado ilumina el nombre y el precio del plan PRO */}
-      <View ref={gold ? tourRef('profile-pro') : undefined} collapsable={false} className="gap-3">
+      <View className="gap-3">
         <View className="flex-row items-center gap-2">
           {gold && <Crown size={20} color={GOLD} />}
           <Text className={`flex-1 text-xl font-black ${gold ? 'text-amber-200' : 'text-white'}`}>{name}</Text>

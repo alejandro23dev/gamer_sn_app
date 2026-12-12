@@ -16,7 +16,6 @@ import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { byPresence, friendAction, unwrap } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
-import { tourRef, tourScroll, useTourView } from '@/lib/tour';
 import type { Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
 
@@ -52,8 +51,7 @@ export default function Social() {
   const { friendships, people, ready, syncError, refresh } = useAppData();
   const me = session!.user.id;
   const tabSpace = useTabSpace();
-  const [chosen, setTab] = useState<Tab>('Amigos');
-  const tab = (useTourView('/social') as Tab | undefined) ?? chosen;
+  const [tab, setTab] = useState<Tab>('Amigos');
   const [query, setQuery] = useState('');
   const [term, setTerm] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -153,7 +151,7 @@ export default function Social() {
     <TabScene name="social">
     <Background tint="#0e2a47">
       <Header title="Social" subtitle={`Amigos en línea: ${accepted.filter((p) => p.is_online).length}`} />
-      <View ref={tourRef('social-tabs')} collapsable={false} className="mx-5 mb-4 flex-row rounded-full bg-white/5 p-1">
+      <View className="mx-5 mb-4 flex-row rounded-full bg-white/5 p-1">
         {TABS.map((t) => (
           <Pressy key={t} style={{ flex: 1 }} label={t} onPress={() => setTab(t)}
             className={`items-center rounded-full py-2 ${tab === t ? 'bg-indigo-500' : ''}`}>
@@ -164,7 +162,7 @@ export default function Social() {
         ))}
       </View>
 
-      <ScrollView ref={tourScroll('/social')} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: tabSpace }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: tabSpace }}>
         <ErrorNote message={actionError ?? (tab === 'En línea' || tab === 'Buscar' ? error : syncError)} />
         {!ready && !syncError && (tab === 'Amigos' || tab === 'Solicitudes') && <RowsSkeleton count={6} />}
         {!data && !error && tab === 'En línea' && <RowsSkeleton count={6} />}
@@ -199,19 +197,17 @@ export default function Social() {
 
         {tab === 'Buscar' && (
           <>
-            <View ref={tourRef('social-search')} collapsable={false}>
-              <View className="px-5 pb-3">
-                <Field icon={Search} placeholder="Alias, gamertag, PSN ID o Steam" value={query} onChangeText={setQuery} />
-              </View>
-              <View className="px-5 pb-3">
-                {/* tocar otra vez la elegida quita el filtro */}
-                <PlatformPicker value={platform} mine={profile?.platform}
-                  onChange={(key) => setPlatform((current) => (current === key ? '' : key))} />
-              </View>
-              <View className="flex-row gap-2 px-5 pb-3">
-                <FilterChip label="País" value={country ? `${flag(country)} ${countryName(country)}` : ''} onPress={() => setPicker('country')} />
-                <FilterChip label="Idioma" value={languageName(language)} onPress={() => setPicker('language')} />
-              </View>
+            <View className="px-5 pb-3">
+              <Field icon={Search} placeholder="Alias, gamertag, PSN ID o Steam" value={query} onChangeText={setQuery} />
+            </View>
+            <View className="px-5 pb-3">
+              {/* tocar otra vez la elegida quita el filtro */}
+              <PlatformPicker value={platform} mine={profile?.platform}
+                onChange={(key) => setPlatform((current) => (current === key ? '' : key))} />
+            </View>
+            <View className="flex-row gap-2 px-5 pb-3">
+              <FilterChip label="País" value={country ? `${flag(country)} ${countryName(country)}` : ''} onPress={() => setPicker('country')} />
+              <FilterChip label="Idioma" value={languageName(language)} onPress={() => setPicker('language')} />
             </View>
             {!online ? (
               <Empty icon={Search} text="La búsqueda necesita conexión." />

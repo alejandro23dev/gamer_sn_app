@@ -21,7 +21,7 @@ Players es la red social para jugadores: encuentra a tus amigos, descubre a qué
 • Elige entre 35 personajes para tu avatar.
 • Escribe tu frase, indica tu país, tus idiomas y tu plataforma principal: PC, PlayStation, Xbox, Switch o móvil.
 • Enlaza tu cuenta de Steam, Xbox y PlayStation para que tus amigos te encuentren y te añadan allí.
-• Comparte tu perfil con un enlace.
+• Copia tu alias con un toque y envíalo para que te encuentren.
 
 ⭐ GAMER POINTS (GP)
 Gana GP al enlazar tus cuentas, al hacer amigos y con la recompensa diaria: 10 GP el primer día, 20 el segundo… hasta 70 el séptimo. Después la racha vuelve a empezar. ¡No faltes ningún día!

@@ -34,7 +34,6 @@ import { countPending, getPending, readCache, setPending } from '@/lib/local';
 import { overlayAccounts } from '@/lib/overlay';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
 import { isPro } from '@/lib/pro';
-import { tourRef, tourScroll, useTourView } from '@/lib/tour';
 import type { LinkedAccount, Player, Provider } from '@/lib/types';
 
 const DEFAULT_BIO = 'Estoy en Players!'; // igual que en db.sql
@@ -104,8 +103,7 @@ function ProfileForm({ profile }: { profile: Player }) {
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [picker, setPicker] = useState<Picker | null>(null);
   const [help, setHelp] = useState<Provider | null>(null);
-  const [chosen, setTab] = useState<(typeof TABS)[number]>('Información');
-  const tab = (useTourView('/profile') as (typeof TABS)[number] | undefined) ?? chosen;
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Información');
   const pro = isPro(profile);
 
   // otras pantallas pueden abrir una pestaña concreta (p. ej. el ranking bloqueado)
@@ -184,18 +182,16 @@ function ProfileForm({ profile }: { profile: Player }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScrollView ref={tourScroll('/profile')} keyboardShouldPersistTaps="handled"
+      <ScrollView keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: tabSpace }}>
         <View className="items-center gap-2 pt-3">
-          <View ref={tourRef('profile-avatar')} collapsable={false}>
-            <Pressy label="Cambiar avatar y color" onPress={() => setAvatarOpen(true)}>
-              <Avatar icon={icon} color={color} size={112} player={profile} />
-              <View className="absolute -bottom-1 -right-1 h-10 w-10 items-center justify-center rounded-full border-4 border-night bg-cyan-500">
-                <Pencil size={15} color="#fff" />
-              </View>
-            </Pressy>
-          </View>
-          <View ref={tourRef('profile-alias')} collapsable={false} className="flex-row items-center gap-2 px-6">
+          <Pressy label="Cambiar avatar y color" onPress={() => setAvatarOpen(true)}>
+            <Avatar icon={icon} color={color} size={112} player={profile} />
+            <View className="absolute -bottom-1 -right-1 h-10 w-10 items-center justify-center rounded-full border-4 border-night bg-cyan-500">
+              <Pencil size={15} color="#fff" />
+            </View>
+          </Pressy>
+          <View className="flex-row items-center gap-2 px-6">
             <Text className="shrink text-2xl font-black text-white" numberOfLines={1}>{profile.alias}</Text>
             {/* el alias es único: con él basta para que te encuentren */}
             <CopyButton text={profile.alias} label="Copiar tu alias" />
@@ -220,10 +216,8 @@ function ProfileForm({ profile }: { profile: Player }) {
         <Animated.View key={tab} entering={FadeInRight.duration(220)}>
           {tab === 'Información' && (
             <>
-              <View ref={tourRef('profile-info')} collapsable={false}>
-                <Section title="Tu alias" />
-                <AliasEditor profile={profile} />
-              </View>
+              <Section title="Tu alias" />
+              <AliasEditor profile={profile} />
 
               <Section title="Plataforma principal" />
               <View className="gap-2 px-5">
@@ -252,26 +246,24 @@ function ProfileForm({ profile }: { profile: Player }) {
           {tab === 'Cuentas' && (
             <>
               <Section title="Cuentas enlazadas" />
-              <View ref={tourRef('profile-accounts')} collapsable={false}>
-                <PlatformCard name="Steam" onHelp={() => setHelp('steam')}>
-                  <Field icon={Gamepad2} placeholder="Código de amigo o enlace" value={steam.value}
-                    onChangeText={(v) => steam.change(cleanSteam(v))} maxLength={200}
-                    right={<CopyAccount provider="steam" name="Steam" value={steam.value} />} />
-                  {!!steam.value.trim() && !steamPath(steam.value) && (
-                    <Text className="text-xs leading-4 text-amber-200">
-                      Con solo el nombre, tus amigos tendrán que buscarte. Pon tu código de amigo para que entren directo a tu perfil.
-                    </Text>
-                  )}
-                </PlatformCard>
-                <PlatformCard name="Xbox / Microsoft" onHelp={() => setHelp('xbox')}>
-                  <Field icon={Gamepad2} placeholder="Tu gamertag" value={xbox.value} onChangeText={xbox.change} maxLength={64}
-                    right={<CopyAccount provider="xbox" name="Xbox" value={xbox.value} />} />
-                </PlatformCard>
-                <PlatformCard name="PlayStation" onHelp={() => setHelp('psn')}>
-                  <Field icon={Gamepad2} placeholder="Tu Online ID de PSN" value={psn.value} onChangeText={psn.change} maxLength={64}
-                    right={<CopyAccount provider="psn" name="PlayStation" value={psn.value} />} />
-                </PlatformCard>
-              </View>
+              <PlatformCard name="Steam" onHelp={() => setHelp('steam')}>
+                <Field icon={Gamepad2} placeholder="Código de amigo o enlace" value={steam.value}
+                  onChangeText={(v) => steam.change(cleanSteam(v))} maxLength={200}
+                  right={<CopyAccount provider="steam" name="Steam" value={steam.value} />} />
+                {!!steam.value.trim() && !steamPath(steam.value) && (
+                  <Text className="text-xs leading-4 text-amber-200">
+                    Con solo el nombre, tus amigos tendrán que buscarte. Pon tu código de amigo para que entren directo a tu perfil.
+                  </Text>
+                )}
+              </PlatformCard>
+              <PlatformCard name="Xbox / Microsoft" onHelp={() => setHelp('xbox')}>
+                <Field icon={Gamepad2} placeholder="Tu gamertag" value={xbox.value} onChangeText={xbox.change} maxLength={64}
+                  right={<CopyAccount provider="xbox" name="Xbox" value={xbox.value} />} />
+              </PlatformCard>
+              <PlatformCard name="PlayStation" onHelp={() => setHelp('psn')}>
+                <Field icon={Gamepad2} placeholder="Tu Online ID de PSN" value={psn.value} onChangeText={psn.change} maxLength={64}
+                  right={<CopyAccount provider="psn" name="PlayStation" value={psn.value} />} />
+              </PlatformCard>
               <Text className="mx-6 text-xs text-slate-500">
                 Estas cuentas no importan amigos. Quien visite tu perfil podrá verlas y abrirlas para añadirte allí.
               </Text>
@@ -298,33 +290,29 @@ function ProfileForm({ profile }: { profile: Player }) {
 
           {tab === 'Seguridad' && (
             <>
-              <View ref={tourRef('profile-privacy')} collapsable={false}>
-                <Section title="Privacidad" />
-                <View className="gap-2 px-5">
-                  <View className="flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
-                    {isVisible ? <Eye size={22} color="#34d399" /> : <EyeOff size={22} color="#64748b" />}
-                    <View className="flex-1">
-                      <Text className="text-base font-bold text-white">Mostrar en línea</Text>
-                      <Text className="text-xs leading-4 text-slate-400">
-                        {isVisible
-                          ? 'Los demás ven cuándo estás conectado y a qué juegas.'
-                          : 'Apareces desconectado y nadie ve a qué juegas.'}
-                      </Text>
-                    </View>
-                    <Switch accessibilityLabel="Mostrar en línea" value={isVisible}
-                      trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
-                      onValueChange={(next) => { tap(); visible.change(String(next)); }} />
+              <Section title="Privacidad" />
+              <View className="gap-2 px-5">
+                <View className="flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
+                  {isVisible ? <Eye size={22} color="#34d399" /> : <EyeOff size={22} color="#64748b" />}
+                  <View className="flex-1">
+                    <Text className="text-base font-bold text-white">Mostrar en línea</Text>
+                    <Text className="text-xs leading-4 text-slate-400">
+                      {isVisible
+                        ? 'Los demás ven cuándo estás conectado y a qué juegas.'
+                        : 'Apareces desconectado y nadie ve a qué juegas.'}
+                    </Text>
                   </View>
+                  <Switch accessibilityLabel="Mostrar en línea" value={isVisible}
+                    trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
+                    onValueChange={(next) => { tap(); visible.change(String(next)); }} />
                 </View>
               </View>
 
-              <View ref={tourRef('profile-security')} collapsable={false}>
-                <Section title="Verificación en dos pasos" />
-                <TwoFactor email={session!.user.email ?? ''} />
+              <Section title="Verificación en dos pasos" />
+              <TwoFactor email={session!.user.email ?? ''} />
 
-                <Section title="Cambiar contraseña" />
-                <ChangePassword email={session!.user.email ?? ''} />
-              </View>
+              <Section title="Cambiar contraseña" />
+              <ChangePassword email={session!.user.email ?? ''} />
 
               <Section title="Usuarios bloqueados" />
               <BlockedUsers />

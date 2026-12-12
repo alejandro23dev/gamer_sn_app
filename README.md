@@ -155,7 +155,7 @@ escribe la fecha en `profiles.pro_until` desde Table Editor.
 
 ## Recorrido de bienvenida
 
-La primera vez que se entra, la app guía al jugador por sus funciones (`src/components/Tour.tsx`, donde
+La primera vez que se entra, la app explica cada pestaña en un paso (`src/components/Tour.tsx`, donde
 están los textos). No se puede omitir: si se cierra a medias, continúa en el mismo paso. Se recuerda en el
 teléfono y por cuenta; para volver a verlo hay que borrar los datos de la app o reinstalarla.
 

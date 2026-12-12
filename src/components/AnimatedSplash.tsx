@@ -1,4 +1,4 @@
-// Arranque animado: se "pulsa" el play de la P, salen los botones del mando y se carga la barra
+// Arranque animado: se "pulsa" el play de la P, aparece el nombre y se carga la barra
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -19,7 +19,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-native-svg';
 
-import { BUTTONS, LogoLetter, PLAY, PLAY_CENTER, useLogoId } from './Logo';
+import { LogoLetter, PLAY, PLAY_CENTER, useLogoId } from './Logo';
 
 // El splash nativo muestra la misma P, al mismo tamaño y en el mismo sitio: aquí cobra vida
 const SIZE = 200;
@@ -82,16 +82,6 @@ function Echo({ delay, color }: { delay: number; color: string }) {
       </Svg>
     </Animated.View>
   );
-}
-
-/** Botón del mando que salta a su sitio */
-function PadButton({ x, y, color, order }: { x: number; y: number; color: string; order: number }) {
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = withDelay(PRESS_AT + 200 + order * 110, withSpring(1, { damping: 9, stiffness: 220 }));
-  }, [order, t]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: Math.max(0, t.value) }] }));
-  return <Animated.View style={[styles.button, { left: x - 6, top: y - 6, backgroundColor: color }, style]} />;
 }
 
 /** Un tramo de la barra de carga, como la de experiencia de un juego */
@@ -161,7 +151,6 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
               <Path d={PLAY} fill="#fff" />
             </Svg>
           </Animated.View>
-          {BUTTONS.map((b, i) => <PadButton key={b.color} {...b} order={i} />)}
         </Animated.View>
       </View>
 
@@ -192,7 +181,6 @@ const styles = StyleSheet.create({
   floorLine: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: '#22d3ee59' },
   center: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', width: SIZE * 2, height: SIZE * 2 },
-  button: { position: 'absolute', width: 12, height: 12, borderRadius: 6 },
   titles: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   word: { flexDirection: 'row', gap: 6 },
   title: { color: '#fff', fontSize: 40, fontWeight: '900' },

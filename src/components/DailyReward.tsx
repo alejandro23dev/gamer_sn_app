@@ -13,7 +13,6 @@ import { unwrap } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
 import { writeCache } from '@/lib/local';
 import { supabase } from '@/lib/supabase';
-import { tourRef } from '@/lib/tour';
 
 type Reward = {
   /** días seguidos reclamados */
@@ -78,8 +77,7 @@ export function DailyReward() {
 
   return (
     <Animated.View entering={FadeIn.duration(300)}>
-      <View ref={tourRef('home-daily')} collapsable={false}
-        className="mx-5 mb-4 gap-3 rounded-3xl border border-amber-400/25 bg-black/60 p-4">
+      <View className="mx-5 mb-4 gap-3 rounded-3xl border border-amber-400/25 bg-black/60 p-4">
         <View className="flex-row items-center gap-3">
           <View className="h-11 w-11 items-center justify-center rounded-full bg-amber-400/15">
             <Flame size={22} color="#fbbf24" fill={data.streak > 0 ? '#fbbf24' : 'transparent'} />

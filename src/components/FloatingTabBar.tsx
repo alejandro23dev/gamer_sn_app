@@ -143,7 +143,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
   const middle = state.routes.findIndex((route) => tabs[route.name]?.center);
 
   return (
-    <View ref={tourRef('tabbar')} collapsable={false} style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
+    <View style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
       {/* La clave fuerza a enlazar el nuevo contenido al cambiar de pestaña */}
       <BlurView
         key={target ? active : 'sin-destino'}

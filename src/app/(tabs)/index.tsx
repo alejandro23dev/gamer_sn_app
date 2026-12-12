@@ -31,7 +31,6 @@ import { useAuth } from '@/context/Auth';
 import { byPresence, unwrap } from '@/lib/api';
 import { coverSource } from '@/lib/covers';
 import { supabase } from '@/lib/supabase';
-import { tourRef, tourScroll } from '@/lib/tour';
 import { COVER_RATIO, colors } from '@/lib/theme';
 import type { Game, Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
@@ -144,7 +143,6 @@ export default function Home() {
         </View>
       )}
       <ScrollView
-        ref={tourScroll('/')}
         contentContainerStyle={{ paddingBottom: tabSpace }}
         refreshControl={
           <RefreshControl tintColor="#fff" refreshing={refreshing}
@@ -167,74 +165,68 @@ export default function Home() {
               <PlatformBadge platform={profile?.platform} size={20} />
             </View>
           </View>
-          <View ref={tourRef('home-gp')} collapsable={false}>
-            <GpChip points={profile?.gp ?? 0} />
-          </View>
+          <GpChip points={profile?.gp ?? 0} />
         </View>
 
         <ErrorNote message={error ?? syncError} />
         <DailyReward />
 
-        <View ref={tourRef('home-games')} collapsable={false}>
-          {!game ? (
-            syncError ? null : <ShelfSkeleton size={size} />
-          ) : (
-            <>
-              <Animated.ScrollView
-                ref={carousel}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                snapToInterval={size + GAP}
-                decelerationRate="fast"
-                onScroll={onScroll}
-                scrollEventThrottle={16}
-                onMomentumScrollEnd={(e) => {
-                  const i = Math.round(e.nativeEvent.contentOffset.x / (size + GAP));
-                  setFocusedId(i > 0 ? (shelf[i]?.id ?? null) : null);
-                }}
-                contentContainerStyle={{ gap: GAP, paddingLeft: 20, paddingRight: width - size - 20, paddingVertical: 4 }}>
-                {shelf.map((g, i) => (
-                  <Animated.View key={g.id} layout={LinearTransition.duration(300)}>
-                    <Tile game={g} index={i} size={size} scrollX={scrollX} players={players.get(g.id) ?? 0} />
-                  </Animated.View>
-                ))}
-              </Animated.ScrollView>
-
-              <Animated.View key={game.id} entering={FadeIn.duration(350)} style={{ paddingHorizontal: 20, paddingTop: 16 }}>
-                <Text className="text-3xl font-black text-white">{game.title}</Text>
-                <Text className="mb-3 mt-1 text-sm text-slate-300">
-                  {game.genre} · {players.get(game.id) ?? 0} jugando ahora
-                </Text>
-                <Button title="Ver quién juega" icon={Users} onPress={() => router.push(`/game/${game.id}`)} />
-              </Animated.View>
-            </>
-          )}
-        </View>
-
-        <View ref={tourRef('home-friends')} collapsable={false}>
-          <Section title="Amigos en línea" />
-          {!ready && !syncError ? (
-            <FriendsSkeleton />
-          ) : friends.length ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingVertical: 12 }}>
-              {friends.map((p, i) => (
-                <Animated.View key={p.id} entering={FadeInRight.delay(i * 60)}>
-                  <Pressy label={p.alias} className="w-16 items-center gap-2" onPress={() => router.push(`/player/${p.id}`)}>
-                    <Avatar icon={p.avatar_icon} color={p.avatar_color} size={56} online player={p} />
-                    <View className="w-full flex-row items-center justify-center gap-1">
-                      <Text className="shrink text-xs text-slate-200" numberOfLines={1}>{p.alias}</Text>
-                      <PlatformBadge platform={p.platform} size={13} />
-                    </View>
-                  </Pressy>
+        {!game ? (
+          syncError ? null : <ShelfSkeleton size={size} />
+        ) : (
+          <>
+            <Animated.ScrollView
+              ref={carousel}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              snapToInterval={size + GAP}
+              decelerationRate="fast"
+              onScroll={onScroll}
+              scrollEventThrottle={16}
+              onMomentumScrollEnd={(e) => {
+                const i = Math.round(e.nativeEvent.contentOffset.x / (size + GAP));
+                setFocusedId(i > 0 ? (shelf[i]?.id ?? null) : null);
+              }}
+              contentContainerStyle={{ gap: GAP, paddingLeft: 20, paddingRight: width - size - 20, paddingVertical: 4 }}>
+              {shelf.map((g, i) => (
+                <Animated.View key={g.id} layout={LinearTransition.duration(300)}>
+                  <Tile game={g} index={i} size={size} scrollX={scrollX} players={players.get(g.id) ?? 0} />
                 </Animated.View>
               ))}
-            </ScrollView>
-          ) : (
-            <Empty icon={Users} text={online
-              ? 'Ningún amigo conectado. Busca jugadores en Social.'
-              : 'Sin conexión no se puede saber quién está en línea.'} />
-          )}
-        </View>
+            </Animated.ScrollView>
+
+            <Animated.View key={game.id} entering={FadeIn.duration(350)} style={{ paddingHorizontal: 20, paddingTop: 16 }}>
+              <Text className="text-3xl font-black text-white">{game.title}</Text>
+              <Text className="mb-3 mt-1 text-sm text-slate-300">
+                {game.genre} · {players.get(game.id) ?? 0} jugando ahora
+              </Text>
+              <Button title="Ver quién juega" icon={Users} onPress={() => router.push(`/game/${game.id}`)} />
+            </Animated.View>
+          </>
+        )}
+
+        <Section title="Amigos en línea" />
+        {!ready && !syncError ? (
+          <FriendsSkeleton />
+        ) : friends.length ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingVertical: 12 }}>
+            {friends.map((p, i) => (
+              <Animated.View key={p.id} entering={FadeInRight.delay(i * 60)}>
+                <Pressy label={p.alias} className="w-16 items-center gap-2" onPress={() => router.push(`/player/${p.id}`)}>
+                  <Avatar icon={p.avatar_icon} color={p.avatar_color} size={56} online player={p} />
+                  <View className="w-full flex-row items-center justify-center gap-1">
+                    <Text className="shrink text-xs text-slate-200" numberOfLines={1}>{p.alias}</Text>
+                    <PlatformBadge platform={p.platform} size={13} />
+                  </View>
+                </Pressy>
+              </Animated.View>
+            ))}
+          </ScrollView>
+        ) : (
+          <Empty icon={Users} text={online
+            ? 'Ningún amigo conectado. Busca jugadores en Social.'
+            : 'Sin conexión no se puede saber quién está en línea.'} />
+        )}
 
         <Section title="Jugando ahora" />
         {!data && !error ? (
