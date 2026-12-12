@@ -235,38 +235,40 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
       {light && <Halo rect={light} />}
 
       {shown && (
-        <Animated.View
+        // la entrada va en la vista de dentro: en la misma que la opacidad, la sobrescribiría
+        <View
           key={index}
-          entering={FadeIn.duration(220)}
           accessibilityLiveRegion="polite"
           onLayout={(e) => setCard({ index, height: e.nativeEvent.layout.height })}
           style={{ position: 'absolute', top, left, width: cardWidth, opacity: cardHeight ? 1 : 0 }}>
-          {light && <View style={[styles.arrow, { left: arrowX, bottom: -ARROW / 2 }]} />}
-          <View className="gap-3 rounded-[26px] border border-white/10 bg-panel p-5">
-            <View className="flex-row items-center gap-1" accessibilityLabel={`Paso ${index + 1} de ${STEPS.length}`}>
-              {STEPS.map((s, i) => (
-                <View key={s.title}
-                  style={{ height: 6, borderRadius: 3, width: i === index ? 18 : 6, backgroundColor: i <= index ? colors.cyan : '#ffffff2e' }} />
-              ))}
-              <Text className="ml-auto text-xs font-bold text-slate-500">{index + 1}/{STEPS.length}</Text>
-            </View>
-            <Text className="text-xl font-black text-white">{step.title}</Text>
-            {/* con letra muy grande se desplaza el texto: el botón siempre queda a la vista */}
-            <ScrollView style={{ maxHeight: size.height * 0.28, flexGrow: 0 }}>
-              <Text className="text-[15px] leading-6 text-slate-300">{step.text}</Text>
-            </ScrollView>
-            <View className="mt-1 flex-row items-center justify-between gap-3">
-              {first ? <View /> : (
-                <Pressy label="Anterior" onPress={() => go(index - 1)} className="py-3 pr-4">
-                  <Text className="text-base font-bold text-slate-400">Anterior</Text>
-                </Pressy>
-              )}
-              <View style={first ? { flex: 1 } : { minWidth: 150 }}>
-                <Button title={last ? 'Empezar a jugar' : 'Siguiente'} onPress={() => go(index + 1)} />
+          <Animated.View entering={FadeIn.duration(220)}>
+            {light && <View style={[styles.arrow, { left: arrowX, bottom: -ARROW / 2 }]} />}
+            <View className="gap-3 rounded-[26px] border border-white/10 bg-panel p-5">
+              <View className="flex-row items-center gap-1" accessibilityLabel={`Paso ${index + 1} de ${STEPS.length}`}>
+                {STEPS.map((s, i) => (
+                  <View key={s.title}
+                    style={{ height: 6, borderRadius: 3, width: i === index ? 18 : 6, backgroundColor: i <= index ? colors.cyan : '#ffffff2e' }} />
+                ))}
+                <Text className="ml-auto text-xs font-bold text-slate-500">{index + 1}/{STEPS.length}</Text>
+              </View>
+              <Text className="text-xl font-black text-white">{step.title}</Text>
+              {/* con letra muy grande se desplaza el texto: el botón siempre queda a la vista */}
+              <ScrollView style={{ maxHeight: size.height * 0.28, flexGrow: 0 }}>
+                <Text className="text-[15px] leading-6 text-slate-300">{step.text}</Text>
+              </ScrollView>
+              <View className="mt-1 flex-row items-center justify-between gap-3">
+                {first ? <View /> : (
+                  <Pressy label="Anterior" onPress={() => go(index - 1)} className="py-3 pr-4">
+                    <Text className="text-base font-bold text-slate-400">Anterior</Text>
+                  </Pressy>
+                )}
+                <View style={first ? { flex: 1 } : { minWidth: 150 }}>
+                  <Button title={last ? 'Empezar a jugar' : 'Siguiente'} onPress={() => go(index + 1)} />
+                </View>
               </View>
             </View>
-          </View>
-        </Animated.View>
+          </Animated.View>
+        </View>
       )}
     </Animated.View>
   );

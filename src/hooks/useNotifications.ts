@@ -15,6 +15,9 @@ import { syncNow } from '@/lib/sync';
 
 const log = (e: { message?: string }) => console.log('Push:', e.message);
 
+// Si el registro falla (mala conexión, servicio de avisos aún sin arrancar...), se reintenta
+const RETRY_MS = [5_000, 20_000, 60_000];
+
 /** Conecta las notificaciones con la sesión y la navegación. Se usa una sola vez */
 export function useNotifications() {
   const { session } = useAuth();
@@ -35,13 +38,23 @@ export function useNotifications() {
       unregisterPush().catch(log);
       return;
     }
-    registerPush().catch(log);
+    let cancelled = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const register = (attempt: number) => {
+      registerPush().catch((e) => {
+        log(e);
+        if (!cancelled && attempt < RETRY_MS.length) timer = setTimeout(register, RETRY_MS[attempt], attempt + 1);
+      });
+    };
+    register(0);
     const stopTokenListener = onPushTokenChange();
     // Si activa el permiso desde los ajustes del teléfono, se registra al volver
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') registerPush({ ask: false }).catch(log);
     });
     return () => {
+      cancelled = true;
+      clearTimeout(timer);
       stopTokenListener();
       appState.remove();
     };

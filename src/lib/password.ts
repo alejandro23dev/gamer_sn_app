@@ -4,6 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 import { friendlyError } from './errors';
+import { registerPush } from './notifications';
 import { claimSession, currentSessionId, notifyPasswordChanged } from './security';
 import { suspendSessionChecks } from './session';
 import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase';
@@ -48,6 +49,8 @@ export async function changePassword(email: string, current: string, next: strin
   } finally {
     suspendSessionChecks(false);
   }
+  // la sesión es nueva: hay que volver a registrar este teléfono para los avisos
+  registerPush({ ask: false }).catch((e) => console.log('Push:', e.message));
   notifyPasswordChanged(); // aviso por correo, sin esperar
   return null;
 }
