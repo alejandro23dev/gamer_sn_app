@@ -17,7 +17,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Line, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { LogoLetter, PLAY, PLAY_CENTER, useLogoId } from './Logo';
 
@@ -32,38 +32,6 @@ const leave = new Keyframe({
   0: { opacity: 1, transform: [{ scale: 1 }] },
   100: { opacity: 0, transform: [{ scale: 1.3 }], easing: Easing.in(Easing.cubic) },
 }).duration(450);
-
-/** Línea horizontal del suelo que se acerca: cada una ocupa el sitio de la siguiente */
-function FloorLine({ index, t, top, depth }: { index: number; t: SharedValue<number>; top: number; depth: number }) {
-  const style = useAnimatedStyle(() => {
-    const p = (index + t.value) / 8;
-    return { opacity: p, transform: [{ translateY: top + depth * p * p }] };
-  });
-  return <Animated.View style={[styles.floorLine, style]} />;
-}
-
-/** Suelo de neón en perspectiva, como en los juegos arcade */
-function Floor({ width, height }: { width: number; height: number }) {
-  const top = height * 0.68;
-  const t = useSharedValue(0);
-  useEffect(() => {
-    t.value = withRepeat(withTiming(1, { duration: 650, easing: Easing.linear }), -1);
-  }, [t]);
-
-  return (
-    <View style={[StyleSheet.absoluteFill, styles.floor]}>
-      <Svg width={width} height={height}>
-        {Array.from({ length: 17 }, (_, i) => (
-          <Line key={i} stroke="#22d3ee" strokeOpacity={0.35} strokeWidth={1}
-            x1={width / 2 + (i - 8) * width * 0.04} y1={top} x2={width / 2 + (i - 8) * width * 0.3} y2={height} />
-        ))}
-      </Svg>
-      {Array.from({ length: 8 }, (_, i) => (
-        <FloorLine key={i} index={i} t={t} top={top} depth={height - top} />
-      ))}
-    </View>
-  );
-}
 
 /** Eco del triángulo al pulsarlo */
 function Echo({ delay, color }: { delay: number; color: string }) {
@@ -92,7 +60,7 @@ function Segment({ index, bar }: { index: number; bar: SharedValue<number> }) {
 }
 
 export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
-  const { width, height } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const uid = useLogoId();
   const scale = useSharedValue(1);
   const play = useSharedValue(1);
@@ -125,7 +93,6 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
     <Animated.View exiting={leave} style={[StyleSheet.absoluteFill, styles.root]} onLayout={() => SplashScreen.hide()}>
       <Animated.View entering={FadeIn.duration(600)} style={StyleSheet.absoluteFill}>
         <LinearGradient colors={['#05060f', '#161048', '#05060f']} style={StyleSheet.absoluteFill} />
-        <Floor width={width} height={height} />
       </Animated.View>
 
       <View style={styles.center}>
@@ -177,8 +144,6 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
 
 const styles = StyleSheet.create({
   root: { alignItems: 'center', justifyContent: 'center', zIndex: 10, backgroundColor: '#05060f' },
-  floor: { overflow: 'hidden' },
-  floorLine: { position: 'absolute', top: 0, left: 0, right: 0, height: 1, backgroundColor: '#22d3ee59' },
   center: { width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', width: SIZE * 2, height: SIZE * 2 },
   titles: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
