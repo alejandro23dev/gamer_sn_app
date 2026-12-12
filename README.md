@@ -1,4 +1,4 @@
-# Nexo Gamer
+# Players
 
 Red social de jugadores: amigos, chat en tiempo real, jugadores en línea y quién juega a qué.
 Expo SDK 58 · TypeScript · NativeWind · Supabase.
@@ -48,7 +48,7 @@ Todo pasa por la Edge Function [nexo-auth](supabase/functions/nexo-auth/index.ts
    ```bash
    npx supabase login
    npx supabase link --project-ref TU-PROYECTO
-   npx supabase secrets set RESEND_API_KEY=re_... RESEND_FROM="Nexo Gamer <no-reply@tudominio.com>" CODE_PEPPER=$(openssl rand -hex 32)
+   npx supabase secrets set RESEND_API_KEY=re_... RESEND_FROM="Players <no-reply@tudominio.com>" CODE_PEPPER=$(openssl rand -hex 32)
    npx supabase functions deploy nexo-auth --no-verify-jwt
    ```
 
@@ -111,7 +111,7 @@ Supabase puede señalar la vista `player_status` como "security definer": es int
 - **Editar y eliminar:** solo tus mensajes y durante la primera hora (lo comprueba el servidor,
   también para cambios hechos sin conexión). El chat indica *Editado* o *Se eliminó este mensaje*.
 
-La frase de perfil por defecto es *Estoy en NexoGamer!*.
+La frase de perfil por defecto es *Estoy en Players!*.
 
 ## Moderación y borrado de cuenta
 
@@ -174,7 +174,7 @@ Cualquiera que visite su perfil ve esas cuentas y puede tocarlas (`src/lib/accou
 | Steam solo con el nombre | Búsqueda de ese nombre en Steam: no es único |
 | Xbox | Su perfil en xbox.com: la app de Xbox no admite enlaces a perfiles |
 
-*Perfil > Compartir mi perfil* copia el alias y abre el menú de compartir solo con él: como es único,
+En el perfil, el icono junto al alias lo copia: como es único,
 basta para encontrar al jugador en *Social > Buscar*. Cada cuenta enlazada tiene además un botón para copiarla.
 
 ## Política de privacidad y eliminación de cuenta
@@ -342,7 +342,7 @@ Sin imagen, la app dibuja una portada con `accent_color`. Con `steam_app_id`, `d
 
 ## Trailers de los juegos
 
-La pantalla de cada juego reproduce en bucle y sin sonido el video de `games.trailer_url` (`.m3u8` o `.mp4`);
+La pantalla de cada juego reproduce en bucle, con sonido y un botón para silenciarlo, el video de `games.trailer_url` (`.m3u8` o `.mp4`);
 mientras carga, o si no hay conexión, se ve la foto. En el panel de administración, **Juegos > Buscar trailers**
 los toma de la ficha de Steam; los juegos que no están en Steam se ponen a mano.
 

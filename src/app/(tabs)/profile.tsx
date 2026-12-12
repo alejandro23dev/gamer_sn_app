@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
-  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, Lock, LogOut, Pencil, Power, Share2,
+  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, Lock, LogOut, Pencil, Power,
 } from 'lucide-react-native';
 import { useCallback, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, Switch, Text, View } from 'react-native';
@@ -34,11 +34,10 @@ import { countPending, getPending, readCache, setPending } from '@/lib/local';
 import { overlayAccounts } from '@/lib/overlay';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
 import { isPro } from '@/lib/pro';
-import { shareProfile } from '@/lib/share';
 import { tourRef, tourScroll, useTourView } from '@/lib/tour';
 import type { LinkedAccount, Player, Provider } from '@/lib/types';
 
-const DEFAULT_BIO = 'Estoy en NexoGamer!'; // igual que en db.sql
+const DEFAULT_BIO = 'Estoy en Players!'; // igual que en db.sql
 
 const TABS = ['Información', 'Cuentas', 'Seguridad', 'Suscripción'] as const;
 
@@ -196,15 +195,13 @@ function ProfileForm({ profile }: { profile: Player }) {
               </View>
             </Pressy>
           </View>
-          <View className="flex-row items-center gap-2 px-6">
+          <View ref={tourRef('profile-alias')} collapsable={false} className="flex-row items-center gap-2 px-6">
             <Text className="shrink text-2xl font-black text-white" numberOfLines={1}>{profile.alias}</Text>
+            {/* el alias es único: con él basta para que te encuentren */}
+            <CopyButton text={profile.alias} label="Copiar tu alias" />
             <PlatformBadge platform={platform.value} size={24} />
           </View>
           <Text className="text-xs text-slate-400">{session!.user.email}</Text>
-        </View>
-
-        <View ref={tourRef('profile-share')} collapsable={false} className="mx-5 mt-3">
-          <Button title="Compartir mi perfil" icon={Share2} onPress={() => shareProfile(profile.alias)} />
         </View>
 
         {playing && (

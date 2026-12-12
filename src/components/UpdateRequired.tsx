@@ -13,7 +13,7 @@ const STORE = Platform.OS === 'ios' ? 'App Store' : 'Google Play';
 export function UpdateRequired({ storeUrl }: { storeUrl: string }) {
   const open = () =>
     Linking.openURL(storeUrl).catch(() =>
-      showDialog({ title: 'No se pudo abrir la tienda', message: `Abre ${STORE} y busca Nexo Gamer.` }));
+      showDialog({ title: 'No se pudo abrir la tienda', message: `Abre ${STORE} y busca Players.` }));
 
   return (
     <View className="flex-1 items-center justify-center px-8">
@@ -26,7 +26,7 @@ export function UpdateRequired({ storeUrl }: { storeUrl: string }) {
           </View>
           <Text className="text-center text-xl font-black text-white">Actualiza la app</Text>
           <Text className="text-center text-base leading-6 text-slate-300">
-            Hay una nueva versión de Nexo Gamer. Para seguir usándola tienes que actualizarla en {STORE}.
+            Hay una nueva versión de Players. Para seguir usándola tienes que actualizarla en {STORE}.
           </Text>
           <View className="mt-2 self-stretch">
             <Button title="Actualizar ahora" icon={Download} onPress={open} />

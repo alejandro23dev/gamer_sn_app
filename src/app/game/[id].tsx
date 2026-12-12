@@ -1,9 +1,8 @@
 import { setPending } from '@/lib/local';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, Gamepad2, Play, Power, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,7 +17,7 @@ import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { byPresence, unwrap } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
-import { COVER_RATIO, colors } from '@/lib/theme';
+import { COVER_RATIO } from '@/lib/theme';
 import type { Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
 
@@ -60,13 +59,12 @@ export default function GameScreen() {
           <>
             <View style={{ height: heroHeight }}>
               <GameHero game={game} />
-              <LinearGradient colors={['#05060f55', '#05060f00', colors.night]} style={StyleSheet.absoluteFill} />
             </View>
-            <View className="-mt-16 flex-row items-end gap-4 px-5">
+            <View className="-mt-16 flex-row items-end gap-4 px-5" pointerEvents="box-none">
               <Animated.View entering={ZoomIn.duration(350)} style={{ width: 100, height: 100 * COVER_RATIO }}>
                 <GameArt game={game} />
               </Animated.View>
-              <View className="flex-1 pb-1">
+              <View className="flex-1 pb-1" pointerEvents="box-none">
                 <Text className="text-2xl font-black text-white">{game.title}</Text>
                 <Text className="text-xs text-slate-300">
                   {[game.genre, game.release_year].filter(Boolean).join(' · ')}

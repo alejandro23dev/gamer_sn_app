@@ -1,27 +1,44 @@
 // Cabecera del juego: la foto mientras carga y, encima de su sitio, el trailer oficial en bucle
 import { useEventListener } from 'expo';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
+import { Volume2, VolumeX } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
-import Animated, { FadeOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
 import { GameArt } from './GameArt';
+import { Pressy } from './ui';
 import { useOnline } from '@/hooks/useNetwork';
+import { colors } from '@/lib/theme';
 import type { Game } from '@/lib/types';
 
-/** Solo el video: sin controles, sin sonido y sin responder a toques */
-function Trailer({ url, onPlaying, onError }: { url: string; onPlaying: () => void; onError: () => void }) {
+const MUTED_KEY = 'trailer-muted';
+
+type TrailerProps = { url: string; muted: boolean; onPlaying: () => void; onError: () => void };
+
+// el reproductor es un objeto nativo, no estado de React: se cambia fuera del componente
+function setSound(player: VideoPlayer, muted: boolean) {
+  player.muted = muted;
+}
+
+/** Solo el video, sin los controles del reproductor */
+function Trailer({ url, muted, onPlaying, onError }: TrailerProps) {
   const focused = useIsFocused();
+  // con sonido pausa la música que hubiera; silenciado la deja seguir (modo 'auto', el de siempre)
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
-    p.muted = true;
-    p.audioMixingMode = 'mixWithOthers'; // no corta la música que esté sonando
+    p.muted = muted;
   });
 
   useEventListener(player, 'statusChange', ({ status }) => {
     if (status === 'error') onError();
   });
+
+  useEffect(() => {
+    setSound(player, muted);
+  }, [muted, player]);
 
   // se para al abrir otra pantalla encima y sigue al volver, también desde segundo plano
   useEffect(() => {
@@ -49,15 +66,39 @@ export function GameHero({ game }: { game: Game }) {
   const url = game.trailer_url;
   const [playing, setPlaying] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // lo que elija vale para los demás juegos; la primera vez, con sonido
+  const [muted, setMuted] = useState(() => localStorage.getItem(MUTED_KEY) === '1');
   const show = !!url && online && failed !== url;
+  const ready = show && playing === url;
+  const Icon = muted ? VolumeX : Volume2;
+
+  function toggleSound() {
+    localStorage.setItem(MUTED_KEY, muted ? '0' : '1');
+    setMuted(!muted);
+  }
 
   return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      {show && <Trailer key={url} url={url} onPlaying={() => setPlaying(url)} onError={() => setFailed(url)} />}
-      {/* la foto tapa el video hasta que hay imagen; si falla o no hay conexión, se queda */}
-      {(!show || playing !== url) && (
-        <Animated.View exiting={FadeOut.duration(400)} style={StyleSheet.absoluteFill}>
-          <GameArt game={game} wide radius={0} />
+    <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        {show && (
+          <Trailer key={url} url={url} muted={muted}
+            onPlaying={() => setPlaying(url)} onError={() => setFailed(url)} />
+        )}
+        {/* la foto tapa el video hasta que hay imagen; si falla o no hay conexión, se queda */}
+        {!ready && (
+          <Animated.View exiting={FadeOut.duration(400)} style={StyleSheet.absoluteFill}>
+            <GameArt game={game} wide radius={0} />
+          </Animated.View>
+        )}
+        <LinearGradient colors={['#05060f55', '#05060f00', colors.night]} style={StyleSheet.absoluteFill} />
+      </View>
+      {/* por encima del degradado, para que no lo oscurezca */}
+      {ready && (
+        <Animated.View entering={FadeIn.duration(250)} style={{ position: 'absolute', right: 16, bottom: 12 }}>
+          <Pressy label={muted ? 'Activar sonido' : 'Silenciar'} onPress={toggleSound}
+            className="h-10 w-10 items-center justify-center rounded-full bg-black/60">
+            <Icon color="#fff" size={20} />
+          </Pressy>
         </Animated.View>
       )}
     </View>

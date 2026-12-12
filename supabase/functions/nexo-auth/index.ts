@@ -11,7 +11,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
 const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY') ?? '';
-const FROM = Deno.env.get('RESEND_FROM') ?? 'Nexo Gamer <onboarding@resend.dev>';
+const FROM = Deno.env.get('RESEND_FROM') ?? 'Players <onboarding@resend.dev>';
 const PEPPER = Deno.env.get('CODE_PEPPER') ?? '';
 const CODE_TTL = 10 * 60; // segundos de vida de un código
 
@@ -120,16 +120,16 @@ async function twoFactorOn(userId: string) {
 // ---------- correos ----------
 
 const SUBJECTS: Record<Mail, string> = {
-  verify: 'Verifica tu correo en Nexo Gamer',
+  verify: 'Verifica tu correo en Players',
   reset: 'Código para cambiar tu contraseña',
-  login: 'Tu código de acceso a Nexo Gamer',
+  login: 'Tu código de acceso a Players',
   enable_2fa: 'Activa la verificación en dos pasos',
   disable_2fa: 'Desactiva la verificación en dos pasos',
-  password_changed: 'Tu contraseña de Nexo Gamer ha cambiado',
+  password_changed: 'Tu contraseña de Players ha cambiado',
 };
 
 const INTRO: Record<Mail, string> = {
-  verify: 'Bienvenido a Nexo Gamer. Escribe este código en la app para verificar tu correo y empezar a jugar.',
+  verify: 'Bienvenido a Players. Escribe este código en la app para verificar tu correo y empezar a jugar.',
   reset: 'Has pedido cambiar tu contraseña. Escribe este código en la app para elegir una nueva.',
   login: 'Alguien ha iniciado sesión en tu cuenta. Escribe este código en la app para confirmar que eres tú.',
   enable_2fa: 'Escribe este código en la app para activar la verificación en dos pasos.',
@@ -150,7 +150,7 @@ function render(kind: Mail, code?: string) {
   const html = `<!doctype html><html lang="es"><body style="margin:0;padding:24px 12px;background:#05060f;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
     <table role="presentation" width="100%" style="max-width:460px" cellpadding="0" cellspacing="0">
-      <tr><td align="center" style="padding:8px 0 20px;font-size:22px;font-weight:900;letter-spacing:4px;color:#22d3ee">NEXO GAMER</td></tr>
+      <tr><td align="center" style="padding:8px 0 20px;font-size:22px;font-weight:900;letter-spacing:4px;color:#22d3ee">PLAYERS</td></tr>
       <tr><td style="padding:28px;border-radius:24px;background:#0b0e24;border:1px solid #1e2350">
         <h1 style="margin:0 0 14px;font-size:21px;line-height:28px;color:#ffffff">${SUBJECTS[kind]}</h1>
         ${body}
@@ -161,7 +161,7 @@ function render(kind: Mail, code?: string) {
 
   const text = code
     ? `${INTRO[kind]}\n\nTu código: ${code}\n\nCaduca en ${minutes} minutos. Si no has sido tú, ignora este correo.`
-    : 'La contraseña de tu cuenta de Nexo Gamer se ha cambiado y se han cerrado todas las sesiones. Si no has sido tú, recupera tu cuenta desde la app.';
+    : 'La contraseña de tu cuenta de Players se ha cambiado y se han cerrado todas las sesiones. Si no has sido tú, recupera tu cuenta desde la app.';
   return { html, text };
 }
 

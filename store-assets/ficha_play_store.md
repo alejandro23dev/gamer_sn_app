@@ -1,13 +1,13 @@
-# Ficha de Google Play · Nexo Gamer (es-ES)
+# Ficha de Google Play · Players (es-ES)
 
 ## Nombre de la aplicación (máx. 30)
-Nexo Gamer
+Players
 
 ## Descripción breve (máx. 80)
 Tus amigos gamers, en línea y jugando. Chatea, invita a partidas y gana GP.
 
 ## Descripción completa (máx. 4000)
-Nexo Gamer es la red social para jugadores: encuentra a tus amigos, descubre a qué están jugando ahora mismo y organiza la próxima partida sin salir de la app.
+Players es la red social para jugadores: encuentra a tus amigos, descubre a qué están jugando ahora mismo y organiza la próxima partida sin salir de la app.
 
 🎮 QUÉ PUEDES HACER
 • Mira quién está en línea y a qué juega cada amigo.
@@ -36,7 +36,7 @@ Gana GP al enlazar tus cuentas, al hacer amigos y con la recompensa diaria: 10 G
 📶 TAMBIÉN SIN CONEXIÓN
 Consulta tus juegos, amigos y chats guardados, escribe mensajes y cambia tu perfil aunque no tengas internet: todo se sincroniza solo cuando vuelve la conexión.
 
-Descarga Nexo Gamer y conecta con tu próxima partida.
+Descarga Players y conecta con tu próxima partida.
 
 ## Textos que Google te pedirá además
 - Categoría sugerida: Social (la app no es un juego).

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Nexo Gamer",
+    "name": "Players",
     "slug": "nexo-gamer",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -39,7 +39,7 @@
         {
           "backgroundColor": "#05060f",
           "image": "./assets/splash-icon.png",
-          "imageWidth": 220
+          "imageWidth": 200
         }
       ],
       "expo-sqlite",
@@ -47,7 +47,7 @@
       "expo-status-bar",
       "expo-video"
     ],
-    "scheme": "nexogamer",
+    "scheme": "playersapp",
     "backgroundColor": "#05060f",
     "extra": {
       "router": {

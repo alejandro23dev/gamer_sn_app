@@ -36,7 +36,7 @@ type Step = {
 
 const STEPS: Step[] = [
   {
-    route: '/', icon: Gamepad2, title: '¡Bienvenido a Nexo Gamer!',
+    route: '/', icon: Gamepad2, title: '¡Bienvenido a Players!',
     text: 'Aquí encuentras con quién jugar. Antes de empezar te enseñamos, en un par de minutos, dónde está cada cosa.',
   },
   {
@@ -95,8 +95,8 @@ const STEPS: Step[] = [
     text: 'Toca aquí para elegir tu personaje y su color. Así te reconocerán los demás.',
   },
   {
-    route: '/profile', target: 'profile-share', scroll: true, radius: 28, title: 'Comparte tu perfil',
-    text: 'Copia tu alias y lo envía a quien quieras. Como es único, te encuentran al momento.',
+    route: '/profile', target: 'profile-alias', scroll: true, radius: 24, title: 'Copia tu alias',
+    text: 'Toca el icono de copiar y envíalo a quien quieras. Como es único, te encuentran al momento.',
   },
   {
     route: '/profile', target: 'profile-info', view: 'Información', scroll: true, title: 'Tu información',
