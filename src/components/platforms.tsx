@@ -22,11 +22,11 @@ export const PLATFORMS = [
 export const platformOf = (key?: string) => PLATFORMS.find((p) => p.key === key);
 
 /** Logo cuadrado de la plataforma. No pinta nada si no se ha elegido */
-export function PlatformBadge({ platform, size = 18 }: { platform?: string; size?: number }) {
+export function PlatformBadge({ platform, size = 18, label }: { platform?: string; size?: number; label?: string }) {
   const info = platformOf(platform);
   if (!info) return null;
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={`Juega en ${info.name}`}
+    <View accessible accessibilityRole="image" accessibilityLabel={label ?? `Juega en ${info.name}`}
       style={{
         width: size, height: size, borderRadius: size * 0.3, backgroundColor: info.color,
         alignItems: 'center', justifyContent: 'center',
@@ -34,6 +34,18 @@ export function PlatformBadge({ platform, size = 18 }: { platform?: string; size
       <Svg width={size * 0.72} height={size * 0.72} viewBox="0 0 24 24">
         <Path d={info.path} fill="#fff" />
       </Svg>
+    </View>
+  );
+}
+
+/** Logos de las plataformas en las que está un juego. El catálogo las guarda por su nombre */
+export function GamePlatforms({ names }: { names: string[] }) {
+  return (
+    <View className="flex-row flex-wrap gap-2">
+      {names.map((name) => {
+        const info = PLATFORMS.find((p) => p.name === name);
+        return info ? <PlatformBadge key={name} platform={info.key} size={32} label={`Disponible en ${name}`} /> : null;
+      })}
     </View>
   );
 }
