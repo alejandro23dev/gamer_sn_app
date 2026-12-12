@@ -71,12 +71,12 @@ export default function GameScreen() {
                 <Text className="text-xs text-slate-300">
                   {[game.genre, game.release_year].filter(Boolean).join(' · ')}
                 </Text>
+                <GameInfo game={game} />
               </View>
             </View>
             <Animated.View entering={FadeInDown.delay(100)} style={{ paddingHorizontal: 20, paddingTop: 16, gap: 14 }}>
               <GamePlatforms names={game.platforms} />
               <Text className="leading-6 text-slate-300">{game.description}</Text>
-              <GameInfo game={game} />
               <Button title={playingThis ? 'Dejar de jugar' : 'Estoy jugando'} icon={playingThis ? Power : Play}
                 variant={playingThis ? 'ghost' : 'primary'} loading={busy} onPress={toggle} />
               {/* solo mientras se juega: la invitación es "ven a jugar conmigo" */}

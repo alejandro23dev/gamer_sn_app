@@ -1,37 +1,28 @@
-// Ficha del juego: Juego del año, compañía, modo de juego y crossplay
-import { Building2, Shuffle, Trophy, Users, type LucideIcon } from 'lucide-react-native';
+// Ficha del juego en una línea, "Compañía · Modo · Crossplay", y el aviso de Juego del año
+import { Trophy } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import type { Game } from '@/lib/types';
 
 const PLAY_MODES = {
-  solo: 'Un jugador', coop: 'Cooperativo', both: 'Solo y cooperativo', versus: 'Multijugador competitivo',
+  solo: 'Un jugador', coop: 'Cooperativo', both: 'Solo y cooperativo', versus: 'Competitivo',
 };
 
-function Row({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
-  return (
-    <View className="flex-row items-center gap-3">
-      <Icon color="#94a3b8" size={18} />
-      <Text className="text-sm text-slate-400">{label}</Text>
-      <Text className="flex-1 text-right text-sm font-semibold text-white">{value}</Text>
-    </View>
-  );
-}
-
 export function GameInfo({ game }: { game: Game }) {
-  // sin ningún dato todavía no se muestra una ficha vacía
-  if (!game.is_goty && !game.developer && !game.play_mode && game.crossplay == null) return null;
+  const known = [game.developer, game.play_mode && PLAY_MODES[game.play_mode]].filter(Boolean);
+  // sin ningún dato no se escribe solo "sin confirmar"
+  if (known.length || game.crossplay != null) {
+    known.push(game.crossplay == null ? 'Crossplay sin confirmar' : game.crossplay ? 'Crossplay' : 'Sin crossplay');
+  }
   return (
-    <View className={`gap-3 rounded-2xl border p-4 ${game.is_goty ? 'border-amber-400/60 bg-amber-400/10' : 'border-white/10 bg-white/5'}`}>
+    <>
+      {!!known.length && <Text className="mt-0.5 text-xs text-slate-300">{known.join(' · ')}</Text>}
       {game.is_goty && (
-        <View className="flex-row items-center gap-2">
-          <Trophy color="#fbbf24" size={20} />
-          <Text className="text-base font-black uppercase text-amber-300">Juego del año</Text>
+        <View className="mt-1 flex-row items-center gap-1.5">
+          <Trophy color="#fbbf24" size={14} />
+          <Text className="text-xs font-black uppercase text-amber-300">Juego del año</Text>
         </View>
       )}
-      <Row icon={Building2} label="Compañía" value={game.developer || 'Sin indicar'} />
-      <Row icon={Users} label="Modo" value={game.play_mode ? PLAY_MODES[game.play_mode] : 'Sin indicar'} />
-      <Row icon={Shuffle} label="Crossplay" value={game.crossplay == null ? 'Sin confirmar' : game.crossplay ? 'Sí' : 'No'} />
-    </View>
+    </>
   );
 }
