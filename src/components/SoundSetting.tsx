@@ -50,7 +50,7 @@ export function SoundSetting() {
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 4 }}>
           {SOUNDS.map((sound) => (
             <Pressy key={sound.id} label={sound.name} onPress={() => choose(sound)}>
-              <View className={`flex-row items-center gap-3 rounded-2xl px-4 py-3 ${sound.id === selected ? 'bg-indigo-500/30' : ''}`}>
+              <View className={`flex-row items-center gap-3 overflow-hidden rounded-2xl px-4 py-3 ${sound.id === selected ? 'bg-indigo-500/30' : 'bg-transparent'}`}>
                 <View className="flex-1">
                   <Text className="text-base font-bold text-white">{sound.name}</Text>
                   <Text className="text-xs text-slate-400">{sound.detail}</Text>

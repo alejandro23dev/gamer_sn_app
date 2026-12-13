@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import { Check, Flame, Gift, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
@@ -11,6 +10,7 @@ import { useCached } from '@/hooks/useCached';
 import { useOnline } from '@/hooks/useNetwork';
 import { unwrap } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
+import { success } from '@/lib/haptics';
 import { writeCache } from '@/lib/local';
 import { supabase } from '@/lib/supabase';
 
@@ -55,7 +55,7 @@ export function DailyReward() {
       writeCache(session!.user.id, KEY, reward);
       if (reward.claimed) {
         setWon(reward.claimed);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        success();
         await refreshProfile(); // actualiza el saldo de GP
       } else {
         await reload();

@@ -26,7 +26,8 @@ al abrir la app). Su logo aparece junto al nombre y sirve de filtro en *Social >
 
 ## Alias y avatares
 
-El alias es único y solo admite de 3 a 20 letras minúsculas (sin ñ ni tildes) y números.
+El alias es único (sin distinguir mayúsculas) y admite de 3 a 20 caracteres: letras (sin ñ ni tildes),
+números, `_` y `.`.
 No se suben fotos: cada jugador elige uno de los 35 personajes de [avatars.tsx](src/components/avatars.tsx)
 y un color de fondo. Para añadir otro, dibújalo ahí y ponle nombre en la lista.
 

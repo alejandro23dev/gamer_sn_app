@@ -1,6 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
-  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, Lock, LogOut, Pencil, Power,
+  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, Lock, LogOut, Pencil, Power, Vibrate,
+  VibrateOff,
 } from 'lucide-react-native';
 import { useCallback, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, Switch, Text, View } from 'react-native';
@@ -29,7 +30,7 @@ import { useAuth } from '@/context/Auth';
 import { useAutoSave } from '@/hooks/useAutoSave';
 import { useLocal } from '@/hooks/useLocal';
 import { accountView, cleanSteam, steamPath } from '@/lib/accounts';
-import { tap } from '@/lib/haptics';
+import { readVibration, saveVibration, tap } from '@/lib/haptics';
 import { countPending, getPending, readCache, setPending } from '@/lib/local';
 import { overlayAccounts } from '@/lib/overlay';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
@@ -105,6 +106,7 @@ function ProfileForm({ profile }: { profile: Player }) {
   const [help, setHelp] = useState<Provider | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Información');
   const pro = isPro(profile);
+  const [vibration, setVibration] = useState(readVibration);
 
   // otras pantallas pueden abrir una pestaña concreta (p. ej. el ranking bloqueado)
   const { tab: requested } = useLocalSearchParams<{ tab?: string }>();
@@ -239,6 +241,24 @@ function ProfileForm({ profile }: { profile: Player }) {
                   value={languageName(primary.value)} icon={<Languages size={18} color="#64748b" />} />
                 <Selector label="Idioma secundario" placeholder="Opcional" onPress={() => setPicker('lang_secondary')}
                   value={languageName(secondary.value)} icon={<Languages size={18} color="#64748b" />} />
+              </View>
+
+              <Section title="Preferencias" />
+              <View className="mx-5 flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
+                {vibration ? <Vibrate size={22} color="#22d3ee" /> : <VibrateOff size={22} color="#64748b" />}
+                <View className="flex-1">
+                  <Text className="text-base font-bold text-white">Vibración</Text>
+                  <Text className="text-xs leading-4 text-slate-400">
+                    {vibration ? 'El teléfono vibra al tocar la app.' : 'La app no vibra al tocarla.'}
+                  </Text>
+                </View>
+                <Switch accessibilityLabel="Vibración" value={vibration}
+                  trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
+                  onValueChange={(next) => {
+                    saveVibration(next);
+                    setVibration(next);
+                    tap(); // al activarla se nota en el momento
+                  }} />
               </View>
             </>
           )}

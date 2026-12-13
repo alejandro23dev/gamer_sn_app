@@ -154,7 +154,7 @@ export default function Social() {
       <View className="mx-5 mb-4 flex-row rounded-full bg-white/5 p-1">
         {TABS.map((t) => (
           <Pressy key={t} style={{ flex: 1 }} label={t} onPress={() => setTab(t)}
-            className={`items-center rounded-full py-2 ${tab === t ? 'bg-indigo-500' : ''}`}>
+            className={`items-center overflow-hidden rounded-full py-2 ${tab === t ? 'bg-indigo-500' : 'bg-transparent'}`}>
             <Text className={`text-xs font-bold ${tab === t ? 'text-white' : 'text-slate-400'}`}>
               {t}{t === 'Solicitudes' && incoming.length ? ` (${incoming.length})` : ''}
             </Text>

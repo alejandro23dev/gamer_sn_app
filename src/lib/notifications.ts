@@ -1,5 +1,6 @@
 // Notificaciones push: canales, botones, registro del teléfono y respuestas del usuario
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import { isRunningInExpoGo } from 'expo';
+import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import type * as NotificationsType from 'expo-notifications';
 import { Platform } from 'react-native';
@@ -7,11 +8,9 @@ import { Platform } from 'react-native';
 import { readSound, type SoundId } from './sounds';
 import { supabase } from './supabase';
 
-// La web y Expo Go en Android no admiten push: ahí no se carga el módulo
-const unsupported =
-  Platform.OS === 'web' ||
-  (Platform.OS === 'android' &&
-    Constants.executionEnvironment === ExecutionEnvironment.StoreClient);
+// La web y Expo Go en Android no admiten push: ahí no se carga el módulo.
+// La misma comprobación que hace expo-notifications antes de lanzar su error.
+const unsupported = Platform.OS === 'web' || (Platform.OS === 'android' && isRunningInExpoGo());
 
 const Notifications: typeof NotificationsType | null = unsupported
   ? null

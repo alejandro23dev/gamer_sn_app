@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 
 import { useAuth } from '@/context/Auth';
 
-export const unstable_settings = { initialRouteName: 'login' };
+export const unstable_settings = { anchor: 'login' };
 
 export default function AuthLayout() {
   const { step } = useAuth();

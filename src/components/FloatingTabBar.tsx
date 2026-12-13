@@ -151,7 +151,8 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
         tint="dark"
         intensity={55}
         blurTarget={target}
-        blurMethod="dimezisBlurViewSdk31Plus"
+        // Android: solo se pide desenfoque cuando ya hay contenido que desenfocar
+        blurMethod={target ? 'dimezisBlurViewSdk31Plus' : 'none'}
       />
       {/* dos mitades iguales: el botón queda justo en el centro aunque haya distinto número a cada lado */}
       <View style={styles.row}>

@@ -2,11 +2,13 @@
 import { ALIAS_TAKEN, SERVER_ERROR, friendlyError, isSessionError } from './errors';
 import { dropNotifications, type Deletion } from './inbox';
 import {
-  dequeue, dropPending, enqueue, getOutbox, getPending, saveMessages, updateOutbox, writeCache, type Queued,
+  dequeue, dropPending, enqueue, getOutbox, getPending, readCache, saveMessages, updateOutbox, writeCache,
+  type Queued,
 } from './local';
+import { overlayFriendships } from './overlay';
 import { checkSessionError, isDeleted } from './session';
 import { supabase } from './supabase';
-import type { LinkedAccount, Message, Player } from './types';
+import type { Friendship, LinkedAccount, Message, Player } from './types';
 
 type ServerState = {
   profile: Player;
@@ -124,8 +126,18 @@ async function flush(owner: string, notices: string[]) {
                 : 'Una acción de amistad no se pudo completar.',
       );
     }
+    if (!error) keepFriendship(owner, action);
     dequeue(action.id);
   }
+}
+
+/**
+ * Lo que el servidor ya aceptó pasa a la copia local antes de salir de la cola.
+ * Si no, hasta la próxima descarga se ve como antes y los botones parpadean.
+ */
+function keepFriendship(owner: string, action: Queued) {
+  const saved = readCache<Friendship[]>(owner, 'friendships');
+  if (saved) writeCache(owner, 'friendships', overlayFriendships(owner, saved, [action]));
 }
 
 type Target = { id?: number; clientId?: string; queueId?: number };

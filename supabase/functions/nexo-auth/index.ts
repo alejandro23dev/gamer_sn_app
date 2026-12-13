@@ -32,7 +32,7 @@ const PUBLIC_PURPOSES: Purpose[] = ['verify', 'reset'];
 const SIGNED_PURPOSES: Purpose[] = ['login', 'enable_2fa', 'disable_2fa'];
 
 const EMAIL = /^\S+@\S+\.\S+$/;
-const ALIAS = /^[a-z0-9]{3,20}$/;
+const ALIAS = /^[A-Za-z0-9_.]{3,20}$/;
 const PLATFORMS = ['pc', 'playstation', 'xbox', 'switch', 'mobile'];
 
 const admin: SupabaseClient = createClient(SUPABASE_URL, SERVICE_KEY, {
@@ -246,7 +246,9 @@ async function register(body: Record<string, unknown>, ip: string) {
     return fail('rate_limited', { retry_after: wait });
   }
 
-  const taken = await admin.from('profiles').select('id').ilike('alias', alias).maybeSingle();
+  // en ilike, `_` vale por cualquier letra: se escapa para comparar el alias tal cual
+  const sameAlias = alias.replace(/_/g, '\\_');
+  const taken = await admin.from('profiles').select('id').ilike('alias', sameAlias).maybeSingle();
   if (taken.data) return fail('alias_taken');
 
   const create = () => admin.auth.admin.createUser({
@@ -265,7 +267,7 @@ async function register(body: Record<string, unknown>, ip: string) {
   if (error || !data?.user) {
     console.error('createUser:', error?.message);
     // el alias lo puede ocupar otra persona justo en este instante
-    const again = await admin.from('profiles').select('id').ilike('alias', alias).maybeSingle();
+    const again = await admin.from('profiles').select('id').ilike('alias', sameAlias).maybeSingle();
     return fail(again.data ? 'alias_taken' : 'server');
   }
 

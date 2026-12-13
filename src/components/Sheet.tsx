@@ -69,7 +69,7 @@ export function PickerSheet({ visible, title, options, selected, noneLabel, flag
         initialNumToRender={14}
         renderItem={({ item }) => (
           <Pressy label={item.name} onPress={() => { onSelect(item.code); close(); }}>
-            <View className={`mx-4 flex-row items-center gap-3 rounded-2xl px-4 py-3.5 ${item.code === selected ? 'bg-indigo-500/30' : ''}`}>
+            <View className={`mx-4 flex-row items-center gap-3 overflow-hidden rounded-2xl px-4 py-3.5 ${item.code === selected ? 'bg-indigo-500/30' : 'bg-transparent'}`}>
               {flags && <Text className="w-8 text-xl">{flag(item.code) || '🌐'}</Text>}
               <Text className="flex-1 text-base text-white">{item.name}</Text>
               {item.code === selected && <Check size={18} color="#22d3ee" />}

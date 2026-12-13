@@ -63,7 +63,7 @@ export default function Register() {
 
   return (
     <AuthScreen title="Crea tu jugador">
-      <Field icon={AtSign} placeholder="Alias: minúsculas y números" maxLength={20} value={alias}
+      <Field icon={AtSign} placeholder="Alias: letras, números, _ y ." maxLength={20} value={alias}
         error={taken ? ALIAS_TAKEN : undefined}
         onChangeText={(v) => { setAlias(cleanAlias(v)); setTaken(false); }}
         onEndEditing={() => { if (ALIAS.test(alias)) isAvailable().then((ok) => setTaken(!ok)).catch(() => {}); }} />

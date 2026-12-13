@@ -104,7 +104,7 @@ export function PlatformHelp({ provider, onClose }: { provider: Provider | null;
             <View className="mb-4 flex-row rounded-full bg-white/5 p-1">
               {guide.methods.map((m, i) => (
                 <Pressy key={m.label} style={{ flex: 1 }} label={m.label} onPress={() => setMethod(i)}>
-                  <View className="items-center rounded-full py-2.5"
+                  <View className="items-center overflow-hidden rounded-full py-2.5"
                     style={{ backgroundColor: m === selected ? guide.color : 'transparent' }}>
                     <Text className="text-sm font-bold text-white">{m.label}</Text>
                   </View>
