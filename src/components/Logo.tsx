@@ -2,6 +2,7 @@
 // Los iconos de assets/ salen de este mismo dibujo (lienzo 200x200).
 import { useId } from 'react';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
+import { tr } from '@/lib/i18n';
 
 export const LETTER = 'M57 36 H105 C134 36 155 56 155 82 C155 108 134 128 105 128 H85 V156 Q85 164 77 164 H53 Q45 164 45 156 V48 Q45 36 57 36 Z';
 export const PLAY = 'M85 65 Q85 59 90.5 62 L120 78.5 Q125 82 120 85.5 L90.5 102 Q85 105 85 99 Z';
@@ -36,7 +37,7 @@ export function LogoLetter({ uid }: { uid: string }) {
 export function Logo({ size }: { size: number }) {
   const uid = useLogoId();
   return (
-    <Svg width={size} height={size} viewBox="0 0 200 200" accessibilityLabel="Logo de Players">
+    <Svg width={size} height={size} viewBox="0 0 200 200" accessibilityLabel={tr('Logo de Players')}>
       <LogoLetter uid={uid} />
       <Path d={PLAY} fill="#fff" />
     </Svg>

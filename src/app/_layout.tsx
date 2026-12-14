@@ -24,6 +24,7 @@ import { SESSION_REPLACED, suspensionText } from '@/lib/errors';
 import { isPro } from '@/lib/pro';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -51,7 +52,7 @@ function Navigator() {
   useEffect(() => {
     onSessionReplacedNotice((suspension) => {
       showDialog({
-        title: suspension ? 'Cuenta suspendida' : 'Sesión cerrada',
+        title: suspension ? tr('Cuenta suspendida') : tr('Sesión cerrada'),
         message: suspension ? suspensionText(suspension) : SESSION_REPLACED,
         icon: ShieldAlert,
         danger: true,

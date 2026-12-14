@@ -5,18 +5,19 @@ import { dismissFrom } from './notifications';
 import { checkSessionError } from './session';
 import { supabase } from './supabase';
 import type { BlockedUser, Friendship } from './types';
+import { tr } from './i18n';
 
 // La lista de bloqueados vive en la copia local (llega con pull) y se pone al día aquí
 const saveBlocked = (owner: string, change: (list: BlockedUser[]) => BlockedUser[]) =>
   writeCache(owner, 'blocked', change(readCache<BlockedUser[]>(owner, 'blocked') ?? []));
 
 export const REPORT_REASONS = [
-  { code: 'abuse', name: 'Insultos o acoso' },
-  { code: 'sexual', name: 'Contenido sexual u ofensivo' },
-  { code: 'spam', name: 'Spam o estafa' },
-  { code: 'impersonation', name: 'Se hace pasar por otra persona' },
-  { code: 'cheating', name: 'Trampas en los juegos' },
-  { code: 'other', name: 'Otro motivo' },
+  { code: 'abuse', name: tr('Insultos o acoso') },
+  { code: 'sexual', name: tr('Contenido sexual u ofensivo') },
+  { code: 'spam', name: tr('Spam o estafa') },
+  { code: 'impersonation', name: tr('Se hace pasar por otra persona') },
+  { code: 'cheating', name: tr('Trampas en los juegos') },
+  { code: 'other', name: tr('Otro motivo') },
 ] as const;
 
 export type ReportReason = (typeof REPORT_REASONS)[number]['code'];

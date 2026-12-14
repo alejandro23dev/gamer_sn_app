@@ -4,6 +4,7 @@ import { useRef, useState, type ComponentRef } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { colors } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 const LENGTH = 6;
 
@@ -58,7 +59,7 @@ export function CodeInput({ value, onChange, onSubmit }: {
             minWidth: 0, color: '#fff', fontSize: 24, textAlign: 'center', textAlignVertical: 'center',
             paddingVertical: 0, paddingHorizontal: 0, includeFontPadding: false,
           }}
-          accessibilityLabel={`Cifra ${i + 1} de ${LENGTH} del código`}
+          accessibilityLabel={tr('Cifra {i} de {n} del código', { i: i + 1, n: LENGTH })}
           value={digit}
           // la primera admite el código entero para poder pegarlo; solo se ve una cifra
           maxLength={i === 0 ? LENGTH : 2}

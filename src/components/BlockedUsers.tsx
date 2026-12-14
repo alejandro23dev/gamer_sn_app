@@ -14,6 +14,7 @@ import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { readCache } from '@/lib/local';
 import { unblockUser } from '@/lib/moderation';
 import type { BlockedUser } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export function BlockedUsers() {
   const { refresh } = useAppData();
@@ -24,10 +25,10 @@ export function BlockedUsers() {
 
   async function unblock(user: BlockedUser) {
     const accepted = await showDialog({
-      title: `¿Desbloquear a ${user.alias}?`,
-      message: 'Podrá volver a verte y enviarte solicitudes. Para chatear tendréis que ser amigos de nuevo.',
-      confirmText: 'Desbloquear',
-      cancelText: 'Cancelar',
+      title: tr('¿Desbloquear a {name}?', { name: user.alias }),
+      message: tr('Podrá volver a verte y enviarte solicitudes. Para chatear tendréis que ser amigos de nuevo.'),
+      confirmText: tr('Desbloquear'),
+      cancelText: tr('Cancelar'),
     });
     if (!accepted) return;
     setBusy(user.id);
@@ -35,7 +36,7 @@ export function BlockedUsers() {
       await unblockUser(me, user.id);
       refresh(); // vuelve a descargar su perfil y el chat
     } catch (e) {
-      showDialog({ title: 'No se pudo desbloquear', message: friendlyError(e), danger: true });
+      showDialog({ title: tr('No se pudo desbloquear'), message: friendlyError(e), danger: true });
     }
     setBusy(null);
   }
@@ -44,7 +45,7 @@ export function BlockedUsers() {
     <View className="gap-2 px-5">
       {!data?.length && (
         <Text className="px-1 text-xs leading-4 text-slate-500">
-          {data ? 'No has bloqueado a nadie.' : online ? 'Cargando…' : OFFLINE_ERROR}
+          {data ? tr('No has bloqueado a nadie.') : online ? tr('Cargando…') : OFFLINE_ERROR}
         </Text>
       )}
       {data?.map((user) => (
@@ -54,9 +55,9 @@ export function BlockedUsers() {
             <Text className="shrink text-base font-bold text-white" numberOfLines={1}>{user.alias}</Text>
             <PlatformBadge platform={user.platform} />
           </View>
-          <Pressy label={`Desbloquear a ${user.alias}`} disabled={busy !== null} onPress={() => unblock(user)}
+          <Pressy label={tr('Desbloquear a {name}', { name: user.alias })} disabled={busy !== null} onPress={() => unblock(user)}
             className={`rounded-full bg-white/10 px-4 py-2.5 ${busy === user.id ? 'opacity-50' : ''}`}>
-            <Text className="text-sm font-bold text-white">Desbloquear</Text>
+            <Text className="text-sm font-bold text-white">{tr('Desbloquear')}</Text>
           </Pressy>
         </View>
       ))}

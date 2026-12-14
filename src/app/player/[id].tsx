@@ -24,6 +24,7 @@ import { countryName, flag, languageName } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
 import type { LinkedAccount, Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
+import { tr } from '@/lib/i18n';
 
 export default function PlayerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -67,18 +68,18 @@ export default function PlayerScreen() {
     .sort((a, b) => a.provider.localeCompare(b.provider));
   const game = player?.current_game_id ? gameById.get(player.current_game_id) : null;
   const details = player ? [
-    { label: 'Plataforma principal', value: platformOf(player.platform)?.name },
-    { label: 'País', value: player.country && `${flag(player.country)} ${countryName(player.country)}` },
-    { label: 'Idiomas', value: [player.lang_primary, player.lang_secondary].filter(Boolean).map(languageName).join(' · ') },
+    { label: tr('Plataforma principal'), value: platformOf(player.platform)?.name },
+    { label: tr('País'), value: player.country && `${flag(player.country)} ${countryName(player.country)}` },
+    { label: tr('Idiomas'), value: [player.lang_primary, player.lang_secondary].filter(Boolean).map(languageName).join(' · ') },
   ].filter((d) => d.value) : [];
 
   return (
     <Background tint={player ? `${player.avatar_color}77` : undefined}>
-      <Header title="Jugador" back />
+      <Header title={tr('Jugador')} back />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 16, paddingBottom: 40 }}>
         <ErrorNote message={actionError ?? error} />
         {!player && !error && (data
-          ? <Empty icon={UserX} text="Este jugador no está disponible." />
+          ? <Empty icon={UserX} text={tr('Este jugador no está disponible.')} />
           : <PlayerSkeleton />)}
         {player && (
           <>
@@ -90,31 +91,31 @@ export default function PlayerScreen() {
               </View>
               <Text className={statusOf(player).className}>{statusOf(player).text}</Text>
               <GpChip points={player.gp ?? 0} />
-              {!!player.bio && <Text className="px-8 text-center text-slate-300">{player.bio}</Text>}
+              {!!player.bio && <Text className="px-8 text-center text-slate-300">{player.bio === 'Estoy en Players!' ? tr('Estoy en Players!') : player.bio}</Text>}
             </Animated.View>
 
             {id !== me && (
               <Animated.View entering={FadeInDown.delay(100)} style={{ padding: 20, gap: 10 }}>
                 {!friendship && (
-                  <Button title="Añadir amigo" icon={UserPlus} loading={busy} onPress={() => act(() => friendAction(me, 'friend-request', id, player))} />
+                  <Button title={tr('Añadir amigo')} icon={UserPlus} loading={busy} onPress={() => act(() => friendAction(me, 'friend-request', id, player))} />
                 )}
                 {friendship?.status === 'pending' && friendship.addressee_id === me && (
-                  <Button title="Aceptar solicitud" icon={Check} loading={busy} onPress={() => act(() => friendAction(me, 'friend-accept', id))} />
+                  <Button title={tr('Aceptar solicitud')} icon={Check} loading={busy} onPress={() => act(() => friendAction(me, 'friend-accept', id))} />
                 )}
                 {friendship?.status === 'pending' && friendship.requester_id === me && (
-                  <Button title="Cancelar solicitud enviada" icon={Clock} variant="ghost" loading={busy}
+                  <Button title={tr('Cancelar solicitud enviada')} icon={Clock} variant="ghost" loading={busy}
                     onPress={() => act(() => friendAction(me, 'friend-remove', id))} />
                 )}
                 {friendship?.status === 'accepted' && (
                   <>
-                    <Button title="Enviar mensaje" icon={MessageCircle} onPress={() => router.push(`/chat/${id}`)} />
-                    <Button title="Eliminar amigo" icon={UserMinus} variant="danger" loading={busy}
+                    <Button title={tr('Enviar mensaje')} icon={MessageCircle} onPress={() => router.push(`/chat/${id}`)} />
+                    <Button title={tr('Eliminar amigo')} icon={UserMinus} variant="danger" loading={busy}
                       onPress={async () => {
                         const accepted = await showDialog({
-                          title: 'Eliminar amigo',
-                          message: `¿Quitar a ${player.alias} de sus amigos?`,
-                          confirmText: 'Eliminar',
-                          cancelText: 'Cancelar',
+                          title: tr('Eliminar amigo'),
+                          message: tr('¿Quitar a {name} de sus amigos?', { name: player.alias }),
+                          confirmText: tr('Eliminar'),
+                          cancelText: tr('Cancelar'),
                           danger: true,
                           icon: UserMinus,
                         });
@@ -128,7 +129,7 @@ export default function PlayerScreen() {
 
             {game && (
               <>
-                <Section title="Jugando ahora" />
+                <Section title={tr('Jugando ahora')} />
                 <Pressy label={game.title} onPress={() => router.push(`/game/${game.id}`)}>
                   <View className="mx-5" style={{ height: 150 }}>
                     <GameArt game={game} wide />
@@ -144,19 +145,19 @@ export default function PlayerScreen() {
 
             {accountsReady && (
               <>
-                <Section title="Cuentas de juego" />
+                <Section title={tr('Cuentas de juego')} />
                 {accounts.map((a) => <AccountCard key={a.provider} account={a} />)}
                 <Text className="mx-6 text-xs text-slate-500">
                   {accounts.length
-                    ? 'Toca una cuenta para ver su perfil allí y añadir a este jugador.'
-                    : 'Aún no ha añadido cuentas de Steam, Xbox o PlayStation.'}
+                    ? tr('Toca una cuenta para ver su perfil allí y añadir a este jugador.')
+                    : tr('Aún no ha añadido cuentas de Steam, Xbox o PlayStation.')}
                 </Text>
               </>
             )}
 
             {details.length > 0 && (
               <>
-                <Section title="Información" />
+                <Section title={tr('Información')} />
                 <View className="mx-5 gap-3 rounded-2xl bg-white/5 p-4">
                   {details.map((d) => (
                     <View key={d.label} className="flex-row justify-between gap-4">

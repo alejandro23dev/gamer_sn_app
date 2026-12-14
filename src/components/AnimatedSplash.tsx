@@ -20,6 +20,7 @@ import Animated, {
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 
 import { LogoLetter, PLAY, PLAY_CENTER, useLogoId } from './Logo';
+import { tr } from '@/lib/i18n';
 
 // El splash nativo muestra la misma P, al mismo tamaño y en el mismo sitio: aquí cobra vida
 const SIZE = 200;
@@ -132,7 +133,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
           ))}
         </View>
         <Animated.View entering={FadeIn.delay(PRESS_AT + 700).duration(500)} style={styles.footer}>
-          <Text style={styles.subtitle}>CONECTA · JUEGA · CHATEA</Text>
+          <Text style={styles.subtitle}>{tr('CONECTA · JUEGA · CHATEA')}</Text>
           <View style={styles.bar}>
             {Array.from({ length: SEGMENTS }, (_, i) => <Segment key={i} index={i} bar={bar} />)}
           </View>

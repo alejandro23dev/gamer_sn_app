@@ -5,6 +5,7 @@ import { useOnline } from './useNetwork';
 import { showDialog } from '@/components/Dialog';
 import { countPending } from '@/lib/local';
 import { setNoticeHandler, syncNow } from '@/lib/sync';
+import { tr } from '@/lib/i18n';
 
 /**
  * Sincroniza la base local con Supabase al entrar, al recuperar la conexión,
@@ -14,7 +15,7 @@ export function useSync(userId: string | undefined) {
   const online = useOnline();
 
   useEffect(() => {
-    setNoticeHandler((message) => void showDialog({ title: 'Aviso', message }));
+    setNoticeHandler((message) => void showDialog({ title: tr('Aviso'), message }));
   }, []);
 
   useEffect(() => {

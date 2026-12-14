@@ -7,85 +7,86 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Sheet } from './Sheet';
 import { Pressy } from './ui';
 import type { Provider } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type Method = { label: string; steps: { title: string; detail: string }[] };
 type Guide = { title: string; intro: string; color: string; methods: Method[]; tip: string };
 
 const GUIDES: Record<Provider, Guide> = {
   psn: {
-    title: 'Tu Online ID de PlayStation',
-    intro: 'Es el nombre con el que te ven tus amigos en PSN. No es tu correo.',
+    title: tr('Tu Online ID de PlayStation'),
+    intro: tr('Es el nombre con el que te ven tus amigos en PSN. No es tu correo.'),
     color: '#2563eb',
     methods: [
       {
-        label: 'En PS5',
+        label: tr('En PS5'),
         steps: [
-          { title: 'Abre "Ajustes"', detail: 'El icono de engranaje, arriba a la derecha de la pantalla de inicio.' },
-          { title: 'Entra en "Usuarios y cuentas"', detail: 'Después elige "Cuenta".' },
-          { title: 'Selecciona "Perfil"', detail: 'Verás el campo "ID online".' },
-          { title: 'Cópialo aquí', detail: 'Escríbelo tal cual, con sus guiones.' },
+          { title: tr('Abre "Ajustes"'), detail: tr('El icono de engranaje, arriba a la derecha de la pantalla de inicio.') },
+          { title: tr('Entra en "Usuarios y cuentas"'), detail: tr('Después elige "Cuenta".') },
+          { title: tr('Selecciona "Perfil"'), detail: tr('Verás el campo "ID online".') },
+          { title: tr('Cópialo aquí'), detail: tr('Escríbelo tal cual, con sus guiones.') },
         ],
       },
       {
-        label: 'En el móvil',
+        label: tr('En el móvil'),
         steps: [
-          { title: 'Abre PlayStation App', detail: 'Inicia sesión con tu cuenta de PSN.' },
-          { title: 'Toca tu avatar', detail: 'Se abrirá tu perfil.' },
-          { title: 'Mira el nombre de usuario', detail: 'Ese es tu Online ID. Escríbelo aquí.' },
+          { title: tr('Abre PlayStation App'), detail: tr('Inicia sesión con tu cuenta de PSN.') },
+          { title: tr('Toca tu avatar'), detail: tr('Se abrirá tu perfil.') },
+          { title: tr('Mira el nombre de usuario'), detail: tr('Ese es tu Online ID. Escríbelo aquí.') },
         ],
       },
     ],
-    tip: 'Tu contraseña de PlayStation nunca se pide en esta app.',
+    tip: tr('Tu contraseña de PlayStation nunca se pide en esta app.'),
   },
   xbox: {
-    title: 'Tu gamertag de Xbox',
-    intro: 'Es tu nombre de jugador en la cuenta de Microsoft.',
+    title: tr('Tu gamertag de Xbox'),
+    intro: tr('Es tu nombre de jugador en la cuenta de Microsoft.'),
     color: '#16a34a',
     methods: [
       {
-        label: 'En la consola',
+        label: tr('En la consola'),
         steps: [
-          { title: 'Pulsa el botón Xbox', detail: 'Se abre la guía.' },
-          { title: 'Ve a "Perfil y sistema"', detail: 'Selecciona tu perfil.' },
-          { title: 'Entra en "Mi perfil"', detail: 'Tu gamertag aparece junto a tu imagen.' },
-          { title: 'Cópialo aquí', detail: 'Respeta los números del final si los tiene.' },
+          { title: tr('Pulsa el botón Xbox'), detail: tr('Se abre la guía.') },
+          { title: tr('Ve a "Perfil y sistema"'), detail: tr('Selecciona tu perfil.') },
+          { title: tr('Entra en "Mi perfil"'), detail: tr('Tu gamertag aparece junto a tu imagen.') },
+          { title: tr('Cópialo aquí'), detail: tr('Respeta los números del final si los tiene.') },
         ],
       },
       {
-        label: 'En el móvil o PC',
+        label: tr('En el móvil o PC'),
         steps: [
-          { title: 'Abre la app Xbox o xbox.com', detail: 'Inicia sesión con tu cuenta de Microsoft.' },
-          { title: 'Toca tu imagen de perfil', detail: 'Verás tu gamertag.' },
-          { title: 'Escríbelo aquí', detail: 'Escríbelo tal cual.' },
+          { title: tr('Abre la app Xbox o xbox.com'), detail: tr('Inicia sesión con tu cuenta de Microsoft.') },
+          { title: tr('Toca tu imagen de perfil'), detail: tr('Verás tu gamertag.') },
+          { title: tr('Escríbelo aquí'), detail: tr('Escríbelo tal cual.') },
         ],
       },
     ],
-    tip: 'Tu contraseña de Microsoft nunca se pide en esta app.',
+    tip: tr('Tu contraseña de Microsoft nunca se pide en esta app.'),
   },
   steam: {
-    title: 'Tu código de amigo de Steam',
-    intro: 'Con tu código de amigo (un número) o el enlace de tu perfil, tus amigos llegan directo a ti. El nombre solo no basta: muchos jugadores comparten el mismo.',
+    title: tr('Tu código de amigo de Steam'),
+    intro: tr('Con tu código de amigo (un número) o el enlace de tu perfil, tus amigos llegan directo a ti. El nombre solo no basta: muchos jugadores comparten el mismo.'),
     color: '#0ea5e9',
     methods: [
       {
-        label: 'En el PC',
+        label: tr('En el PC'),
         steps: [
-          { title: 'Abre Steam', detail: 'Inicia sesión con tu cuenta.' },
-          { title: 'Entra en "Amigos"', detail: 'En el menú de arriba, elige "Añadir un amigo".' },
-          { title: 'Copia "Tu código de amigo"', detail: 'Es el número que aparece arriba.' },
-          { title: 'Pégalo aquí', detail: 'En el campo de Steam de tu perfil.' },
+          { title: tr('Abre Steam'), detail: tr('Inicia sesión con tu cuenta.') },
+          { title: tr('Entra en "Amigos"'), detail: tr('En el menú de arriba, elige "Añadir un amigo".') },
+          { title: tr('Copia "Tu código de amigo"'), detail: tr('Es el número que aparece arriba.') },
+          { title: tr('Pégalo aquí'), detail: tr('En el campo de Steam de tu perfil.') },
         ],
       },
       {
-        label: 'En el móvil',
+        label: tr('En el móvil'),
         steps: [
-          { title: 'Abre la app de Steam', detail: 'Inicia sesión con tu cuenta.' },
-          { title: 'Ve a tus amigos', detail: 'Y toca "Añadir amigos".' },
-          { title: 'Copia tu código de amigo', detail: 'Pégalo aquí. También sirve el enlace de tu perfil.' },
+          { title: tr('Abre la app de Steam'), detail: tr('Inicia sesión con tu cuenta.') },
+          { title: tr('Ve a tus amigos'), detail: tr('Y toca "Añadir amigos".') },
+          { title: tr('Copia tu código de amigo'), detail: tr('Pégalo aquí. También sirve el enlace de tu perfil.') },
         ],
       },
     ],
-    tip: 'Tu contraseña de Steam nunca se pide en esta app.',
+    tip: tr('Tu contraseña de Steam nunca se pide en esta app.'),
   },
 };
 
@@ -136,7 +137,7 @@ export function PlatformHelp({ provider, onClose }: { provider: Provider | null;
             <Text className="flex-1 text-sm leading-5 text-amber-100">{guide.tip}</Text>
           </View>
           <Text className="mt-3 text-center text-xs text-slate-500">
-            Los nombres de los menús pueden variar según la versión y el idioma.
+            {tr('Los nombres de los menús pueden variar según la versión y el idioma.')}
           </Text>
         </ScrollView>
       )}

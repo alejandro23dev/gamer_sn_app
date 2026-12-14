@@ -5,6 +5,8 @@ export type Game = {
   genre: string;
   platforms: string[];
   description: string;
+  /** la misma en inglés; vacía o ausente si no se ha escrito */
+  description_en?: string;
   release_year: number | null;
   cover_url: string | null;
   banner_url: string | null;

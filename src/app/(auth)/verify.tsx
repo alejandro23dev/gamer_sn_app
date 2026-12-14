@@ -14,6 +14,7 @@ import { useCountdown } from '@/hooks/useCountdown';
 import { takeCredentials } from '@/lib/authStep';
 import { AuthCodeError, friendlyError } from '@/lib/errors';
 import { RESEND_WAIT, sendCode, verifyCode } from '@/lib/security';
+import { tr } from '@/lib/i18n';
 
 export default function Verify() {
   const { step, setStep, signIn, cancelStep } = useAuth();
@@ -29,7 +30,7 @@ export default function Verify() {
 
   async function submit() {
     if (!step) return;
-    if (!/^\d{6}$/.test(code)) return setError('Escribe el código de 6 dígitos.');
+    if (!/^\d{6}$/.test(code)) return setError(tr('Escribe el código de 6 dígitos.'));
     setLoading(true);
     setError(null);
     setNotice(null);
@@ -44,9 +45,9 @@ export default function Verify() {
       const saved = takeCredentials(step.email);
       if (saved) {
         await signIn(saved.email, saved.password).catch((e) =>
-          showDialog({ title: 'Correo verificado', message: `${friendlyError(e)} Inicia sesión para continuar.` }));
+          showDialog({ title: tr('Correo verificado'), message: tr('{error} Inicia sesión para continuar.', { error: friendlyError(e) }) }));
       } else {
-        showDialog({ title: 'Correo verificado', message: 'Ya puedes iniciar sesión.', icon: ShieldCheck });
+        showDialog({ title: tr('Correo verificado'), message: tr('Ya puedes iniciar sesión.'), icon: ShieldCheck });
       }
       setStep(null);
     } catch (e) {
@@ -65,7 +66,7 @@ export default function Verify() {
       else await sendCode('verify', step.email);
       setStep({ ...step, resendAt: Date.now() + RESEND_WAIT * 1000 });
       setCode('');
-      setNotice('Te hemos enviado un código nuevo.');
+      setNotice(tr('Te hemos enviado un código nuevo.'));
     } catch (e) {
       if (e instanceof AuthCodeError && e.retryAfter) setStep({ ...step, resendAt: Date.now() + e.retryAfter * 1000 });
       setError(friendlyError(e));
@@ -74,23 +75,23 @@ export default function Verify() {
   }
 
   return (
-    <AuthScreen title={twoFactor ? 'Verificación en dos pasos' : 'Verifica tu correo'}>
+    <AuthScreen title={twoFactor ? tr('Verificación en dos pasos') : tr('Verifica tu correo')}>
       <View className="items-center gap-3 rounded-2xl bg-cyan-500/10 p-5">
         <MailCheck size={34} color="#22d3ee" />
         <Text className="text-center text-base leading-6 text-slate-200">
-          {twoFactor ? 'Hemos enviado un código de acceso a ' : 'Hemos enviado un código de 6 dígitos a '}
+          {twoFactor ? tr('Hemos enviado un código de acceso a ') : tr('Hemos enviado un código de 6 dígitos a ')}
           <Text className="font-bold text-white">{step.email}</Text>.
         </Text>
-        <Text className="text-center text-xs text-slate-400">Caduca en 10 minutos. Revisa también el spam.</Text>
+        <Text className="text-center text-xs text-slate-400">{tr('Caduca en 10 minutos. Revisa también el spam.')}</Text>
       </View>
 
       <CodeInput value={code} onChange={setCode} onSubmit={submit} />
       <ErrorNote message={error} />
       {notice && <Text className="text-center text-emerald-300">{notice}</Text>}
-      <Button title="Verificar" icon={ShieldCheck} onPress={submit} loading={loading} />
-      <Button title={wait ? `Reenviar código (${wait} s)` : 'Reenviar código'} icon={RefreshCw} variant="ghost"
+      <Button title={tr('Verificar')} icon={ShieldCheck} onPress={submit} loading={loading} />
+      <Button title={wait ? tr('Reenviar código ({n} s)', { n: wait }) : tr('Reenviar código')} icon={RefreshCw} variant="ghost"
         disabled={wait > 0} loading={resending} onPress={resend} />
-      <Button title={twoFactor ? 'Cancelar' : 'Usar otro correo'} variant="ghost" onPress={cancelStep} />
+      <Button title={twoFactor ? tr('Cancelar') : tr('Usar otro correo')} variant="ghost" onPress={cancelStep} />
     </AuthScreen>
   );
 }

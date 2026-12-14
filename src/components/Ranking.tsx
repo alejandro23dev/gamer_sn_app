@@ -15,6 +15,7 @@ import { friendlyError } from '@/lib/errors';
 import { isPro } from '@/lib/pro';
 import { supabase } from '@/lib/supabase';
 import type { RankedPlayer } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 type Data = { top: RankedPlayer[]; me: RankedPlayer | null };
 
@@ -36,14 +37,14 @@ function Locked() {
       </View>
       <View className="absolute inset-0 items-center justify-center gap-3 bg-black/50 px-8">
         <Lock size={36} color={MEDALS[0]} />
-        <Text className="text-center text-lg font-black text-white">Solo para PRO Players</Text>
+        <Text className="text-center text-lg font-black text-white">{tr('Solo para PRO Players')}</Text>
         <Text className="text-center text-sm leading-5 text-slate-300">
-          Hazte PRO para ver la clasificación y aparecer en ella.
+          {tr('Hazte PRO para ver la clasificación y aparecer en ella.')}
         </Text>
-        <Pressy label="Ver suscripción"
+        <Pressy label={tr('Ver suscripción')}
           onPress={() => router.navigate({ pathname: '/profile', params: { tab: 'Suscripción' } })}
           className="rounded-full bg-amber-400 px-5 py-2.5">
-          <Text className="text-sm font-black text-black">Ver suscripción</Text>
+          <Text className="text-sm font-black text-black">{tr('Ver suscripción')}</Text>
         </Pressy>
       </View>
     </View>
@@ -94,14 +95,14 @@ function Table() {
     }, [online]),
   );
 
-  if (!online) return <Text className="px-5 text-sm text-slate-400">El ranking necesita conexión.</Text>;
+  if (!online) return <Text className="px-5 text-sm text-slate-400">{tr('El ranking necesita conexión.')}</Text>;
   if (error) return <ErrorNote message={error} />;
   if (!data) return <RowsSkeleton count={3} />;
 
   return (
     <View>
       <Text className="mb-2 px-5 text-xs text-slate-500">
-        PRO Players ordenados por los GP que han ganado en total.
+        {tr('PRO Players ordenados por los GP que han ganado en total.')}
       </Text>
       {data.top.map((p) => <Row key={p.id} player={p} mine={p.id === me} />)}
       {/* si estás más abajo, tu puesto se ve igual */}

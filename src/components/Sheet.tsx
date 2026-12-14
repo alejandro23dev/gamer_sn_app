@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Field, Pressy } from './ui';
 import { flag, type Option } from '@/lib/places';
+import { tr } from '@/lib/i18n';
 
 export function Sheet({ visible, onClose, title, children }: {
   visible: boolean;
@@ -18,14 +19,14 @@ export function Sheet({ visible, onClose, title, children }: {
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#000000b3' }} behavior="padding">
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Cerrar" />
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('Cerrar')} />
         <Animated.View entering={SlideInDown.duration(280)} style={{ maxHeight: '85%' }}>
           <View className="shrink rounded-t-[32px] border border-white/10 bg-panel"
             style={{ paddingBottom: insets.bottom + 16 }}>
             <View className="mt-3 h-1.5 w-12 self-center rounded-full bg-white/20" />
             <View className="flex-row items-center gap-3 px-5 pb-3 pt-3">
               <Text className="flex-1 text-xl font-black text-white">{title}</Text>
-              <Pressy label="Cerrar" onPress={onClose} className="h-10 w-10 items-center justify-center rounded-full bg-white/10">
+              <Pressy label={tr('Cerrar')} onPress={onClose} className="h-10 w-10 items-center justify-center rounded-full bg-white/10">
                 <X size={20} color="#fff" />
               </Pressy>
             </View>
@@ -59,7 +60,7 @@ export function PickerSheet({ visible, title, options, selected, noneLabel, flag
   return (
     <Sheet visible={visible} onClose={close} title={title}>
       <View className="px-5 pb-2">
-        <Field icon={Search} placeholder="Buscar" value={query} onChangeText={setQuery} />
+        <Field icon={Search} placeholder={tr('Buscar')} value={query} onChangeText={setQuery} />
       </View>
       <FlatList showsVerticalScrollIndicator={false}
         style={{ height: 360, flexGrow: 0, flexShrink: 1 }}

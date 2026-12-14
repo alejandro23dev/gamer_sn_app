@@ -16,6 +16,8 @@ import { ago } from '@/lib/dates';
 import { markSeen, seenUntil, type Deletion } from '@/lib/inbox';
 import { deleteNotifications } from '@/lib/sync';
 import type { AppNotification } from '@/lib/types';
+import { tr } from '@/lib/i18n';
+import { localizeNotification } from '@/lib/serverText';
 
 /** Adónde lleva tocar cada una */
 const target = ({ type, from }: AppNotification) =>
@@ -39,7 +41,7 @@ export default function Notifications() {
 
   async function remove(title: string, message: string, from: string, deletion: Deletion) {
     const accepted = await showDialog({
-      title, message, confirmText: 'Eliminar', cancelText: 'Cancelar', danger: true, icon: Trash2,
+      title, message, confirmText: tr('Eliminar'), cancelText: tr('Cancelar'), danger: true, icon: Trash2,
     });
     if (accepted) deleteNotifications(me, from, deletion).then(refresh);
   }
@@ -47,9 +49,9 @@ export default function Notifications() {
   return (
     <TabScene name="notifications">
       <Background tint="#12304a">
-        <Header title="Notificaciones" right={newest ? (
-          <Pressy label="Eliminar todas las notificaciones" className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
-            onPress={() => remove('¿Eliminar todas?', 'Se borrarán todas tus notificaciones.', '', { createdAt: newest })}>
+        <Header title={tr('Notificaciones')} right={newest ? (
+          <Pressy label={tr('Eliminar todas las notificaciones')} className="h-10 w-10 items-center justify-center rounded-full bg-white/10"
+            onPress={() => remove(tr('¿Eliminar todas?'), tr('Se borrarán todas tus notificaciones.'), '', { createdAt: newest })}>
             <Trash2 size={19} color="#fff" />
           </Pressy>
         ) : null} />
@@ -58,11 +60,11 @@ export default function Notifications() {
           <SoundSetting />
           {!ready && !notifications.length && !syncError && <RowsSkeleton count={7} />}
           {ready && !notifications.length && (
-            <Empty icon={Bell} text="Aún no tienes notificaciones. Aquí verás mensajes, solicitudes y cuándo juegan tus amigos." />
+            <Empty icon={Bell} text={tr('Aún no tienes notificaciones. Aquí verás mensajes, solicitudes y cuándo juegan tus amigos.')} />
           )}
-          {notifications.map((n) => (
+          {notifications.map(localizeNotification).map((n) => (
             <Pressy key={n.id} label={`${n.title}. ${n.body}`} onPress={() => router.push(target(n))}
-              onLongPress={() => remove('¿Eliminar notificación?', `${n.title}: ${n.body}`, n.from.id,
+              onLongPress={() => remove(tr('¿Eliminar notificación?'), `${n.title}: ${n.body}`, n.from.id,
                 { id: n.id, createdAt: n.created_at })}>
               <View className={`mx-5 mb-2 flex-row items-center gap-3 rounded-2xl border p-3 ${
                 Date.parse(n.created_at) > before ? 'border-cyan-400/40 bg-cyan-400/10' : 'border-white/5 bg-white/5'}`}>

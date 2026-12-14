@@ -12,6 +12,7 @@ import { rememberCredentials } from '@/lib/authStep';
 import { ALIAS_TAKEN, friendlyError } from '@/lib/errors';
 import { RESEND_WAIT, registerAccount } from '@/lib/security';
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -35,10 +36,10 @@ export default function Register() {
   async function submit() {
     setError(null);
     if (!ALIAS.test(alias)) return setError(ALIAS_RULE);
-    if (!EMAIL.test(email.trim())) return setError('Escribe un correo válido.');
-    if (password.length < 8) return setError('La contraseña necesita al menos 8 caracteres.');
-    if (!platform) return setError('Elige la plataforma en la que más juegas.');
-    if (!accepted) return setError('Marca la casilla de la política de privacidad para continuar.');
+    if (!EMAIL.test(email.trim())) return setError(tr('Escribe un correo válido.'));
+    if (password.length < 8) return setError(tr('La contraseña necesita al menos 8 caracteres.'));
+    if (!platform) return setError(tr('Elige la plataforma en la que más juegas.'));
+    if (!accepted) return setError(tr('Marca la casilla de la política de privacidad para continuar.'));
 
     setLoading(true);
     try {
@@ -62,25 +63,25 @@ export default function Register() {
   }
 
   return (
-    <AuthScreen title="Crea tu jugador">
-      <Field icon={AtSign} placeholder="Alias: letras, números, _ y ." maxLength={20} value={alias}
+    <AuthScreen title={tr('Crea tu jugador')}>
+      <Field icon={AtSign} placeholder={tr('Alias: letras, números, _ y .')} maxLength={20} value={alias}
         error={taken ? ALIAS_TAKEN : undefined}
         onChangeText={(v) => { setAlias(cleanAlias(v)); setTaken(false); }}
         onEndEditing={() => { if (ALIAS.test(alias)) isAvailable().then((ok) => setTaken(!ok)).catch(() => {}); }} />
-      <Field icon={Mail} placeholder="Correo electrónico" keyboardType="email-address"
+      <Field icon={Mail} placeholder={tr('Correo electrónico')} keyboardType="email-address"
         autoComplete="email" value={email} onChangeText={setEmail} />
-      <Field icon={Lock} placeholder="Contraseña (mínimo 8)" secureTextEntry autoComplete="new-password"
+      <Field icon={Lock} placeholder={tr('Contraseña (mínimo 8)')} secureTextEntry autoComplete="new-password"
         value={password} onChangeText={setPassword} onSubmitEditing={submit} />
-      <Text className="text-center text-sm text-slate-300">¿Dónde juegas principalmente?</Text>
+      <Text className="text-center text-sm text-slate-300">{tr('¿Dónde juegas principalmente?')}</Text>
       <PlatformPicker value={platform} onChange={setPlatform} />
       <ErrorNote message={error} />
       <Text className="text-center text-xs text-slate-500">
-        Te enviaremos un código por correo para verificar tu cuenta.
+        {tr('Te enviaremos un código por correo para verificar tu cuenta.')}
       </Text>
       <PrivacyCheck checked={accepted} onChange={(value) => { setAccepted(value); setError(null); }} />
-      <Button title="Registrarme" icon={UserPlus} onPress={submit} loading={loading} />
+      <Button title={tr('Registrarme')} icon={UserPlus} onPress={submit} loading={loading} />
       <TextLink href="/login">
-        <Text className="text-slate-400">¿Ya tienes cuenta? <Text className="font-bold text-cyan-300">Entra</Text></Text>
+        <Text className="text-slate-400">{tr('¿Ya tienes cuenta?')} <Text className="font-bold text-cyan-300">{tr('Entra')}</Text></Text>
       </TextLink>
     </AuthScreen>
   );

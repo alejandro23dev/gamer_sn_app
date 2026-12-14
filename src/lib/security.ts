@@ -1,6 +1,7 @@
 // Llamadas a la función nexo-auth (correos con Resend) y a la sesión única
 import { AuthCodeError, type Suspension } from './errors';
 import { supabase } from './supabase';
+import { lang } from './i18n';
 
 export type CodePurpose = 'verify' | 'reset' | 'login' | 'enable_2fa' | 'disable_2fa';
 
@@ -10,7 +11,7 @@ type Reply = { ok: boolean; error?: string; retry_after?: number; sent?: boolean
 export const RESEND_WAIT = 60;
 
 async function call(body: Record<string, unknown>): Promise<Reply> {
-  const { data, error } = await supabase.functions.invoke('nexo-auth', { body });
+  const { data, error } = await supabase.functions.invoke('nexo-auth', { body: { ...body, lang } });
   if (error) throw error;
   const reply = data as Reply | null;
   if (!reply?.ok) throw new AuthCodeError(reply?.error ?? 'server', reply?.retry_after);

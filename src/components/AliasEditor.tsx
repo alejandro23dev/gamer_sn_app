@@ -18,6 +18,7 @@ import { FREE_ALIAS_DAYS, PRO_ALIAS_DAYS, isPro } from '@/lib/pro';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Player } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export function AliasEditor({ profile }: { profile: Player }) {
   const { session, refreshProfile } = useAuth();
@@ -37,10 +38,10 @@ export function AliasEditor({ profile }: { profile: Player }) {
   async function save() {
     if (!ALIAS.test(value)) return setError(ALIAS_RULE);
     const accepted = await showDialog({
-      title: `¿Cambiar tu alias a ${value}?`,
-      message: `No podrás volver a cambiarlo hasta dentro de ${every} días.`,
-      confirmText: 'Cambiar',
-      cancelText: 'Cancelar',
+      title: tr('¿Cambiar tu alias a {alias}?', { alias: value }),
+      message: tr('No podrás volver a cambiarlo hasta dentro de {n} días.', { n: every }),
+      confirmText: tr('Cambiar'),
+      cancelText: tr('Cancelar'),
       icon: AtSign,
     });
     if (!accepted) return;
@@ -81,13 +82,13 @@ export function AliasEditor({ profile }: { profile: Player }) {
       </View>
       <Text className="px-1 text-xs leading-4 text-slate-500">
         {locked
-          ? `Podrás cambiar tu alias en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'}.`
+          ? tr(daysLeft === 1 ? 'Podrás cambiar tu alias en 1 día.' : 'Podrás cambiar tu alias en {n} días.', { n: daysLeft })
           : online
-            ? `Solo puedes cambiarlo una vez cada ${every} días.`
-            : 'Necesitas conexión para cambiar tu alias.'}
+            ? tr('Solo puedes cambiarlo una vez cada {n} días.', { n: every })
+            : tr('Necesitas conexión para cambiar tu alias.')}
       </Text>
       {changed && online && (
-        <Button title="Cambiar alias" icon={Check} loading={busy} onPress={save} />
+        <Button title={tr('Cambiar alias')} icon={Check} loading={busy} onPress={save} />
       )}
     </View>
   );

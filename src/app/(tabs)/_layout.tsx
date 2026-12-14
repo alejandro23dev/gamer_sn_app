@@ -6,6 +6,7 @@ import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { isPro } from '@/lib/pro';
 import { colors } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 export default function TabsLayout() {
   const { unread, unseen, friendships } = useAppData();
@@ -13,13 +14,13 @@ export default function TabsLayout() {
   const requests = friendships.filter((f) => f.status === 'pending' && f.addressee_id === session?.user.id).length;
 
   const tabs: Record<string, TabInfo> = {
-    index: { title: 'Inicio', icon: House },
-    games: { title: 'Juegos', icon: Gamepad2 },
+    index: { title: tr('Inicio'), icon: House },
+    games: { title: tr('Juegos'), icon: Gamepad2 },
     social: { title: 'Social', icon: Users, badge: requests },
     ranking: { title: 'Ranking', icon: Trophy, center: true, locked: !!profile && !isPro(profile) },
-    messages: { title: 'Mensajes', icon: MessageCircle, badge: unread },
-    notifications: { title: 'Notificaciones', icon: Bell, badge: unseen },
-    profile: { title: 'Perfil', icon: UserRound },
+    messages: { title: tr('Mensajes'), icon: MessageCircle, badge: unread },
+    notifications: { title: tr('Notificaciones'), icon: Bell, badge: unseen },
+    profile: { title: tr('Perfil'), icon: UserRound },
   };
 
   return (

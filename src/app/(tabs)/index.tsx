@@ -36,6 +36,7 @@ import type { Game, Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useOnline } from '@/hooks/useNetwork';
+import { tr, trKnown } from '@/lib/i18n';
 
 const GAP = 14;
 
@@ -154,12 +155,12 @@ export default function Home() {
         }>
         <View className="flex-row items-center gap-3 px-5 pb-4" style={{ paddingTop: insets.top + 12 }}>
           {profile && (
-            <Pressy label="Mi perfil" onPress={() => router.push('/profile')}>
+            <Pressy label={tr('Mi perfil')} onPress={() => router.push('/profile')}>
               <Avatar icon={profile.avatar_icon} color={profile.avatar_color} online player={profile} />
             </Pressy>
           )}
           <View className="flex-1">
-            <Text className="text-xs text-slate-300">Bienvenido</Text>
+            <Text className="text-xs text-slate-300">{tr('Bienvenido')}</Text>
             <View className="flex-row items-center gap-2">
               <Text className="shrink text-xl font-black text-white" numberOfLines={1}>{profile?.alias}</Text>
               <PlatformBadge platform={profile?.platform} size={20} />
@@ -198,14 +199,14 @@ export default function Home() {
             <Animated.View key={game.id} entering={FadeIn.duration(350)} style={{ paddingHorizontal: 20, paddingTop: 16 }}>
               <Text className="text-3xl font-black text-white">{game.title}</Text>
               <Text className="mb-3 mt-1 text-sm text-slate-300">
-                {game.genre} · {players.get(game.id) ?? 0} jugando ahora
+                {trKnown(game.genre)} · {tr('{n} jugando ahora', { n: players.get(game.id) ?? 0 })}
               </Text>
-              <Button title="Ver quién juega" icon={Users} onPress={() => router.push(`/game/${game.id}`)} />
+              <Button title={tr('Ver quién juega')} icon={Users} onPress={() => router.push(`/game/${game.id}`)} />
             </Animated.View>
           </>
         )}
 
-        <Section title="Amigos en línea" />
+        <Section title={tr('Amigos en línea')} />
         {!ready && !syncError ? (
           <FriendsSkeleton />
         ) : friends.length ? (
@@ -224,17 +225,17 @@ export default function Home() {
           </ScrollView>
         ) : (
           <Empty icon={Users} text={online
-            ? 'Ningún amigo conectado. Busca jugadores en Social.'
-            : 'Sin conexión no se puede saber quién está en línea.'} />
+            ? tr('Ningún amigo conectado. Busca jugadores en Social.')
+            : tr('Sin conexión no se puede saber quién está en línea.')} />
         )}
 
-        <Section title="Jugando ahora" />
+        <Section title={tr('Jugando ahora')} />
         {!data && !error ? (
           <RowsSkeleton count={3} />
         ) : data?.playing.length ? (
           data.playing.map((p, i) => <PlayerRow key={p.id} player={p} index={i} />)
         ) : (
-          <Empty icon={Gamepad2} text="Nadie está jugando ahora mismo. ¡Sé el primero!" />
+          <Empty icon={Gamepad2} text={tr('Nadie está jugando ahora mismo. ¡Sé el primero!')} />
         )}
       </ScrollView>
     </TabScene>

@@ -18,6 +18,7 @@ import { byPresence, friendAction, unwrap } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import type { Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
+import { tr } from '@/lib/i18n';
 
 const TABS = ['Amigos', 'En línea', 'Solicitudes', 'Buscar'] as const;
 type Tab = (typeof TABS)[number];
@@ -37,7 +38,7 @@ function Round({ onPress, label, children, tone = 'bg-white/10' }: {
 
 function FilterChip({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
   return (
-    <Pressy style={{ flex: 1 }} label={`Filtrar por ${label}`} onPress={onPress}>
+    <Pressy style={{ flex: 1 }} label={tr('Filtrar por {label}', { label })} onPress={onPress}>
       <View className={`flex-row items-center justify-between rounded-full border px-4 py-2.5 ${value ? 'border-cyan-400 bg-cyan-400/10' : 'border-white/10 bg-white/5'}`}>
         <Text className="flex-1 text-sm font-semibold text-white" numberOfLines={1}>{value || label}</Text>
         <ChevronDown size={16} color="#94a3b8" />
@@ -139,7 +140,7 @@ export default function Social() {
 
   const addButton = (p: Player) =>
     friendshipWith(p.id) ? null : (
-      <Round label={`Añadir a ${p.alias}`} tone="bg-indigo-500" onPress={() => act(() => friendAction(me, 'friend-request', p.id, p))}>
+      <Round label={tr('Añadir a {name}', { name: p.alias })} tone="bg-indigo-500" onPress={() => act(() => friendAction(me, 'friend-request', p.id, p))}>
         <UserPlus size={18} color="#fff" />
       </Round>
     );
@@ -150,13 +151,13 @@ export default function Social() {
   return (
     <TabScene name="social">
     <Background tint="#0e2a47">
-      <Header title="Social" subtitle={`Amigos en línea: ${accepted.filter((p) => p.is_online).length}`} />
+      <Header title="Social" subtitle={tr('Amigos en línea: {n}', { n: accepted.filter((p) => p.is_online).length })} />
       <View className="mx-5 mb-4 flex-row rounded-full bg-white/5 p-1">
-        {TABS.map((t) => (
-          <Pressy key={t} style={{ flex: 1 }} label={t} onPress={() => setTab(t)}
-            className={`items-center overflow-hidden rounded-full py-2 ${tab === t ? 'bg-indigo-500' : 'bg-transparent'}`}>
-            <Text className={`text-xs font-bold ${tab === t ? 'text-white' : 'text-slate-400'}`}>
-              {t}{t === 'Solicitudes' && incoming.length ? ` (${incoming.length})` : ''}
+        {TABS.map((option) => (
+          <Pressy key={option} style={{ flex: 1 }} label={tr(option)} onPress={() => setTab(option)}
+            className={`items-center overflow-hidden rounded-full py-2 ${tab === option ? 'bg-indigo-500' : 'bg-transparent'}`}>
+            <Text className={`text-xs font-bold ${tab === option ? 'text-white' : 'text-slate-400'}`}>
+              {tr(option)}{option === 'Solicitudes' && incoming.length ? ` (${incoming.length})` : ''}
             </Text>
           </Pressy>
         ))}
@@ -168,37 +169,37 @@ export default function Social() {
         {!data && !error && tab === 'En línea' && <RowsSkeleton count={6} />}
 
         {ready && tab === 'Amigos' &&
-          (accepted.length ? list(accepted) : <Empty icon={Users} text="Aún no tienes amigos. Usa Buscar para encontrarlos." />)}
+          (accepted.length ? list(accepted) : <Empty icon={Users} text={tr('Aún no tienes amigos. Usa Buscar para encontrarlos.')} />)}
 
         {data && tab === 'En línea' &&
-          (data.online.length ? list(data.online, addButton) : <Empty icon={Wifi} text="No hay otros jugadores conectados." />)}
+          (data.online.length ? list(data.online, addButton) : <Empty icon={Wifi} text={tr('No hay otros jugadores conectados.')} />)}
 
         {ready && tab === 'Solicitudes' && (
           <>
             {list(incoming, (p) => (
               <View className="flex-row gap-2">
-                <Round label="Aceptar" tone="bg-emerald-600" onPress={() => act(() => friendAction(me, 'friend-accept', p.id))}>
+                <Round label={tr('Aceptar')} tone="bg-emerald-600" onPress={() => act(() => friendAction(me, 'friend-accept', p.id))}>
                   <Check size={18} color="#fff" />
                 </Round>
-                <Round label="Rechazar" onPress={() => act(() => friendAction(me, 'friend-reject', p.id))}>
+                <Round label={tr('Rechazar')} onPress={() => act(() => friendAction(me, 'friend-reject', p.id))}>
                   <X size={18} color="#fff" />
                 </Round>
               </View>
             ))}
-            {outgoing.length > 0 && <Section title="Enviadas" />}
+            {outgoing.length > 0 && <Section title={tr('Enviadas')} />}
             {list(outgoing, (p) => (
-              <Round label="Cancelar" onPress={() => act(() => friendAction(me, 'friend-remove', p.id))}>
+              <Round label={tr('Cancelar')} onPress={() => act(() => friendAction(me, 'friend-remove', p.id))}>
                 <X size={18} color="#fff" />
               </Round>
             ))}
-            {!incoming.length && !outgoing.length && <Empty icon={UserPlus} text="No tienes solicitudes pendientes." />}
+            {!incoming.length && !outgoing.length && <Empty icon={UserPlus} text={tr('No tienes solicitudes pendientes.')} />}
           </>
         )}
 
         {tab === 'Buscar' && (
           <>
             <View className="px-5 pb-3">
-              <Field icon={Search} placeholder="Alias, gamertag, PSN ID o Steam" value={query} onChangeText={setQuery} />
+              <Field icon={Search} placeholder={tr('Alias, gamertag, PSN ID o Steam')} value={query} onChangeText={setQuery} />
             </View>
             <View className="px-5 pb-3">
               {/* tocar otra vez la elegida quita el filtro */}
@@ -206,27 +207,27 @@ export default function Social() {
                 onChange={(key) => setPlatform((current) => (current === key ? '' : key))} />
             </View>
             <View className="flex-row gap-2 px-5 pb-3">
-              <FilterChip label="País" value={country ? `${flag(country)} ${countryName(country)}` : ''} onPress={() => setPicker('country')} />
-              <FilterChip label="Idioma" value={languageName(language)} onPress={() => setPicker('language')} />
+              <FilterChip label={tr('País')} value={country ? `${flag(country)} ${countryName(country)}` : ''} onPress={() => setPicker('country')} />
+              <FilterChip label={tr('Idioma')} value={languageName(language)} onPress={() => setPicker('language')} />
             </View>
             {!online ? (
-              <Empty icon={Search} text="La búsqueda necesita conexión." />
+              <Empty icon={Search} text={tr('La búsqueda necesita conexión.')} />
             ) : searching && data?.query !== filters && !error ? (
               <RowsSkeleton count={4} />
             ) : searching && data?.found.length ? (
               list(data.found, addButton)
             ) : (
-              <Empty icon={Search} text={searching ? 'Sin resultados.' : 'Escribe 2 caracteres o elige plataforma, país o idioma.'} />
+              <Empty icon={Search} text={searching ? tr('Sin resultados.') : tr('Escribe 2 caracteres o elige plataforma, país o idioma.')} />
             )}
           </>
         )}
       </ScrollView>
       <PickerSheet
         visible={!!picker}
-        title={picker === 'country' ? 'Buscar por país' : 'Buscar por idioma'}
+        title={picker === 'country' ? tr('Buscar por país') : tr('Buscar por idioma')}
         options={picker === 'country' ? COUNTRIES : LANGUAGES}
         flags={picker === 'country'}
-        noneLabel="Cualquiera"
+        noneLabel={tr('Cualquiera')}
         selected={picker === 'country' ? country : language}
         onSelect={picker === 'country' ? setCountry : setLanguage}
         onClose={() => setPicker(null)}

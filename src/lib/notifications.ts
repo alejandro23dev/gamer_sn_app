@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 
 import { readSound, type SoundId } from './sounds';
 import { supabase } from './supabase';
+import { lang, tr } from './i18n';
 
 // La web y Expo Go en Android no admiten push: ahí no se carga el módulo.
 // La misma comprobación que hace expo-notifications antes de lanzar su error.
@@ -76,9 +77,9 @@ async function configure(api: typeof NotificationsType, sound: SoundId) {
   if (Platform.OS === 'android') {
     const custom = sound === 'default' ? undefined : `${sound}.wav`;
     const channels = [
-      { id: 'default', name: 'General', sound: undefined },
-      { id: channelId('messages', sound), name: 'Mensajes', sound: custom },
-      { id: channelId('friends', sound), name: 'Amistades', sound: custom },
+      { id: 'default', name: tr('General'), sound: undefined },
+      { id: channelId('messages', sound), name: tr('Mensajes'), sound: custom },
+      { id: channelId('friends', sound), name: tr('Amistades'), sound: custom },
     ];
     for (const channel of channels) {
       await api.setNotificationChannelAsync(channel.id, {
@@ -94,14 +95,14 @@ async function configure(api: typeof NotificationsType, sound: SoundId) {
   await api.setNotificationCategoryAsync('message', [
     {
       identifier: 'reply',
-      buttonTitle: 'Responder',
-      textInput: { placeholder: 'Escribe un mensaje', submitButtonTitle: 'Enviar' },
+      buttonTitle: tr('Responder'),
+      textInput: { placeholder: tr('Escribe un mensaje'), submitButtonTitle: tr('Enviar') },
       options: { opensAppToForeground: true },
     },
   ]);
   await api.setNotificationCategoryAsync('friendRequest', [
-    { identifier: 'accept', buttonTitle: 'Aceptar', options: { opensAppToForeground: true } },
-    { identifier: 'reject', buttonTitle: 'Rechazar', options: { opensAppToForeground: true, isDestructive: true } },
+    { identifier: 'accept', buttonTitle: tr('Aceptar'), options: { opensAppToForeground: true } },
+    { identifier: 'reject', buttonTitle: tr('Rechazar'), options: { opensAppToForeground: true, isDestructive: true } },
   ]);
 }
 
@@ -149,7 +150,9 @@ async function register({ ask = true, device }: RegisterOptions) {
 
   const { data } = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken: device });
   localStorage.setItem(TOKEN_KEY, data);
-  const { error } = await supabase.rpc('register_push_token', { p_token: data, p_sound: sound });
+  let { error } = await supabase.rpc('register_push_token', { p_token: data, p_sound: sound, p_lang: lang });
+  // la base de datos aún no admite el idioma (falta ejecutar db.sql): se registra sin él
+  if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('register_push_token', { p_token: data, p_sound: sound }));
   if (error) throw error;
   // solo cuando el servidor ya envía por los canales nuevos
   await removeOldChannels(Notifications, sound);

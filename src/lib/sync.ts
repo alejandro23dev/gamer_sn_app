@@ -9,6 +9,7 @@ import { overlayFriendships } from './overlay';
 import { checkSessionError, isDeleted } from './session';
 import { supabase } from './supabase';
 import type { Friendship, LinkedAccount, Message, Player } from './types';
+import { tr } from './i18n';
 
 type ServerState = {
   profile: Player;
@@ -41,12 +42,12 @@ async function syncProfile(owner: string, notices: string[]) {
   for (const r of state.rejected) {
     notices.push(
       r.field === 'alias' && r.reason === 'taken'
-        ? `${ALIAS_TAKEN} Se mantiene "${state.profile.alias}".`
+        ? tr('{error} Se mantiene "{alias}".', { error: ALIAS_TAKEN, alias: state.profile.alias })
         : r.reason === 'cooldown'
-          ? `Aún no puede volver a cambiar su alias. Se mantiene "${state.profile.alias}".`
+          ? tr('Aún no puede volver a cambiar su alias. Se mantiene "{alias}".', { alias: state.profile.alias })
           : r.reason === 'premium'
-            ? 'Ese avatar es solo para PRO Players.'
-            : 'No se pudo guardar un cambio de su perfil.',
+            ? tr('Ese avatar es solo para PRO Players.')
+            : tr('No se pudo guardar un cambio de su perfil.'),
     );
   }
 }
@@ -116,14 +117,14 @@ async function flush(owner: string, notices: string[]) {
     if (error && action.type !== 'read') { // un "leído" que no entra no es cosa del usuario
       notices.push(
         action.type === 'message'
-          ? `No se pudo entregar: "${action.payload.content.slice(0, 40)}"`
+          ? tr('No se pudo entregar: "{text}"', { text: action.payload.content.slice(0, 40) })
           : action.type === 'message-edit'
-            ? 'No se pudo editar el mensaje: solo es posible durante la primera hora y entre amigos.'
+            ? tr('No se pudo editar el mensaje: solo es posible durante la primera hora y entre amigos.')
             : action.type === 'message-delete'
-              ? 'No se pudo eliminar el mensaje: solo es posible durante la primera hora.'
+              ? tr('No se pudo eliminar el mensaje: solo es posible durante la primera hora.')
               : action.type === 'notification-delete'
-                ? 'No se pudo eliminar la notificación.'
-                : 'Una acción de amistad no se pudo completar.',
+                ? tr('No se pudo eliminar la notificación.')
+                : tr('Una acción de amistad no se pudo completar.'),
       );
     }
     if (!error) keepFriendship(owner, action);

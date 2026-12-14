@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { longPress, tap } from '@/lib/haptics';
 import { colors } from '@/lib/theme';
+import { tr, type TextKey } from '@/lib/i18n';
 
 type PressyProps = {
   onPress?: () => void;
@@ -84,7 +85,7 @@ export function Header({ title, badge, subtitle, back, right }: {
   return (
     <View className="flex-row items-center gap-3 px-5 pb-3" style={{ paddingTop: insets.top + 10 }}>
       {back && (
-        <Pressy label="Volver" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        <Pressy label={tr('Volver')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           className="h-10 w-10 items-center justify-center rounded-full bg-white/10">
           <ChevronLeft color="#fff" size={22} />
         </Pressy>
@@ -207,7 +208,7 @@ export function Empty({ icon: Icon, text }: { icon: LucideIcon; text: string }) 
 }
 
 /** Pestañas dentro de una pantalla */
-export function Segmented<T extends string>({ options, value, onChange }: {
+export function Segmented<T extends TextKey>({ options, value, onChange }: {
   options: readonly T[];
   value: T;
   onChange: (next: T) => void;
@@ -215,12 +216,12 @@ export function Segmented<T extends string>({ options, value, onChange }: {
   return (
     <View className="mx-5 flex-row rounded-full bg-white/5 p-1">
       {options.map((option) => (
-        <Pressy key={option} style={{ flex: 1 }} label={option} onPress={() => onChange(option)}
+        <Pressy key={option} style={{ flex: 1 }} label={tr(option)} onPress={() => onChange(option)}
           // Android: con fondo y recorte siempre puestos, al cambiar de pestaña no pierde las esquinas
           className={`items-center overflow-hidden rounded-full py-2.5 ${value === option ? 'bg-indigo-500' : 'bg-transparent'}`}>
           <Text numberOfLines={1} adjustsFontSizeToFit
             className={`${options.length > 3 ? 'text-xs' : 'text-sm'} font-bold ${value === option ? 'text-white' : 'text-slate-400'}`}>
-            {option}
+            {tr(option)}
           </Text>
         </Pressy>
       ))}

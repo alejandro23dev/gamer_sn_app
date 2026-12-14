@@ -7,6 +7,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } fr
 import { Empty } from './ui';
 import { useOnline } from '@/hooks/useNetwork';
 import { COVER_RATIO } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 /** Bloque que "respira" */
 export function Bone({ w = '100%', h, r = 10, style }: {
@@ -26,8 +27,8 @@ export function Bone({ w = '100%', h, r = 10, style }: {
 /** Sin conexión no tiene sentido fingir que se está cargando */
 function Loader({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const online = useOnline();
-  if (!online) return <Empty icon={WifiOff} text="Sin conexión y todavía no hay datos guardados." />;
-  return <View accessible accessibilityLabel="Cargando" style={style}>{children}</View>;
+  if (!online) return <Empty icon={WifiOff} text={tr('Sin conexión y todavía no hay datos guardados.')} />;
+  return <View accessible accessibilityLabel={tr('Cargando')} style={style}>{children}</View>;
 }
 
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);

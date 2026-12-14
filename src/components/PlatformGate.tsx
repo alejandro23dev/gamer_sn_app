@@ -7,6 +7,7 @@ import { PlatformPicker } from './platforms';
 import { Background, Button } from './ui';
 import { useAuth } from '@/context/Auth';
 import { setPending } from '@/lib/local';
+import { tr } from '@/lib/i18n';
 
 /** Pide la plataforma principal a quien creó su cuenta antes de que existiera */
 export function PlatformGate() {
@@ -26,13 +27,13 @@ export function PlatformGate() {
       <Background>
         <View className="flex-1 justify-center gap-5 px-6">
           <View className="gap-2">
-            <Text className="text-center text-3xl font-black text-white">¿Dónde juegas?</Text>
+            <Text className="text-center text-3xl font-black text-white">{tr('¿Dónde juegas?')}</Text>
             <Text className="text-center text-slate-300">
-              Elige tu plataforma principal. Su logo se verá junto a tu nombre.
+              {tr('Elige tu plataforma principal. Su logo se verá junto a tu nombre.')}
             </Text>
           </View>
           <PlatformPicker value={choice} onChange={setChoice} />
-          <Button title="Continuar" icon={Check} disabled={!choice} onPress={save} />
+          <Button title={tr('Continuar')} icon={Check} disabled={!choice} onPress={save} />
         </View>
       </Background>
     </Animated.View>

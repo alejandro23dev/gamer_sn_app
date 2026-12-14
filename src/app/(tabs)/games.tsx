@@ -15,6 +15,7 @@ import { unwrap } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { COVER_RATIO } from '@/lib/theme';
 import { useCached } from '@/hooks/useCached';
+import { tr, trKnown } from '@/lib/i18n';
 
 export default function Games() {
   const { games, syncError } = useAppData();
@@ -33,16 +34,16 @@ export default function Games() {
 
   const term = query.trim().toLowerCase();
   const list = games
-    .filter((g) => `${g.title} ${g.genre}`.toLowerCase().includes(term))
+    .filter((g) => `${g.title} ${trKnown(g.genre)}`.toLowerCase().includes(term))
     // Primero tus favoritos y después los que tienen gente jugando
     .sort((a, b) => byFavorite(a, b) || (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0));
 
   return (
     <TabScene name="games">
     <Background>
-      <Header title="Juegos" subtitle="Elige uno y mira quién está jugando" />
+      <Header title={tr('Juegos')} subtitle={tr('Elige uno y mira quién está jugando')} />
       <View className="px-5 pb-3">
-        <Field icon={Search} placeholder="Buscar juego o género" value={query} onChangeText={setQuery} />
+        <Field icon={Search} placeholder={tr('Buscar juego o género')} value={query} onChangeText={setQuery} />
       </View>
       <ErrorNote message={error ?? syncError} />
       <FlatList showsVerticalScrollIndicator={false}
@@ -57,7 +58,7 @@ export default function Games() {
         ListEmptyComponent={
           !games.length && !syncError
             ? <View style={{ marginHorizontal: -20 }}><GridSkeleton columns={columns} cell={cell} /></View>
-            : <Empty icon={Gamepad2} text="No hay juegos que coincidan." />
+            : <Empty icon={Gamepad2} text={tr('No hay juegos que coincidan.')} />
         }
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 11) * 40)} style={{ width: cell }}>

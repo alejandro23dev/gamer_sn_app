@@ -13,6 +13,7 @@ import { Pressy } from './ui';
 import { useOnline } from '@/hooks/useNetwork';
 import { colors } from '@/lib/theme';
 import type { Game } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 const MUTED_KEY = 'trailer-muted';
 
@@ -95,7 +96,7 @@ export function GameHero({ game }: { game: Game }) {
       {/* por encima del degradado, para que no lo oscurezca */}
       {ready && (
         <Animated.View entering={FadeIn.duration(250)} style={{ position: 'absolute', right: 16, bottom: 12 }}>
-          <Pressy label={muted ? 'Activar sonido' : 'Silenciar'} onPress={toggleSound}
+          <Pressy label={muted ? tr('Activar sonido') : tr('Silenciar')} onPress={toggleSound}
             className="h-10 w-10 items-center justify-center rounded-full bg-black/60">
             <Icon color="#fff" size={20} />
           </Pressy>

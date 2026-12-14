@@ -8,6 +8,7 @@ import { Sheet } from './Sheet';
 import { Pressy } from './ui';
 import { registerPush } from '@/lib/notifications';
 import { SOUNDS, readSound, saveSound } from '@/lib/sounds';
+import { tr } from '@/lib/i18n';
 
 export function SoundSetting() {
   const [selected, setSelected] = useState(readSound);
@@ -37,16 +38,16 @@ export function SoundSetting() {
 
   return (
     <>
-      <Pressy label={`Sonido de notificación: ${current.name}`} onPress={() => setOpen(true)}>
+      <Pressy label={tr('Sonido de notificación: {name}', { name: current.name })} onPress={() => setOpen(true)}>
         <View className="mx-5 mb-4 flex-row items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
           <Volume2 size={19} color="#22d3ee" />
-          <Text className="flex-1 text-base text-white">Sonido</Text>
+          <Text className="flex-1 text-base text-white">{tr('Sonido')}</Text>
           <Text className="text-sm font-bold text-cyan-300">{current.name}</Text>
           <ChevronRight size={18} color="#64748b" />
         </View>
       </Pressy>
 
-      <Sheet visible={open} title="Sonido de notificación" onClose={close}>
+      <Sheet visible={open} title={tr('Sonido de notificación')} onClose={close}>
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 4 }}>
           {SOUNDS.map((sound) => (
             <Pressy key={sound.id} label={sound.name} onPress={() => choose(sound)}>

@@ -18,6 +18,7 @@ import { tap } from '@/lib/haptics';
 import { readCache, writeCache } from '@/lib/local';
 import { RESEND_WAIT, sendCode, verifyCode } from '@/lib/security';
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 export function TwoFactor({ email }: { email: string }) {
   const online = useOnline();
@@ -49,15 +50,15 @@ export function TwoFactor({ email }: { email: string }) {
 
   // por qué no se puede tocar el interruptor
   const blockedBy = !online
-    ? 'Necesitas conexión para cambiarlo.'
-    : enabled === null ? (checkError ?? 'Comprobando el estado…') : null;
+    ? tr('Necesitas conexión para cambiarlo.')
+    : enabled === null ? (checkError ?? tr('Comprobando el estado…')) : null;
 
   const purpose = (next: boolean) => (next ? 'enable_2fa' : 'disable_2fa');
 
   /** Envía el código y abre el panel donde se escribe */
   async function begin(next: boolean) {
     if (!online) {
-      showDialog({ title: 'Sin conexión', message: OFFLINE_ERROR });
+      showDialog({ title: tr('Sin conexión'), message: OFFLINE_ERROR });
       return;
     }
     tap();
@@ -73,7 +74,7 @@ export function TwoFactor({ email }: { email: string }) {
       if (e instanceof AuthCodeError && (e.code === 'already_enabled' || e.code === 'not_enabled')) {
         setEnabled(e.code === 'already_enabled');
       }
-      showDialog({ title: 'No se pudo enviar el código', message: friendlyError(e), danger: true });
+      showDialog({ title: tr('No se pudo enviar el código'), message: friendlyError(e), danger: true });
     }
     setBusy(false);
   }
@@ -94,7 +95,7 @@ export function TwoFactor({ email }: { email: string }) {
 
   async function confirm() {
     if (target === null) return;
-    if (!/^\d{6}$/.test(code)) return setError('Escribe el código de 6 dígitos.');
+    if (!/^\d{6}$/.test(code)) return setError(tr('Escribe el código de 6 dígitos.'));
     setBusy(true);
     setError(null);
     try {
@@ -102,10 +103,10 @@ export function TwoFactor({ email }: { email: string }) {
       setEnabled(target);
       setTarget(null);
       showDialog({
-        title: target ? 'Verificación activada' : 'Verificación desactivada',
+        title: target ? tr('Verificación activada') : tr('Verificación desactivada'),
         message: target
-          ? 'Desde ahora, al iniciar sesión te pediremos un código que enviaremos a tu correo.'
-          : 'Ya no te pediremos un código al iniciar sesión.',
+          ? tr('Desde ahora, al iniciar sesión te pediremos un código que enviaremos a tu correo.')
+          : tr('Ya no te pediremos un código al iniciar sesión.'),
         icon: target ? ShieldCheck : ShieldOff,
       });
     } catch (e) {
@@ -119,14 +120,14 @@ export function TwoFactor({ email }: { email: string }) {
       <View className="flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
         {enabled ? <ShieldCheck size={22} color="#34d399" /> : <ShieldOff size={22} color="#64748b" />}
         <View className="flex-1">
-          <Text className="text-base font-bold text-white">Verificación en dos pasos</Text>
+          <Text className="text-base font-bold text-white">{tr('Verificación en dos pasos')}</Text>
           <Text className="text-xs leading-4 text-slate-400">
             {enabled
-              ? 'Al iniciar sesión te pedimos, además, un código que enviamos a tu correo.'
-              : 'Añade un código por correo al iniciar sesión para proteger tu cuenta.'}
+              ? tr('Al iniciar sesión te pedimos, además, un código que enviamos a tu correo.')
+              : tr('Añade un código por correo al iniciar sesión para proteger tu cuenta.')}
           </Text>
         </View>
-        <Switch accessibilityLabel="Verificación en dos pasos" value={!!enabled}
+        <Switch accessibilityLabel={tr('Verificación en dos pasos')} value={!!enabled}
           disabled={enabled === null || busy || !online}
           trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
           onValueChange={begin} />
@@ -134,16 +135,16 @@ export function TwoFactor({ email }: { email: string }) {
       {blockedBy && <Text className="px-1 text-xs leading-4 text-slate-500">{blockedBy}</Text>}
 
       <Sheet visible={target !== null} onClose={() => setTarget(null)}
-        title={target ? 'Activar verificación' : 'Desactivar verificación'}>
+        title={target ? tr('Activar verificación') : tr('Desactivar verificación')}>
         <View className="gap-3 px-5 pb-2">
           <Text className="text-base leading-6 text-slate-300">
-            Hemos enviado un código de 6 dígitos a <Text className="font-bold text-white">{email}</Text>.
-            Escríbelo para {target ? 'activar' : 'desactivar'} la verificación en dos pasos.
+            {tr('Hemos enviado un código de 6 dígitos a')} <Text className="font-bold text-white">{email}</Text>.
+            {tr(target ? 'Escríbelo para activar la verificación en dos pasos.' : 'Escríbelo para desactivar la verificación en dos pasos.')}
           </Text>
           <CodeInput value={code} onChange={setCode} onSubmit={confirm} />
           <ErrorNote message={error} />
-          <Button title="Confirmar" icon={ShieldCheck} onPress={confirm} loading={busy} />
-          <Button title={wait ? `Reenviar código (${wait} s)` : 'Reenviar código'} icon={RefreshCw} variant="ghost"
+          <Button title={tr('Confirmar')} icon={ShieldCheck} onPress={confirm} loading={busy} />
+          <Button title={wait ? tr('Reenviar código ({n} s)', { n: wait }) : tr('Reenviar código')} icon={RefreshCw} variant="ghost"
             disabled={wait > 0 || busy} onPress={resend} />
         </View>
       </Sheet>

@@ -13,6 +13,7 @@ import { friendlyError } from '@/lib/errors';
 import { success } from '@/lib/haptics';
 import { writeCache } from '@/lib/local';
 import { supabase } from '@/lib/supabase';
+import { tr } from '@/lib/i18n';
 
 type Reward = {
   /** días seguidos reclamados */
@@ -36,7 +37,7 @@ async function dailyReward(claim: boolean): Promise<Reward> {
   })) as Reward;
 }
 
-const days = (n: number) => `${n} ${n === 1 ? 'día' : 'días'}`;
+const days = (n: number) => tr(n === 1 ? '1 día' : '{n} días', { n });
 
 /** Racha diaria de GP. Solo se puede reclamar con conexión */
 export function DailyReward() {
@@ -84,14 +85,14 @@ export function DailyReward() {
           </View>
           <View className="flex-1">
             <Text className="text-base font-black text-white">
-              {data.streak > 0 ? `Racha de ${days(data.streak)}` : 'Recompensa diaria'}
+              {data.streak > 0 ? tr('Racha de {days}', { days: days(data.streak) }) : tr('Recompensa diaria')}
             </Text>
             <Text className="text-xs text-slate-300">
               {!online
-                ? 'Conéctate a internet para reclamarla.'
+                ? tr('Conéctate a internet para reclamarla.')
                 : data.can_claim
-                  ? `Dura ${cycle} días: después vuelve a empezar. Si faltas un día, también.`
-                  : `Reclamada hoy. Vuelve mañana por ${data.next_points} GP.`}
+                  ? tr('Dura {n} días: después vuelve a empezar. Si faltas un día, también.', { n: cycle })
+                  : tr('Reclamada hoy. Vuelve mañana por {n} GP.', { n: data.next_points })}
             </Text>
           </View>
           {won > 0 && !data.can_claim ? (
@@ -109,7 +110,7 @@ export function DailyReward() {
               {Array.from({ length: cycle }, (_, i) => i + 1).map((day) => (
                 <View key={day} className={`flex-1 items-center rounded-2xl border py-2 ${
                   day === today ? 'border-amber-300 bg-amber-400/20' : 'border-white/10 bg-white/5'}`}>
-                  <Text className="text-[10px] text-slate-400">Día {day}</Text>
+                  <Text className="text-[10px] text-slate-400">{tr('Día {n}', { n: day })}</Text>
                   {day < today ? (
                     <Check size={16} color="#34d399" />
                   ) : (
@@ -120,7 +121,7 @@ export function DailyReward() {
                 </View>
               ))}
             </View>
-            <Button title={`Reclamar ${data.next_points} GP`} icon={Gift} loading={busy} onPress={claim} />
+            <Button title={tr('Reclamar {n} GP', { n: data.next_points })} icon={Gift} loading={busy} onPress={claim} />
           </>
         )}
         <ErrorNote message={claimError} />

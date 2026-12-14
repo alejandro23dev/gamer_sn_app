@@ -8,6 +8,7 @@ import { registerPush } from './notifications';
 import { claimSession, currentSessionId, notifyPasswordChanged } from './security';
 import { suspendSessionChecks } from './session';
 import { SUPABASE_KEY, SUPABASE_URL, supabase } from './supabase';
+import { tr } from './i18n';
 
 const isolated = () =>
   createClient(SUPABASE_URL, SUPABASE_KEY, {
@@ -21,8 +22,8 @@ const isolated = () =>
   });
 
 export function checkNewPassword(password: string, repeated: string): string | null {
-  if (password.length < 8) return 'La contraseña necesita al menos 8 caracteres.';
-  if (password !== repeated) return 'Las contraseñas no coinciden.';
+  if (password.length < 8) return tr('La contraseña necesita al menos 8 caracteres.');
+  if (password !== repeated) return tr('Las contraseñas no coinciden.');
   return null;
 }
 
@@ -31,7 +32,7 @@ export async function changePassword(email: string, current: string, next: strin
   const client = isolated();
   const check = await client.auth.signInWithPassword({ email, password: current });
   if (check.error) {
-    return check.error.code === 'invalid_credentials' ? 'La contraseña actual no es correcta.' : friendlyError(check.error);
+    return check.error.code === 'invalid_credentials' ? tr('La contraseña actual no es correcta.') : friendlyError(check.error);
   }
   const { error } = await client.auth.updateUser({ password: next });
   if (error) return friendlyError(error);

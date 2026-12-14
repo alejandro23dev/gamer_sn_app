@@ -14,6 +14,7 @@ import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Game, Player } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export function InviteSheet({ game, visible, onClose }: { game: Game; visible: boolean; onClose: () => void }) {
   const { session } = useAuth();
@@ -46,9 +47,9 @@ export function InviteSheet({ game, visible, onClose }: { game: Game; visible: b
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Invitar a un amigo">
+    <Sheet visible={visible} onClose={onClose} title={tr('Invitar a un amigo')}>
       <Text className="px-5 pb-2 text-sm text-slate-400">
-        Le llegará un mensaje para jugar contigo a <Text className="font-bold text-slate-200">{game.title}</Text>.
+        {tr('Le llegará un mensaje para jugar contigo a')} <Text className="font-bold text-slate-200">{game.title}</Text>.
       </Text>
       <ErrorNote message={error} />
       {friends.length ? (
@@ -58,13 +59,13 @@ export function InviteSheet({ game, visible, onClose }: { game: Game; visible: b
             return (
               <PlayerRow key={friend.id} player={friend} index={i}
                 right={
-                  <Pressy label={`Invitar a ${friend.alias}`} disabled={done || sending !== null}
+                  <Pressy label={tr('Invitar a {name}', { name: friend.alias })} disabled={done || sending !== null}
                     onPress={() => invite(friend)}
                     className={`h-10 flex-row items-center gap-1.5 rounded-full px-4 ${done ? 'bg-emerald-600/30' : 'bg-indigo-500'}`}>
                     {done ? <Check size={16} color="#6ee7b7" /> : <Send size={16} color="#fff" />}
                     <View>
                       <Text className={`text-sm font-bold ${done ? 'text-emerald-200' : 'text-white'}`}>
-                        {done ? 'Enviada' : sending === friend.id ? 'Enviando…' : 'Invitar'}
+                        {done ? tr('Enviada') : sending === friend.id ? tr('Enviando…') : tr('Invitar')}
                       </Text>
                     </View>
                   </Pressy>
@@ -73,7 +74,7 @@ export function InviteSheet({ game, visible, onClose }: { game: Game; visible: b
           })}
         </ScrollView>
       ) : (
-        <Empty icon={Users} text="Aún no tienes amigos a los que invitar. Añádelos desde Social." />
+        <Empty icon={Users} text={tr('Aún no tienes amigos a los que invitar. Añádelos desde Social.')} />
       )}
     </Sheet>
   );

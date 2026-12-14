@@ -119,50 +119,90 @@ async function twoFactorOn(userId: string) {
 
 // ---------- correos ----------
 
-const SUBJECTS: Record<Mail, string> = {
-  verify: 'Verifica tu correo en Players',
-  reset: 'Código para cambiar tu contraseña',
-  login: 'Tu código de acceso a Players',
-  enable_2fa: 'Activa la verificación en dos pasos',
-  disable_2fa: 'Desactiva la verificación en dos pasos',
-  password_changed: 'Tu contraseña de Players ha cambiado',
+type Lang = 'es' | 'en';
+
+const MAIL = {
+  es: {
+    subjects: {
+      verify: 'Verifica tu correo en Players',
+      reset: 'Código para cambiar tu contraseña',
+      login: 'Tu código de acceso a Players',
+      enable_2fa: 'Activa la verificación en dos pasos',
+      disable_2fa: 'Desactiva la verificación en dos pasos',
+      password_changed: 'Tu contraseña de Players ha cambiado',
+    },
+    intro: {
+      verify: 'Bienvenido a Players. Escribe este código en la app para verificar tu correo y empezar a jugar.',
+      reset: 'Has pedido cambiar tu contraseña. Escribe este código en la app para elegir una nueva.',
+      login: 'Alguien ha iniciado sesión en tu cuenta. Escribe este código en la app para confirmar que eres tú.',
+      enable_2fa: 'Escribe este código en la app para activar la verificación en dos pasos.',
+      disable_2fa: 'Escribe este código en la app para desactivar la verificación en dos pasos.',
+      password_changed: '',
+    },
+    expires: (minutes: number) => `El código caduca en ${minutes} minutos y solo sirve una vez.`,
+    ignore: 'Si no has sido tú, ignora este correo: nadie podrá entrar sin el código',
+    changePassword: '. Te recomendamos cambiar tu contraseña',
+    changed: 'La contraseña de tu cuenta se ha cambiado hace un momento y se han cerrado todas las sesiones abiertas.',
+    recover: 'Si no has sido tú, usa «¿Olvidaste tu contraseña?» en la app para recuperar tu cuenta cuanto antes.',
+    footer: 'Este mensaje se envió automáticamente: no respondas a este correo.',
+    yourCode: 'Tu código',
+    textExpires: (minutes: number) => `Caduca en ${minutes} minutos. Si no has sido tú, ignora este correo.`,
+    textChanged: 'La contraseña de tu cuenta de Players se ha cambiado y se han cerrado todas las sesiones. Si no has sido tú, recupera tu cuenta desde la app.',
+  },
+  en: {
+    subjects: {
+      verify: 'Verify your email for Players',
+      reset: 'Code to change your password',
+      login: 'Your Players sign-in code',
+      enable_2fa: 'Turn on two-step verification',
+      disable_2fa: 'Turn off two-step verification',
+      password_changed: 'Your Players password has changed',
+    },
+    intro: {
+      verify: 'Welcome to Players. Enter this code in the app to verify your email and start playing.',
+      reset: 'You asked to change your password. Enter this code in the app to choose a new one.',
+      login: 'Someone signed in to your account. Enter this code in the app to confirm it was you.',
+      enable_2fa: 'Enter this code in the app to turn on two-step verification.',
+      disable_2fa: 'Enter this code in the app to turn off two-step verification.',
+      password_changed: '',
+    },
+    expires: (minutes: number) => `The code expires in ${minutes} minutes and can only be used once.`,
+    ignore: "If this wasn't you, ignore this email: nobody can get in without the code",
+    changePassword: '. We recommend changing your password',
+    changed: 'Your account password was just changed and all open sessions have been closed.',
+    recover: "If this wasn't you, use “Forgot your password?” in the app to recover your account as soon as possible.",
+    footer: 'This message was sent automatically: please do not reply.',
+    yourCode: 'Your code',
+    textExpires: (minutes: number) => `It expires in ${minutes} minutes. If this wasn't you, ignore this email.`,
+    textChanged: "Your Players account password was changed and all sessions were closed. If this wasn't you, recover your account from the app.",
+  },
 };
 
-const INTRO: Record<Mail, string> = {
-  verify: 'Bienvenido a Players. Escribe este código en la app para verificar tu correo y empezar a jugar.',
-  reset: 'Has pedido cambiar tu contraseña. Escribe este código en la app para elegir una nueva.',
-  login: 'Alguien ha iniciado sesión en tu cuenta. Escribe este código en la app para confirmar que eres tú.',
-  enable_2fa: 'Escribe este código en la app para activar la verificación en dos pasos.',
-  disable_2fa: 'Escribe este código en la app para desactivar la verificación en dos pasos.',
-  password_changed: '',
-};
-
-function render(kind: Mail, code?: string) {
+function render(lang: Lang, kind: Mail, code?: string) {
+  const t = MAIL[lang];
   const minutes = CODE_TTL / 60;
   const body = code
-    ? `<p style="margin:0 0 20px;color:#cbd5e1;font-size:15px;line-height:24px">${INTRO[kind]}</p>
+    ? `<p style="margin:0 0 20px;color:#cbd5e1;font-size:15px;line-height:24px">${t.intro[kind]}</p>
        <div style="margin:0 0 20px;padding:18px 0;border-radius:16px;background:#111633;border:1px solid #2a3070;text-align:center;font-size:36px;font-weight:800;letter-spacing:10px;color:#ffffff;font-family:'Courier New',monospace">${code}</div>
-       <p style="margin:0 0 8px;color:#94a3b8;font-size:13px;line-height:20px">El código caduca en ${minutes} minutos y solo sirve una vez.</p>
-       <p style="margin:0;color:#94a3b8;font-size:13px;line-height:20px">Si no has sido tú, ignora este correo: nadie podrá entrar sin el código${kind === 'login' ? '. Te recomendamos cambiar tu contraseña' : ''}.</p>`
-    : `<p style="margin:0 0 12px;color:#cbd5e1;font-size:15px;line-height:24px">La contraseña de tu cuenta se ha cambiado hace un momento y se han cerrado todas las sesiones abiertas.</p>
-       <p style="margin:0;color:#94a3b8;font-size:13px;line-height:20px">Si no has sido tú, usa «¿Olvidaste tu contraseña?» en la app para recuperar tu cuenta cuanto antes.</p>`;
+       <p style="margin:0 0 8px;color:#94a3b8;font-size:13px;line-height:20px">${t.expires(minutes)}</p>
+       <p style="margin:0;color:#94a3b8;font-size:13px;line-height:20px">${t.ignore}${kind === 'login' ? t.changePassword : ''}.</p>`
+    : `<p style="margin:0 0 12px;color:#cbd5e1;font-size:15px;line-height:24px">${t.changed}</p>
+       <p style="margin:0;color:#94a3b8;font-size:13px;line-height:20px">${t.recover}</p>`;
 
-  const html = `<!doctype html><html lang="es"><body style="margin:0;padding:24px 12px;background:#05060f;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+  const html = `<!doctype html><html lang="${lang}"><body style="margin:0;padding:24px 12px;background:#05060f;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
     <table role="presentation" width="100%" style="max-width:460px" cellpadding="0" cellspacing="0">
       <tr><td align="center" style="padding:8px 0 20px;font-size:22px;font-weight:900;letter-spacing:4px;color:#22d3ee">PLAYERS</td></tr>
       <tr><td style="padding:28px;border-radius:24px;background:#0b0e24;border:1px solid #1e2350">
-        <h1 style="margin:0 0 14px;font-size:21px;line-height:28px;color:#ffffff">${SUBJECTS[kind]}</h1>
+        <h1 style="margin:0 0 14px;font-size:21px;line-height:28px;color:#ffffff">${t.subjects[kind]}</h1>
         ${body}
       </td></tr>
-      <tr><td align="center" style="padding:18px 0 0;color:#64748b;font-size:12px">Este mensaje se envió automáticamente: no respondas a este correo.</td></tr>
+      <tr><td align="center" style="padding:18px 0 0;color:#64748b;font-size:12px">${t.footer}</td></tr>
     </table>
   </td></tr></table></body></html>`;
 
-  const text = code
-    ? `${INTRO[kind]}\n\nTu código: ${code}\n\nCaduca en ${minutes} minutos. Si no has sido tú, ignora este correo.`
-    : 'La contraseña de tu cuenta de Players se ha cambiado y se han cerrado todas las sesiones. Si no has sido tú, recupera tu cuenta desde la app.';
-  return { html, text };
+  const text = code ? `${t.intro[kind]}\n\n${t.yourCode}: ${code}\n\n${t.textExpires(minutes)}` : t.textChanged;
+  return { subject: t.subjects[kind], html, text };
 }
 
 /**
@@ -170,11 +210,11 @@ function render(kind: Mail, code?: string) {
  * Cada intento queda registrado en email_requests, salga o no.
  */
 async function deliver(opts: {
-  kind: Mail; email: string;
+  kind: Mail; email: string; lang: Lang;
   /** null = no hay a quién enviar (cuenta inexistente o en otro estado): se cuenta y registra igual, pero no sale nada */
   userId: string | null; ip: string;
 }): Promise<{ ok: true } | { ok: false; error: 'rate_limited' | 'send_failed' | 'server'; retry_after?: number }> {
-  const { kind, email, userId, ip } = opts;
+  const { kind, email, userId, ip, lang } = opts;
   const address = email.toLowerCase();
   const withCode = kind !== 'password_changed';
 
@@ -211,11 +251,11 @@ async function deliver(opts: {
   }
 
   try {
-    const { html, text } = render(kind, code);
+    const { subject, html, text } = render(lang, kind, code);
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from: FROM, to: [address], subject: SUBJECTS[kind], html, text }),
+      body: JSON.stringify({ from: FROM, to: [address], subject, html, text }),
     });
     if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
   } catch (e) {
@@ -229,6 +269,9 @@ async function deliver(opts: {
 }
 
 // ---------- acciones ----------
+
+/** Idioma de la app que llama; las versiones que no lo envían están en español */
+const langOf = (body: Record<string, unknown>): Lang => (body.lang === 'en' ? 'en' : 'es');
 
 async function register(body: Record<string, unknown>, ip: string) {
   const email = String(body.email ?? '').trim().toLowerCase();
@@ -271,7 +314,7 @@ async function register(body: Record<string, unknown>, ip: string) {
     return fail(again.data ? 'alias_taken' : 'server');
   }
 
-  const sent = await deliver({ kind: 'verify', email, userId: data.user.id, ip });
+  const sent = await deliver({ kind: 'verify', email, userId: data.user.id, ip, lang: langOf(body) });
   // La cuenta ya existe: aunque el correo no salga, la app pasa a la pantalla del código y allí se reenvía
   return reply({ ok: true, sent: sent.ok, retry_after: (!sent.ok && sent.retry_after) || 60 });
 }
@@ -287,7 +330,7 @@ async function send(req: Request, body: Record<string, unknown>, ip: string) {
     const user = (found as { id: string; confirmed: boolean }[] | null)?.[0];
     const eligible = !!user && (purpose === 'verify' ? !user.confirmed : user.confirmed);
     // Existan o no, los límites se aplican igual y la respuesta es la misma: no se revela quién está registrado
-    const result = await deliver({ kind: purpose, email, userId: eligible ? user!.id : null, ip });
+    const result = await deliver({ kind: purpose, email, userId: eligible ? user!.id : null, ip, lang: langOf(body) });
     return result.ok ? reply({ ok: true, retry_after: 60 }) : fail(result.error, { retry_after: result.retry_after });
   }
 
@@ -302,7 +345,7 @@ async function send(req: Request, body: Record<string, unknown>, ip: string) {
     if (purpose === 'enable_2fa' && enabled) return fail('already_enabled');
     if (purpose === 'disable_2fa' && !enabled) return fail('not_enabled');
 
-    const result = await deliver({ kind: purpose, email: me.email, userId: me.id, ip });
+    const result = await deliver({ kind: purpose, email: me.email, userId: me.id, ip, lang: langOf(body) });
     return result.ok ? reply({ ok: true, retry_after: 60 }) : fail(result.error, { retry_after: result.retry_after });
   }
 
@@ -369,7 +412,7 @@ async function verify(req: Request, body: Record<string, unknown>, ip: string) {
       const { error } = await admin.auth.admin.updateUserById(userId, { password: String(body.password) });
       if (error) return fail(error.code === 'weak_password' ? 'weak_password' : 'server');
       await admin.rpc('revoke_user_sessions', { p_user: userId });
-      deliver({ kind: 'password_changed', email, userId, ip }).catch(() => {});
+      deliver({ kind: 'password_changed', email, userId, ip, lang: langOf(body) }).catch(() => {});
       break;
     }
     case 'login': {
@@ -387,10 +430,10 @@ async function verify(req: Request, body: Record<string, unknown>, ip: string) {
   return reply({ ok: true });
 }
 
-async function notifyPasswordChanged(req: Request, ip: string) {
+async function notifyPasswordChanged(req: Request, ip: string, lang: Lang) {
   const me = await caller(req);
   if (!me) return fail('unauthorized');
-  const result = await deliver({ kind: 'password_changed', email: me.email, userId: me.id, ip });
+  const result = await deliver({ kind: 'password_changed', email: me.email, userId: me.id, ip, lang });
   return result.ok ? reply({ ok: true }) : fail(result.error, { retry_after: result.retry_after });
 }
 
@@ -409,7 +452,7 @@ Deno.serve(async (req) => {
       case 'register': return await register(body, ip);
       case 'send': return await send(req, body, ip);
       case 'verify': return await verify(req, body, ip);
-      case 'notify_password_changed': return await notifyPasswordChanged(req, ip);
+      case 'notify_password_changed': return await notifyPasswordChanged(req, ip, langOf(body));
       default: return fail('invalid_request');
     }
   } catch (e) {

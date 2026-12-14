@@ -18,6 +18,7 @@ import { useOnline } from '@/hooks/useNetwork';
 import { tap } from '@/lib/haptics';
 import { colors } from '@/lib/theme';
 import { readTour, saveTour, tourTargets } from '@/lib/tour';
+import { tr } from '@/lib/i18n';
 
 type Step = {
   route: '/' | '/games' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
@@ -29,32 +30,32 @@ type Step = {
 
 const STEPS: Step[] = [
   {
-    route: '/', tab: 'index', title: '¡Bienvenido a Players!',
-    text: 'En Inicio tienes tus GP, la recompensa diaria, tus juegos y los amigos en línea.',
+    route: '/', tab: 'index', title: tr('¡Bienvenido a Players!'),
+    text: tr('En Inicio tienes tus GP, la recompensa diaria, tus juegos y los amigos en línea.'),
   },
   {
-    route: '/games', tab: 'games', title: 'Juegos',
-    text: 'Entra en uno y pulsa «Estoy jugando»: tus amigos reciben un aviso y puedes invitarlos.',
+    route: '/games', tab: 'games', title: tr('Juegos'),
+    text: tr('Entra en uno y pulsa «Estoy jugando»: tus amigos reciben un aviso y puedes invitarlos.'),
   },
   {
     route: '/social', tab: 'social', title: 'Social',
-    text: 'Tus amigos, las solicitudes y el buscador de jugadores.',
+    text: tr('Tus amigos, las solicitudes y el buscador de jugadores.'),
   },
   {
     route: '/ranking', tab: 'ranking', title: 'Ranking',
-    text: 'Los PRO Player compiten por sus GP. Puedes hacerte PRO desde tu perfil.',
+    text: tr('Los PRO Player compiten por sus GP. Puedes hacerte PRO desde tu perfil.'),
   },
   {
-    route: '/messages', tab: 'messages', title: 'Mensajes',
-    text: 'Chatea con tus amigos. Trata a todos con respeto: desde su perfil puedes reportar o bloquear.',
+    route: '/messages', tab: 'messages', title: tr('Mensajes'),
+    text: tr('Chatea con tus amigos. Trata a todos con respeto: desde su perfil puedes reportar o bloquear.'),
   },
   {
-    route: '/notifications', tab: 'notifications', title: 'Notificaciones',
-    text: 'Mensajes, solicitudes y cuándo se ponen a jugar tus amigos.',
+    route: '/notifications', tab: 'notifications', title: tr('Notificaciones'),
+    text: tr('Mensajes, solicitudes y cuándo se ponen a jugar tus amigos.'),
   },
   {
-    route: '/profile', tab: 'profile', title: 'Tu perfil',
-    text: 'Elige tu avatar, añade tus cuentas de juego y ajusta tu privacidad y seguridad.',
+    route: '/profile', tab: 'profile', title: tr('Tu perfil'),
+    text: tr('Elige tu avatar, añade tus cuentas de juego y ajusta tu privacidad y seguridad.'),
   },
 ];
 
@@ -244,7 +245,7 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
           <Animated.View entering={FadeIn.duration(220)}>
             {light && <View style={[styles.arrow, { left: arrowX, bottom: -ARROW / 2 }]} />}
             <View className="gap-3 rounded-[26px] border border-white/10 bg-panel p-5">
-              <View className="flex-row items-center gap-1" accessibilityLabel={`Paso ${index + 1} de ${STEPS.length}`}>
+              <View className="flex-row items-center gap-1" accessibilityLabel={tr('Paso {i} de {n}', { i: index + 1, n: STEPS.length })}>
                 {STEPS.map((s, i) => (
                   <View key={s.title}
                     style={{ height: 6, borderRadius: 3, width: i === index ? 18 : 6, backgroundColor: i <= index ? colors.cyan : '#ffffff2e' }} />
@@ -258,12 +259,12 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
               </ScrollView>
               <View className="mt-1 flex-row items-center justify-between gap-3">
                 {first ? <View /> : (
-                  <Pressy label="Anterior" onPress={() => go(index - 1)} className="py-3 pr-4">
-                    <Text className="text-base font-bold text-slate-400">Anterior</Text>
+                  <Pressy label={tr('Anterior')} onPress={() => go(index - 1)} className="py-3 pr-4">
+                    <Text className="text-base font-bold text-slate-400">{tr('Anterior')}</Text>
                   </Pressy>
                 )}
                 <View style={first ? { flex: 1 } : { minWidth: 150 }}>
-                  <Button title={last ? 'Empezar a jugar' : 'Siguiente'} onPress={() => go(index + 1)} />
+                  <Button title={last ? tr('Empezar a jugar') : tr('Siguiente')} onPress={() => go(index + 1)} />
                 </View>
               </View>
             </View>

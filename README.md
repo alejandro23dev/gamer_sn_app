@@ -204,6 +204,18 @@ delete from public.rate_limits where key like '%:correo@ejemplo.com';
 delete from auth.users where lower(email) = 'correo@ejemplo.com';
 ```
 
+## Idiomas
+
+La app usa el idioma del teléfono: español si está en español y, con cualquier otro, inglés.
+
+- Los textos se escriben en español dentro de `tr('…')` y su traducción va en `src/lib/en.ts`. El
+  typecheck falla si a un `tr()` le falta la traducción.
+- Lo que se rellena va entre llaves: `tr('Racha de {days}', { days })`.
+- Las descripciones en inglés de los juegos están en `games.description_en`. Si añades un juego, rellena
+  también esa columna (vacía, se muestra en español). Los géneros nuevos se traducen en `en.ts`.
+- Los avisos push salen en el idioma del teléfono que los recibe (`db.sql`) y los correos en el de la app
+  que los pide (`nexo-auth`).
+
 ## Notificaciones push
 
 | Aviso | Botones | Al tocarlo |

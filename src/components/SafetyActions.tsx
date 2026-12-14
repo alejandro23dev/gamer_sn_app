@@ -13,6 +13,7 @@ import { friendlyError } from '@/lib/errors';
 import { REPORT_REASONS, blockUser, reportUser, type ReportReason } from '@/lib/moderation';
 import { colors } from '@/lib/theme';
 import type { Player } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 export function SafetyActions({ player }: { player: Player }) {
   const { session } = useAuth();
@@ -33,18 +34,18 @@ export function SafetyActions({ player }: { player: Player }) {
       else router.replace('/');
       refresh();
     } catch (e) {
-      showDialog({ title: 'No se pudo bloquear', message: friendlyError(e), danger: true });
+      showDialog({ title: tr('No se pudo bloquear'), message: friendlyError(e), danger: true });
       setBusy(null);
     }
   }
 
   async function confirmBlock() {
     const accepted = await showDialog({
-      title: `¿Bloquear a ${player.alias}?`,
-      message: 'No podrá escribirte, enviarte solicitudes ni verte, dejaréis de ser amigos y el chat desaparecerá. '
-        + 'Puedes desbloquearlo en Perfil > Seguridad.',
-      confirmText: 'Bloquear',
-      cancelText: 'Cancelar',
+      title: tr('¿Bloquear a {name}?', { name: player.alias }),
+      message: tr('No podrá escribirte, enviarte solicitudes ni verte, dejaréis de ser amigos y el chat desaparecerá. ')
+        + tr('Puedes desbloquearlo en Perfil > Seguridad.'),
+      confirmText: tr('Bloquear'),
+      cancelText: tr('Cancelar'),
       danger: true,
       icon: Ban,
     });
@@ -59,20 +60,20 @@ export function SafetyActions({ player }: { player: Player }) {
   }
 
   async function sendReport() {
-    if (!reason) return setError('Elige un motivo.');
+    if (!reason) return setError(tr('Elige un motivo.'));
     setBusy('report');
     setError(null);
     try {
       const result = await reportUser(player.id, reason, details.trim());
       if (result === 'rate_limited') {
-        setError('Has enviado muchos reportes. Inténtalo de nuevo más tarde.');
+        setError(tr('Has enviado muchos reportes. Inténtalo de nuevo más tarde.'));
       } else {
         setReporting(false);
         const accepted = await showDialog({
-          title: 'Reporte enviado',
-          message: `Lo revisaremos. ¿Quieres además bloquear a ${player.alias}?`,
-          confirmText: 'Bloquear',
-          cancelText: 'Ahora no',
+          title: tr('Reporte enviado'),
+          message: tr('Lo revisaremos. ¿Quieres además bloquear a {name}?', { name: player.alias }),
+          confirmText: tr('Bloquear'),
+          cancelText: tr('Ahora no'),
           icon: Flag,
         });
         if (accepted) return await block();
@@ -86,13 +87,13 @@ export function SafetyActions({ player }: { player: Player }) {
   return (
     <View className="flex-row gap-2.5">
       <View className="flex-1">
-        <Button title="Reportar" icon={Flag} variant="ghost" disabled={!!busy} onPress={openReport} />
+        <Button title={tr('Reportar')} icon={Flag} variant="ghost" disabled={!!busy} onPress={openReport} />
       </View>
       <View className="flex-1">
-        <Button title="Bloquear" icon={Ban} variant="danger" loading={busy === 'block'} onPress={confirmBlock} />
+        <Button title={tr('Bloquear')} icon={Ban} variant="danger" loading={busy === 'block'} onPress={confirmBlock} />
       </View>
 
-      <Sheet visible={reporting} title={`Reportar a ${player.alias}`} onClose={() => setReporting(false)}>
+      <Sheet visible={reporting} title={tr('Reportar a {name}', { name: player.alias })} onClose={() => setReporting(false)}>
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 8 }}>
           {REPORT_REASONS.map((r) => (
@@ -106,13 +107,13 @@ export function SafetyActions({ player }: { player: Player }) {
           <TextInput
             className="rounded-2xl border border-white/10 bg-white/5 px-4"
             style={{ minHeight: 80, color: '#fff', fontSize: 16, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' }}
-            placeholder="Cuéntanos qué ha pasado (opcional)" placeholderTextColor={colors.muted}
+            placeholder={tr('Cuéntanos qué ha pasado (opcional)')} placeholderTextColor={colors.muted}
             value={details} onChangeText={setDetails} multiline maxLength={500} />
           <Text className="text-xs leading-4 text-slate-500">
-            Se enviará junto con los últimos mensajes de vuestro chat para poder revisarlo. No se le avisa.
+            {tr('Se enviará junto con los últimos mensajes de vuestro chat para poder revisarlo. No se le avisa.')}
           </Text>
           <ErrorNote message={error} />
-          <Button title="Enviar reporte" icon={Send} loading={busy === 'report'} onPress={sendReport} />
+          <Button title={tr('Enviar reporte')} icon={Send} loading={busy === 'report'} onPress={sendReport} />
         </ScrollView>
       </Sheet>
     </View>

@@ -18,21 +18,22 @@ import { FREE_ALIAS_DAYS, PRO_ALIAS_DAYS, PRO_DAYS, RENEW_DAYS, isPro } from '@/
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import type { Player } from '@/lib/types';
+import { tr } from '@/lib/i18n';
 
 const GOLD = '#fbbf24';
 
 const FREE = [
-  'Todas las funciones para encontrar con quién jugar',
-  'Avatares básicos',
-  `Cambiar el alias cada ${FREE_ALIAS_DAYS} días`,
+  tr('Todas las funciones para encontrar con quién jugar'),
+  tr('Avatares básicos'),
+  tr('Cambiar el alias cada {n} días', { n: FREE_ALIAS_DAYS }),
 ];
 const PRO = [
-  'Sin anuncios',
-  '10 avatares exclusivos',
-  'Insignia del mando de oro en tu avatar',
-  `Cambiar el alias cada ${PRO_ALIAS_DAYS} días`,
-  'Sales el primero en las búsquedas',
-  'Apareces en el ranking de jugadores y puedes verlo',
+  tr('Sin anuncios'),
+  tr('10 avatares exclusivos'),
+  tr('Insignia del mando de oro en tu avatar'),
+  tr('Cambiar el alias cada {n} días', { n: PRO_ALIAS_DAYS }),
+  tr('Sales el primero en las búsquedas'),
+  tr('Apareces en el ranking de jugadores y puedes verlo'),
 ];
 
 type Result = { result: 'ok' | 'not_enough' | 'too_early'; gp: number; pro_until: string | null };
@@ -54,7 +55,7 @@ function Plan({ name, price, current, gold, features, children }: {
           <Text className={`flex-1 text-xl font-black ${gold ? 'text-amber-200' : 'text-white'}`}>{name}</Text>
           {current && (
             <Text className="overflow-hidden rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
-              Tu plan
+              {tr('Tu plan')}
             </Text>
           )}
         </View>
@@ -87,10 +88,10 @@ export function Subscription({ profile }: { profile: Player }) {
 
   async function buy() {
     const accepted = await showDialog({
-      title: pro ? '¿Renovar PRO Player?' : '¿Hacerte PRO Player?',
-      message: `Se descontarán ${price} GP de tu saldo. Dura ${PRO_DAYS} días y no se renueva solo.`,
-      confirmText: `Pagar ${price} GP`,
-      cancelText: 'Cancelar',
+      title: pro ? tr('¿Renovar PRO Player?') : tr('¿Hacerte PRO Player?'),
+      message: tr('Se descontarán {price} GP de tu saldo. Dura {days} días y no se renueva solo.', { price: price ?? 0, days: PRO_DAYS }),
+      confirmText: tr('Pagar {price} GP', { price: price ?? 0 }),
+      cancelText: tr('Cancelar'),
       icon: Crown,
     });
     if (!accepted) return;
@@ -102,11 +103,11 @@ export function Subscription({ profile }: { profile: Player }) {
       // se ve al momento; la sincronización trae el resto
       writeCache(me, 'profile', { ...readCache<Player>(me, 'profile'), gp, pro_until });
       refreshProfile().then(refresh);
-      if (result === 'not_enough') setError('No tienes GP suficientes.');
+      if (result === 'not_enough') setError(tr('No tienes GP suficientes.'));
       if (result === 'ok') {
         showDialog({
-          title: '¡Ya eres PRO Player!',
-          message: 'Ya tienes tu insignia, los avatares exclusivos, el ranking y la app sin anuncios.',
+          title: tr('¡Ya eres PRO Player!'),
+          message: tr('Ya tienes tu insignia, los avatares exclusivos, el ranking y la app sin anuncios.'),
           icon: Crown,
         });
       }
@@ -118,13 +119,13 @@ export function Subscription({ profile }: { profile: Player }) {
   }
 
   const note = !online
-    ? 'Necesitas conexión para suscribirte.'
+    ? tr('Necesitas conexión para suscribirte.')
     : price === null
-      ? 'Cargando el precio…'
+      ? tr('Cargando el precio…')
       : !canBuy
-        ? `Podrás renovar cuando queden ${RENEW_DAYS} días o menos.`
+        ? tr('Podrás renovar cuando queden {n} días o menos.', { n: RENEW_DAYS })
         : missing
-          ? `Te faltan ${missing} GP. Reclama tu racha cada día para conseguirlos.`
+          ? tr('Te faltan {n} GP. Reclama tu racha cada día para conseguirlos.', { n: missing })
           : null;
 
   return (
@@ -134,7 +135,7 @@ export function Subscription({ profile }: { profile: Player }) {
           <View className="flex-row items-center gap-2">
             <Hexagon size={18} color={GOLD} fill={GOLD} />
             <Text className="text-3xl font-black text-white">{price ?? '—'}</Text>
-            <Text className="text-sm text-slate-300">GP al mes ({PRO_DAYS} días)</Text>
+            <Text className="text-sm text-slate-300">{tr('GP al mes ({n} días)', { n: PRO_DAYS })}</Text>
           </View>
         )}>
         <View className="flex-row justify-center gap-4 py-2">
@@ -145,18 +146,18 @@ export function Subscription({ profile }: { profile: Player }) {
         </View>
         {pro && (
           <Text className="text-center text-sm font-bold text-amber-200">
-            Activo {days === 1 ? '1 día más' : `${days} días más`}
+            {tr('Activo')} {tr(days === 1 ? '1 día más' : '{n} días más', { n: days })}
           </Text>
         )}
         <ErrorNote message={error} />
         {canBuy && (
-          <Button title={price === null ? 'Hacerme PRO' : `${pro ? 'Renovar' : 'Hacerme PRO'} por ${price} GP`}
+          <Button title={price === null ? tr('Hacerme PRO') : tr(pro ? 'Renovar por {price} GP' : 'Hacerme PRO por {price} GP', { price })}
             icon={Crown} loading={busy} disabled={!online || price === null || missing > 0} onPress={buy} />
         )}
         {note && <Text className="text-center text-xs leading-4 text-slate-400">{note}</Text>}
       </Plan>
       <Plan name="Player" current={!pro} features={FREE}
-        price={<Text className="text-3xl font-black text-white">Gratis</Text>} />
+        price={<Text className="text-3xl font-black text-white">{tr('Gratis')}</Text>} />
     </View>
   );
 }

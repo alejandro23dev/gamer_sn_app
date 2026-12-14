@@ -53,7 +53,13 @@
       "expo-sqlite",
       "expo-image",
       "expo-status-bar",
-      "expo-video"
+      "expo-video",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": ["es", "en"]
+        }
+      ]
     ],
     "scheme": "playersapp",
     "backgroundColor": "#05060f",

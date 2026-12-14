@@ -6,6 +6,8 @@ import { ScrollView, Text, View } from 'react-native';
 import { Sheet } from './Sheet';
 import { Button } from './ui';
 import type { Bubble } from '@/lib/overlay';
+import { locale, tr } from '@/lib/i18n';
+import { localizeContent } from '@/lib/serverText';
 
 export const TICK = { sent: '#a5b4fc', read: '#67e8f9' };
 
@@ -18,10 +20,10 @@ export function Ticks({ message, size = 14 }: { message: Bubble; size?: number }
 
 function when(value: string | number) {
   const date = new Date(value);
-  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   return date.toDateString() === new Date().toDateString()
-    ? `Hoy, ${time}`
-    : `${date.toLocaleDateString([], { day: 'numeric', month: 'short' })}, ${time}`;
+    ? tr('Hoy, {time}', { time })
+    : `${date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}, ${time}`;
 }
 
 function Row({ icon: Icon, color, label, value }: { icon: LucideIcon; color: string; label: string; value: string }) {
@@ -49,43 +51,43 @@ export function MessageSheet({ message, editable, onEdit, onDelete, onClose }: {
   };
 
   return (
-    <Sheet visible={!!message} title={confirming ? '¿Eliminar mensaje?' : 'Info del mensaje'} onClose={close}>
+    <Sheet visible={!!message} title={confirming ? tr('¿Eliminar mensaje?') : tr('Info del mensaje')} onClose={close}>
       {message && (
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 8, gap: 12 }}>
           <View className="max-w-[85%] self-end rounded-3xl rounded-br-md bg-indigo-500 px-4 py-2.5">
             <Text className={`text-base ${message.deleted ? 'italic text-indigo-200' : 'text-white'}`} numberOfLines={4}>
-              {message.deleted ? 'Eliminaste este mensaje' : message.content}
+              {message.deleted ? tr('Eliminaste este mensaje') : localizeContent(message.content)}
             </Text>
           </View>
 
           {confirming ? (
             <>
               <Text className="text-base text-slate-300">
-                Se eliminará para los dos. En el chat quedará indicado que borraste un mensaje.
+                {tr('Se eliminará para los dos. En el chat quedará indicado que borraste un mensaje.')}
               </Text>
-              <Button title="Eliminar" icon={Trash2} variant="danger"
+              <Button title={tr('Eliminar')} icon={Trash2} variant="danger"
                 onPress={() => { setConfirming(false); onDelete(); }} />
-              <Button title="Cancelar" variant="ghost" onPress={() => setConfirming(false)} />
+              <Button title={tr('Cancelar')} variant="ghost" onPress={() => setConfirming(false)} />
             </>
           ) : (
             <>
               <View className="rounded-2xl bg-white/5 px-4">
-                <Row icon={CheckCheck} color={TICK.read} label="Leído"
-                  value={message.readAt ? when(message.readAt) : 'Aún no'} />
-                <Row icon={CheckCheck} color={TICK.sent} label="Recibido"
-                  value={message.deliveredAt ? when(message.deliveredAt) : 'Aún no'} />
-                <Row icon={message.pending ? Clock : Check} color={TICK.sent} label="Enviado"
-                  value={message.pending ? 'Esperando conexión' : when(message.at)} />
+                <Row icon={CheckCheck} color={TICK.read} label={tr('Leído')}
+                  value={message.readAt ? when(message.readAt) : tr('Aún no')} />
+                <Row icon={CheckCheck} color={TICK.sent} label={tr('Recibido')}
+                  value={message.deliveredAt ? when(message.deliveredAt) : tr('Aún no')} />
+                <Row icon={message.pending ? Clock : Check} color={TICK.sent} label={tr('Enviado')}
+                  value={message.pending ? tr('Esperando conexión') : when(message.at)} />
               </View>
               {!message.deleted && editable && (
                 <>
-                  <Button title="Editar" icon={Pencil} variant="ghost" onPress={onEdit} />
-                  <Button title="Eliminar" icon={Trash2} variant="danger" onPress={() => setConfirming(true)} />
+                  <Button title={tr('Editar')} icon={Pencil} variant="ghost" onPress={onEdit} />
+                  <Button title={tr('Eliminar')} icon={Trash2} variant="danger" onPress={() => setConfirming(true)} />
                 </>
               )}
               {!message.deleted && !editable && (
                 <Text className="text-center text-xs text-slate-500">
-                  Pasada una hora ya no se puede editar ni eliminar.
+                  {tr('Pasada una hora ya no se puede editar ni eliminar.')}
                 </Text>
               )}
             </>

@@ -22,6 +22,8 @@ import { supabase } from '@/lib/supabase';
 import { COVER_RATIO } from '@/lib/theme';
 import type { Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
+import { tr, trKnown } from '@/lib/i18n';
+import { gameDescription } from '@/lib/serverText';
 
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -69,20 +71,20 @@ export default function GameScreen() {
               <View className="flex-1 pb-1" pointerEvents="box-none">
                 <Text className="text-2xl font-black text-white">{game.title}</Text>
                 <Text className="text-xs text-slate-300">
-                  {[game.genre, game.release_year].filter(Boolean).join(' · ')}
+                  {[trKnown(game.genre), game.release_year].filter(Boolean).join(' · ')}
                 </Text>
                 <GameInfo game={game} />
               </View>
             </View>
             <Animated.View entering={FadeInDown.delay(100)} style={{ paddingHorizontal: 20, paddingTop: 16, gap: 14 }}>
               <GamePlatforms names={game.platforms} />
-              <Text className="leading-6 text-slate-300">{game.description}</Text>
-              <Button title={playingThis ? 'Dejar de jugar' : 'Estoy jugando'} icon={playingThis ? Power : Play}
+              <Text className="leading-6 text-slate-300">{gameDescription(game)}</Text>
+              <Button title={playingThis ? tr('Dejar de jugar') : tr('Estoy jugando')} icon={playingThis ? Power : Play}
                 variant={playingThis ? 'ghost' : 'primary'} loading={busy} onPress={toggle} />
               {/* solo mientras se juega: la invitación es "ven a jugar conmigo" */}
               {playingThis && (
                 <Animated.View entering={FadeInDown.duration(250)}>
-                  <Button title="Invitar a un amigo" icon={UserPlus} onPress={() => setInviting(true)} />
+                  <Button title={tr('Invitar a un amigo')} icon={UserPlus} onPress={() => setInviting(true)} />
                 </Animated.View>
               )}
             </Animated.View>
@@ -91,15 +93,15 @@ export default function GameScreen() {
           <GameSkeleton />
         )}
 
-        <Section title={data ? `Jugando ahora (${data.length})` : 'Jugando ahora'} />
+        <Section title={data ? tr('Jugando ahora ({n})', { n: data.length }) : tr('Jugando ahora')} />
         <ErrorNote message={error} />
         {!data && !error && <RowsSkeleton count={3} />}
         {data?.map((p, i) => <PlayerRow key={p.id} player={p} index={i} />)}
-        {data?.length === 0 && <Empty icon={Gamepad2} text="Nadie más está jugando ahora." />}
+        {data?.length === 0 && <Empty icon={Gamepad2} text={tr('Nadie más está jugando ahora.')} />}
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 16, top: insets.top + 8 }}>
-        <Pressy label="Volver" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+        <Pressy label={tr('Volver')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
           className="h-10 w-10 items-center justify-center rounded-full bg-black/60">
           <ChevronLeft color="#fff" size={22} />
         </Pressy>

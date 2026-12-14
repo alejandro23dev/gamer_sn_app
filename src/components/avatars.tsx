@@ -1,6 +1,7 @@
 // Personajes originales dibujados en SVG (lienzo 100x100). Se ven nítidos a cualquier tamaño.
 import type { ReactNode } from 'react';
 import { Circle, Ellipse, G, Path, Rect } from 'react-native-svg';
+import { tr } from '@/lib/i18n';
 
 const INK = '#14152b';
 
@@ -770,16 +771,16 @@ const art = {
 export type AvatarKey = keyof typeof art;
 
 const NAMES: Record<AvatarKey, string> = {
-  robot: 'Robot', ninja: 'Ninja', astronaut: 'Astronauta', alien: 'Alienígena', wizard: 'Mago',
-  knight: 'Caballero', cat: 'Gata gamer', fox: 'Zorro', dragon: 'Dragón', panda: 'Panda',
-  ghost: 'Fantasma', pirate: 'Pirata', viking: 'Vikinga', streamer: 'Streamer', frog: 'Rana rey',
-  bear: 'Oso', bunny: 'Conejo', owl: 'Búho', penguin: 'Pingüino', unicorn: 'Unicornio',
-  skull: 'Calavera', zombie: 'Zombi', vampire: 'Vampiro', hero: 'Superhéroe', cowboy: 'Vaquero',
-  samurai: 'Samurái', pilot: 'Piloto', hacker: 'Hacker', dino: 'Dinosaurio', shark: 'Tiburón',
-  octopus: 'Pulpo', elf: 'Elfa', witch: 'Bruja', king: 'Rey', cyclops: 'Cíclope',
-  'pro-phoenix': 'Fénix', 'pro-cyborg': 'Cíborg', 'pro-demon': 'Demonio', 'pro-angel': 'Ángel',
-  'pro-tiger': 'Tigre', 'pro-wolf': 'Lobo', 'pro-mecha': 'Mecha dorado', 'pro-pharaoh': 'Faraón',
-  'pro-kitsune': 'Kitsune', 'pro-lion': 'León',
+  robot: 'Robot', ninja: 'Ninja', astronaut: tr('Astronauta'), alien: tr('Alienígena'), wizard: tr('Mago'),
+  knight: tr('Caballero'), cat: tr('Gata gamer'), fox: tr('Zorro'), dragon: tr('Dragón'), panda: 'Panda',
+  ghost: tr('Fantasma'), pirate: tr('Pirata'), viking: tr('Vikinga'), streamer: 'Streamer', frog: tr('Rana rey'),
+  bear: tr('Oso'), bunny: tr('Conejo'), owl: tr('Búho'), penguin: tr('Pingüino'), unicorn: tr('Unicornio'),
+  skull: tr('Calavera'), zombie: tr('Zombi'), vampire: tr('Vampiro'), hero: tr('Superhéroe'), cowboy: tr('Vaquero'),
+  samurai: tr('Samurái'), pilot: tr('Piloto'), hacker: 'Hacker', dino: tr('Dinosaurio'), shark: tr('Tiburón'),
+  octopus: tr('Pulpo'), elf: tr('Elfa'), witch: tr('Bruja'), king: tr('Rey'), cyclops: tr('Cíclope'),
+  'pro-phoenix': tr('Fénix'), 'pro-cyborg': tr('Cíborg'), 'pro-demon': tr('Demonio'), 'pro-angel': tr('Ángel'),
+  'pro-tiger': tr('Tigre'), 'pro-wolf': tr('Lobo'), 'pro-mecha': tr('Mecha dorado'), 'pro-pharaoh': tr('Faraón'),
+  'pro-kitsune': 'Kitsune', 'pro-lion': tr('León'),
 };
 
 export const isPremiumAvatar = (key: string) => !!key?.startsWith('pro-'); // sin dato no es premium

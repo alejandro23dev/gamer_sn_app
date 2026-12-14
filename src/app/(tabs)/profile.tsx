@@ -36,6 +36,7 @@ import { overlayAccounts } from '@/lib/overlay';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
 import { isPro } from '@/lib/pro';
 import type { LinkedAccount, Player, Provider } from '@/lib/types';
+import { lang, tr, trKnown } from '@/lib/i18n';
 
 const DEFAULT_BIO = 'Estoy en Players!'; // igual que en db.sql
 
@@ -45,7 +46,7 @@ type Picker = 'country' | 'lang_primary' | 'lang_secondary';
 
 function HelpButton({ name, onPress }: { name: string; onPress: () => void }) {
   return (
-    <Pressy label={`Cómo enlazar ${name}`} onPress={onPress}
+    <Pressy label={tr('Cómo enlazar {name}', { name })} onPress={onPress}
       className="h-9 w-9 items-center justify-center rounded-full bg-cyan-400/15">
       <CircleHelp size={20} color="#22d3ee" />
     </Pressy>
@@ -58,7 +59,7 @@ function CopyAccount({ provider, name, value }: { provider: Provider; name: stri
   const copy = text
     ? accountView({ user_id: '', provider, external_id: text, external_name: text, verified: false }).copy
     : '';
-  return <CopyButton text={copy} label={`Copiar tu cuenta de ${name}`} />;
+  return <CopyButton text={copy} label={tr('Copiar tu cuenta de {name}', { name })} />;
 }
 
 function PlatformCard({ name, onHelp, children }: { name: string; onHelp: () => void; children: ReactNode }) {
@@ -112,7 +113,7 @@ function ProfileForm({ profile }: { profile: Player }) {
   const { tab: requested } = useLocalSearchParams<{ tab?: string }>();
   useFocusEffect(
     useCallback(() => {
-      const next = TABS.find((t) => t === requested);
+      const next = TABS.find((item) => item === requested);
       if (!next) return;
       setTab(next);
       router.setParams({ tab: undefined });
@@ -137,7 +138,8 @@ function ProfileForm({ profile }: { profile: Player }) {
   };
 
   // Si se deja vacía, vuelve la frase por defecto
-  const bio = useAutoSave(profile.bio, async (value) => simple('bio')(value.trim() ? value : DEFAULT_BIO));
+  const defaultBio = lang === 'en' && profile.bio === DEFAULT_BIO;
+  const bio = useAutoSave(defaultBio ? '' : profile.bio, async (value) => simple('bio')(value.trim() ? value : DEFAULT_BIO));
 
   const avatar = useAutoSave(`${profile.avatar_icon}|${profile.avatar_color}`, async (value) => {
     const [icon, color] = value.split('|');
@@ -170,12 +172,12 @@ function ProfileForm({ profile }: { profile: Player }) {
   async function confirmSignOut() {
     const waiting = countPending(me);
     const accepted = await showDialog({
-      title: '¿Cerrar sesión?',
+      title: tr('¿Cerrar sesión?'),
       message: waiting
-        ? `Tiene cambios sin subir (${waiting}). Se conservarán y se subirán cuando vuelva a entrar.`
-        : 'Tendrá que escribir su correo y contraseña para volver a entrar.',
-      confirmText: 'Aceptar',
-      cancelText: 'Cancelar',
+        ? tr('Tiene cambios sin subir ({n}). Se conservarán y se subirán cuando vuelva a entrar.', { n: waiting })
+        : tr('Tendrá que escribir su correo y contraseña para volver a entrar.'),
+      confirmText: tr('Aceptar'),
+      cancelText: tr('Cancelar'),
       danger: true,
       icon: LogOut,
     });
@@ -187,7 +189,7 @@ function ProfileForm({ profile }: { profile: Player }) {
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: tabSpace }}>
         <View className="items-center gap-2 pt-3">
-          <Pressy label="Cambiar avatar y color" onPress={() => setAvatarOpen(true)}>
+          <Pressy label={tr('Cambiar avatar y color')} onPress={() => setAvatarOpen(true)}>
             <Avatar icon={icon} color={color} size={112} player={profile} />
             <View className="absolute -bottom-1 -right-1 h-10 w-10 items-center justify-center rounded-full border-4 border-night bg-cyan-500">
               <Pencil size={15} color="#fff" />
@@ -196,7 +198,7 @@ function ProfileForm({ profile }: { profile: Player }) {
           <View className="flex-row items-center gap-2 px-6">
             <Text className="shrink text-2xl font-black text-white" numberOfLines={1}>{profile.alias}</Text>
             {/* el alias es único: con él basta para que te encuentren */}
-            <CopyButton text={profile.alias} label="Copiar tu alias" />
+            <CopyButton text={profile.alias} label={tr('Copiar tu alias')} />
             <PlatformBadge platform={platform.value} size={24} />
           </View>
           <Text className="text-xs text-slate-400">{session!.user.email}</Text>
@@ -205,9 +207,9 @@ function ProfileForm({ profile }: { profile: Player }) {
         {playing && (
           <View className="mx-5 mt-4 gap-3 rounded-2xl bg-cyan-500/10 p-4">
             <Pressy label={playing.title} onPress={() => router.push(`/game/${playing.id}`)}>
-              <Text className="text-center text-cyan-200">Jugando a <Text className="font-bold">{playing.title}</Text></Text>
+              <Text className="text-center text-cyan-200">{tr('Jugando a')} <Text className="font-bold">{playing.title}</Text></Text>
             </Pressy>
-            <Button title="Dejar de jugar" icon={Power} variant="ghost" onPress={() => change('playing', '')} />
+            <Button title={tr('Dejar de jugar')} icon={Power} variant="ghost" onPress={() => change('playing', '')} />
           </View>
         )}
 
@@ -218,41 +220,41 @@ function ProfileForm({ profile }: { profile: Player }) {
         <Animated.View key={tab} entering={FadeInRight.duration(220)}>
           {tab === 'Información' && (
             <>
-              <Section title="Tu alias" />
+              <Section title={tr('Tu alias')} />
               <AliasEditor profile={profile} />
 
-              <Section title="Plataforma principal" />
+              <Section title={tr('Plataforma principal')} />
               <View className="gap-2 px-5">
                 <PlatformPicker value={platform.value} onChange={platform.change} />
               </View>
 
-              <Section title="Sobre ti" />
+              <Section title={tr('Sobre ti')} />
               <View className="gap-2 px-5">
-                <Field icon={Gamepad2} placeholder="Una frase corta" value={bio.value} onChangeText={bio.change}
+                <Field icon={Gamepad2} placeholder={defaultBio ? tr('Estoy en Players!') : tr('Una frase corta')} value={bio.value} onChangeText={bio.change}
                   maxLength={160} autoCapitalize="sentences" autoCorrect />
               </View>
 
-              <Section title="País e idiomas" />
+              <Section title={tr('País e idiomas')} />
               <View className="gap-2 px-5">
-                <Selector label="País" placeholder="Elige tu país" onPress={() => setPicker('country')}
+                <Selector label={tr('País')} placeholder={tr('Elige tu país')} onPress={() => setPicker('country')}
                   value={countryName(country.value)}
                   icon={country.value ? <Text className="text-xl">{flag(country.value)}</Text> : <Globe size={18} color="#64748b" />} />
-                <Selector label="Idioma principal" placeholder="Elige un idioma" onPress={() => setPicker('lang_primary')}
+                <Selector label={tr('Idioma principal')} placeholder={tr('Elige un idioma')} onPress={() => setPicker('lang_primary')}
                   value={languageName(primary.value)} icon={<Languages size={18} color="#64748b" />} />
-                <Selector label="Idioma secundario" placeholder="Opcional" onPress={() => setPicker('lang_secondary')}
+                <Selector label={tr('Idioma secundario')} placeholder={tr('Opcional')} onPress={() => setPicker('lang_secondary')}
                   value={languageName(secondary.value)} icon={<Languages size={18} color="#64748b" />} />
               </View>
 
-              <Section title="Preferencias" />
+              <Section title={tr('Preferencias')} />
               <View className="mx-5 flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
                 {vibration ? <Vibrate size={22} color="#22d3ee" /> : <VibrateOff size={22} color="#64748b" />}
                 <View className="flex-1">
-                  <Text className="text-base font-bold text-white">Vibración</Text>
+                  <Text className="text-base font-bold text-white">{tr('Vibración')}</Text>
                   <Text className="text-xs leading-4 text-slate-400">
-                    {vibration ? 'El teléfono vibra al tocar la app.' : 'La app no vibra al tocarla.'}
+                    {vibration ? tr('El teléfono vibra al tocar la app.') : tr('La app no vibra al tocarla.')}
                   </Text>
                 </View>
-                <Switch accessibilityLabel="Vibración" value={vibration}
+                <Switch accessibilityLabel={tr('Vibración')} value={vibration}
                   trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
                   onValueChange={(next) => {
                     saveVibration(next);
@@ -265,35 +267,35 @@ function ProfileForm({ profile }: { profile: Player }) {
 
           {tab === 'Cuentas' && (
             <>
-              <Section title="Cuentas enlazadas" />
+              <Section title={tr('Cuentas enlazadas')} />
               <PlatformCard name="Steam" onHelp={() => setHelp('steam')}>
-                <Field icon={Gamepad2} placeholder="Código de amigo o enlace" value={steam.value}
+                <Field icon={Gamepad2} placeholder={tr('Código de amigo o enlace')} value={steam.value}
                   onChangeText={(v) => steam.change(cleanSteam(v))} maxLength={200}
                   right={<CopyAccount provider="steam" name="Steam" value={steam.value} />} />
                 {!!steam.value.trim() && !steamPath(steam.value) && (
                   <Text className="text-xs leading-4 text-amber-200">
-                    Con solo el nombre, tus amigos tendrán que buscarte. Pon tu código de amigo para que entren directo a tu perfil.
+                    {tr('Con solo el nombre, tus amigos tendrán que buscarte. Pon tu código de amigo para que entren directo a tu perfil.')}
                   </Text>
                 )}
               </PlatformCard>
               <PlatformCard name="Xbox / Microsoft" onHelp={() => setHelp('xbox')}>
-                <Field icon={Gamepad2} placeholder="Tu gamertag" value={xbox.value} onChangeText={xbox.change} maxLength={64}
+                <Field icon={Gamepad2} placeholder={tr('Tu gamertag')} value={xbox.value} onChangeText={xbox.change} maxLength={64}
                   right={<CopyAccount provider="xbox" name="Xbox" value={xbox.value} />} />
               </PlatformCard>
               <PlatformCard name="PlayStation" onHelp={() => setHelp('psn')}>
-                <Field icon={Gamepad2} placeholder="Tu Online ID de PSN" value={psn.value} onChangeText={psn.change} maxLength={64}
+                <Field icon={Gamepad2} placeholder={tr('Tu Online ID de PSN')} value={psn.value} onChangeText={psn.change} maxLength={64}
                   right={<CopyAccount provider="psn" name="PlayStation" value={psn.value} />} />
               </PlatformCard>
               <Text className="mx-6 text-xs text-slate-500">
-                Estas cuentas no importan amigos. Quien visite tu perfil podrá verlas y abrirlas para añadirte allí.
+                {tr('Estas cuentas no importan amigos. Quien visite tu perfil podrá verlas y abrirlas para añadirte allí.')}
               </Text>
 
-              <Section title="Cómo ganar GP" />
+              <Section title={tr('Cómo ganar GP')} />
               <View className="mx-5 gap-2 rounded-2xl bg-amber-400/10 p-4">
                 {!gpRules.length && <><Bone h={14} /><Bone w="80%" h={14} /></>}
                 {gpRules.map((rule) => (
                   <View key={rule.code} className="flex-row justify-between gap-3">
-                    <Text className="flex-1 text-slate-200">{rule.description}</Text>
+                    <Text className="flex-1 text-slate-200">{trKnown(rule.description)}</Text>
                     <Text className="font-black text-amber-300">+{rule.points} GP</Text>
                   </View>
                 ))}
@@ -303,49 +305,49 @@ function ProfileForm({ profile }: { profile: Player }) {
 
           {tab === 'Suscripción' && (
             <>
-              <Section title="Tu suscripción" />
+              <Section title={tr('Tu suscripción')} />
               <Subscription profile={profile} />
             </>
           )}
 
           {tab === 'Seguridad' && (
             <>
-              <Section title="Privacidad" />
+              <Section title={tr('Privacidad')} />
               <View className="gap-2 px-5">
                 <View className="flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
                   {isVisible ? <Eye size={22} color="#34d399" /> : <EyeOff size={22} color="#64748b" />}
                   <View className="flex-1">
-                    <Text className="text-base font-bold text-white">Mostrar en línea</Text>
+                    <Text className="text-base font-bold text-white">{tr('Mostrar en línea')}</Text>
                     <Text className="text-xs leading-4 text-slate-400">
                       {isVisible
-                        ? 'Los demás ven cuándo estás conectado y a qué juegas.'
-                        : 'Apareces desconectado y nadie ve a qué juegas.'}
+                        ? tr('Los demás ven cuándo estás conectado y a qué juegas.')
+                        : tr('Apareces desconectado y nadie ve a qué juegas.')}
                     </Text>
                   </View>
-                  <Switch accessibilityLabel="Mostrar en línea" value={isVisible}
+                  <Switch accessibilityLabel={tr('Mostrar en línea')} value={isVisible}
                     trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
                     onValueChange={(next) => { tap(); visible.change(String(next)); }} />
                 </View>
               </View>
 
-              <Section title="Verificación en dos pasos" />
+              <Section title={tr('Verificación en dos pasos')} />
               <TwoFactor email={session!.user.email ?? ''} />
 
-              <Section title="Cambiar contraseña" />
+              <Section title={tr('Cambiar contraseña')} />
               <ChangePassword email={session!.user.email ?? ''} />
 
-              <Section title="Usuarios bloqueados" />
+              <Section title={tr('Usuarios bloqueados')} />
               <BlockedUsers />
 
-              <Section title="Sesión" />
+              <Section title={tr('Sesión')} />
               <Text className="mx-6 mb-3 text-xs leading-4 text-slate-500">
-                Tu cuenta solo puede estar abierta en un dispositivo a la vez: si entras en otro, este se cierra.
+                {tr('Tu cuenta solo puede estar abierta en un dispositivo a la vez: si entras en otro, este se cierra.')}
               </Text>
               <View className="px-5">
-                <Button title="Cerrar sesión" icon={LogOut} variant="danger" onPress={confirmSignOut} />
+                <Button title={tr('Cerrar sesión')} icon={LogOut} variant="danger" onPress={confirmSignOut} />
               </View>
 
-              <Section title="Eliminar cuenta" />
+              <Section title={tr('Eliminar cuenta')} />
               <DeleteAccount />
 
               <View className="mt-4">
@@ -356,20 +358,20 @@ function ProfileForm({ profile }: { profile: Player }) {
         </Animated.View>
       </ScrollView>
 
-      <Sheet visible={avatarOpen} title="Tu avatar" onClose={() => setAvatarOpen(false)}>
+      <Sheet visible={avatarOpen} title={tr('Tu avatar')} onClose={() => setAvatarOpen(false)}>
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }}
           contentContainerStyle={{ alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
           <Avatar icon={icon} color={color} size={96} player={profile} />
           {[true, false].map((premium) => (
             <View key={String(premium)} className="items-center gap-2">
               <Text className={`text-xs font-bold uppercase tracking-widest ${premium ? 'text-amber-300' : 'text-slate-400'}`}>
-                {premium ? 'PRO Player' : 'Básicos'}
+                {premium ? 'PRO Player' : tr('Básicos')}
               </Text>
               <View className="flex-row flex-wrap justify-center gap-1.5">
                 {avatarList.filter((a) => a.premium === premium).map(({ key, name }) => {
                   const locked = premium && !pro;
                   return (
-                    <Pressy key={key} label={locked ? `Avatar ${name}, solo PRO` : `Avatar ${name}`}
+                    <Pressy key={key} label={locked ? tr('Avatar {name}, solo PRO', { name }) : tr('Avatar {name}', { name })}
                       onPress={() => {
                         if (!locked) return avatar.change(`${key}|${color}`);
                         setAvatarOpen(false);
@@ -405,12 +407,12 @@ function ProfileForm({ profile }: { profile: Player }) {
 
       <PickerSheet
         visible={!!picker}
-        title={picker === 'country' ? 'País' : picker === 'lang_primary' ? 'Idioma principal' : 'Idioma secundario'}
+        title={picker === 'country' ? tr('País') : picker === 'lang_primary' ? tr('Idioma principal') : tr('Idioma secundario')}
         options={picker === 'country'
           ? COUNTRIES
           : LANGUAGES.filter((l) => picker !== 'lang_secondary' || l.code !== primary.value)}
         flags={picker === 'country'}
-        noneLabel="Sin indicar"
+        noneLabel={tr('Sin indicar')}
         selected={picker ? pickers[picker].value : ''}
         onSelect={(code) => picker && pickers[picker].change(code)}
         onClose={() => setPicker(null)}
@@ -425,7 +427,7 @@ export default function Profile() {
   return (
     <TabScene name="profile">
       <Background tint={`${profile?.avatar_color ?? '#1b1f4b'}66`}>
-        <Header title="Mi perfil" right={profile ? <GpChip points={profile.gp ?? 0} /> : null} />
+        <Header title={tr('Mi perfil')} right={profile ? <GpChip points={profile.gp ?? 0} /> : null} />
         {profile ? <ProfileForm profile={profile} /> : <ProfileSkeleton />}
       </Background>
     </TabScene>

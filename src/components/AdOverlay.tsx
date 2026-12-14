@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOnline } from '@/hooks/useNetwork';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
+import { tr } from '@/lib/i18n';
 
 type Ad = { id: number; image: string; body: string; time: number };
 
@@ -61,7 +62,7 @@ function FullScreenAd({ ad, onDone }: { ad: Ad; onDone: () => void }) {
           <Image source={ad.image} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={40} />
           <View style={[StyleSheet.absoluteFill, styles.dim]} />
           <Image source={ad.image} style={StyleSheet.absoluteFill} contentFit="contain" cachePolicy="memory-disk"
-            accessibilityLabel="Imagen del anuncio" />
+            accessibilityLabel={tr('Imagen del anuncio')} />
         </>
       ) : (
         <LinearGradient colors={['#2a1649', '#141845', colors.night]} style={StyleSheet.absoluteFill} />
@@ -83,7 +84,7 @@ function FullScreenAd({ ad, onDone }: { ad: Ad; onDone: () => void }) {
         <View style={styles.track}>
           <Animated.View style={[styles.fill, bar]} />
         </View>
-        <Text style={styles.countdown}>Se cierra en {Math.max(left, 0)} s</Text>
+        <Text style={styles.countdown}>{tr('Se cierra en {n} s', { n: Math.max(left, 0) })}</Text>
       </View>
     </Animated.View>
   );

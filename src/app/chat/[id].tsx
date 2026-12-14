@@ -21,6 +21,8 @@ import { dismissFrom, isActiveChat, setActiveChat } from '@/lib/notifications';
 import { overlayMessages, type Bubble } from '@/lib/overlay';
 import { deleteMessage, editMessage, syncNow } from '@/lib/sync';
 import { colors } from '@/lib/theme';
+import { locale, tr } from '@/lib/i18n';
+import { localizeContent } from '@/lib/serverText';
 
 /** Plazo para editar o eliminar (lo comprueba también el servidor) */
 const EDIT_WINDOW = 60 * 60 * 1000;
@@ -129,16 +131,16 @@ export default function Chat() {
         <View className="flex-row items-center gap-2">
           <Ban size={14} color={item.mine ? '#c7d2fe' : '#94a3b8'} />
           <Text className={`text-base italic ${item.mine ? 'text-indigo-200' : 'text-slate-400'}`}>
-            {item.mine ? 'Eliminaste este mensaje' : 'Se eliminó este mensaje'}
+            {item.mine ? tr('Eliminaste este mensaje') : tr('Se eliminó este mensaje')}
           </Text>
         </View>
       ) : (
-        <Text className="text-base text-white">{item.content}</Text>
+        <Text className="text-base text-white">{localizeContent(item.content)}</Text>
       )}
       <View className="flex-row items-center gap-1 self-end">
         <Text className={`text-[10px] ${item.mine ? 'text-indigo-200' : 'text-slate-400'}`}>
-          {item.edited ? 'Editado · ' : ''}
-          {new Date(item.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          {item.edited ? tr('Editado · ') : ''}
+          {new Date(item.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
         </Text>
         {item.mine && !item.deleted && <Ticks message={item} />}
       </View>
@@ -147,10 +149,10 @@ export default function Chat() {
 
   return (
     <Background tint="#2a1649">
-      <Header title={partner?.alias ?? 'Chat'} badge={<PlatformBadge platform={partner?.platform} size={22} />}
+      <Header title={partner?.alias ?? tr('Chat')} badge={<PlatformBadge platform={partner?.platform} size={22} />}
         subtitle={partner ? statusOf(partner).text : undefined} back
         right={partner ? (
-          <Pressy label="Ver perfil" onPress={() => router.push(`/player/${id}`)}>
+          <Pressy label={tr('Ver perfil')} onPress={() => router.push(`/player/${id}`)}>
             <Avatar icon={partner.avatar_icon} color={partner.avatar_color} size={40} online={online && partner.is_online} player={partner} />
           </Pressy>
         ) : null} />
@@ -158,7 +160,7 @@ export default function Chat() {
         <View className="mx-4 mb-1 flex-row items-center gap-2 rounded-2xl bg-amber-500/10 px-3 py-2">
           <ShieldCheck size={16} color="#fcd34d" />
           <Text className="flex-1 text-xs leading-4 text-amber-100">
-            Usa un lenguaje moderado y trata con respeto a los demás usuarios.
+            {tr('Usa un lenguaje moderado y trata con respeto a los demás usuarios.')}
           </Text>
         </View>
         <ErrorNote message={syncError} />
@@ -166,7 +168,7 @@ export default function Chat() {
           <ChatSkeleton />
         ) : bubbles.length === 0 ? (
           <View className="flex-1 justify-center">
-            <Empty icon={MessageCircle} text="Rompe el hielo: envía el primer mensaje." />
+            <Empty icon={MessageCircle} text={tr('Rompe el hielo: envía el primer mensaje.')} />
           </View>
         ) : (
           <FlatList showsVerticalScrollIndicator={false}
@@ -181,7 +183,7 @@ export default function Chat() {
               <Animated.View entering={index === 0 ? FadeInUp.duration(220) : undefined}
                 style={{ alignItems: item.mine ? 'flex-end' : 'flex-start' }}>
                 {item.mine ? (
-                  <Pressy style={{ maxWidth: '80%' }} label={`Ver estado: ${item.content || 'mensaje eliminado'}`}
+                  <Pressy style={{ maxWidth: '80%' }} label={tr('Ver estado: {text}', { text: localizeContent(item.content) || tr('mensaje eliminado') })}
                     onPress={() => setSelected({ key: item.key, editable: item.pending || Date.now() - item.at < EDIT_WINDOW })}>
                     {bubble(item)}
                   </Pressy>
@@ -196,10 +198,10 @@ export default function Chat() {
           <View className="flex-row items-center gap-3 border-t border-white/10 px-4 py-2">
             <Pencil size={16} color="#22d3ee" />
             <View className="flex-1">
-              <Text className="text-xs font-bold text-cyan-300">Editando mensaje</Text>
-              <Text className="text-sm text-slate-400" numberOfLines={1}>{editing.content}</Text>
+              <Text className="text-xs font-bold text-cyan-300">{tr('Editando mensaje')}</Text>
+              <Text className="text-sm text-slate-400" numberOfLines={1}>{localizeContent(editing.content)}</Text>
             </View>
-            <Pressy label="Cancelar edición" onPress={cancelEdit}
+            <Pressy label={tr('Cancelar edición')} onPress={cancelEdit}
               className="h-8 w-8 items-center justify-center rounded-full bg-white/10">
               <X size={16} color="#fff" />
             </Pressy>
@@ -216,9 +218,9 @@ export default function Chat() {
                   paddingTop: 12, paddingBottom: 12, includeFontPadding: false,
                   textAlign: 'left', textAlignVertical: 'center',
                 }}
-                placeholder="Escribe un mensaje" placeholderTextColor={colors.muted}
+                placeholder={tr('Escribe un mensaje')} placeholderTextColor={colors.muted}
                 value={text} onChangeText={setText} multiline maxLength={2000} />
-              <Pressy label={editing ? 'Guardar cambios' : 'Enviar'} onPress={send} disabled={!text.trim()}
+              <Pressy label={editing ? tr('Guardar cambios') : tr('Enviar')} onPress={send} disabled={!text.trim()}
                 className={`h-12 w-12 items-center justify-center rounded-full ${text.trim() ? 'bg-cyan-500' : 'bg-white/10'}`}>
                 {editing ? <Check color="#fff" size={21} /> : <Send color="#fff" size={19} />}
               </Pressy>
@@ -226,7 +228,7 @@ export default function Chat() {
           ) : !ready ? (
             <Bone h={48} r={24} style={{ flex: 1 }} />
           ) : (
-            <Text className="flex-1 py-3 text-center text-slate-400">Solo puedes chatear con tus amigos.</Text>
+            <Text className="flex-1 py-3 text-center text-slate-400">{tr('Solo puedes chatear con tus amigos.')}</Text>
           )}
         </View>
       </KeyboardAvoidingView>

@@ -5,6 +5,7 @@ import { Modal, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { Button } from './ui';
+import { tr } from '@/lib/i18n';
 
 type DialogOptions = {
   title: string;
@@ -60,7 +61,7 @@ export function DialogHost() {
               <Text className="text-center text-xl font-black text-white">{current.title}</Text>
               <Text className="text-center text-base leading-6 text-slate-300">{current.message}</Text>
               <View className="mt-2 gap-2.5 self-stretch">
-                <Button title={current.confirmText ?? 'Aceptar'} variant={current.danger ? 'danger' : 'primary'}
+                <Button title={current.confirmText ?? tr('Aceptar')} variant={current.danger ? 'danger' : 'primary'}
                   onPress={() => close(true)} />
                 {current.cancelText && <Button title={current.cancelText} variant="ghost" onPress={() => close(false)} />}
               </View>

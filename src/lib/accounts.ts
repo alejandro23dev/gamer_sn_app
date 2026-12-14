@@ -1,6 +1,7 @@
 // Enlaces al perfil de un jugador en cada plataforma. Son direcciones https: si el
 // teléfono tiene la app (Steam o PS App) se abre ahí; si no, en el navegador.
 import type { LinkedAccount } from './types';
+import { tr } from './i18n';
 
 // SteamID64 = esta base + código de amigo
 const STEAM_BASE = BigInt('76561197960265728');
@@ -28,16 +29,16 @@ function steamView(value: string) {
   if (!path) {
     // el nombre de Steam se repite entre jugadores: solo se puede buscar
     return {
-      provider: 'Steam', name: value, copy: value, action: 'Buscar en Steam',
+      provider: 'Steam', name: value, copy: value, action: tr('Buscar en Steam'),
       url: `https://steamcommunity.com/search/users/#text=${encodeURIComponent(value)}`,
     };
   }
   const vanity = value.match(STEAM_LINK);
   const name = vanity?.[1].toLowerCase() === 'id' ? vanity[2]
-    : /^\d{5,10}$/.test(value.trim()) ? `Código ${value.trim()}`
-    : 'Perfil de Steam';
+    : /^\d{5,10}$/.test(value.trim()) ? tr('Código {code}', { code: value.trim() })
+    : tr('Perfil de Steam');
   return {
-    provider: 'Steam', name, action: 'Abrir en Steam', url: `https://steamcommunity.com/${path}`,
+    provider: 'Steam', name, action: tr('Abrir en Steam'), url: `https://steamcommunity.com/${path}`,
     copy: vanity ? `https://steamcommunity.com/${path}` : value.trim(),
   };
 }
@@ -47,13 +48,13 @@ export function accountView({ provider, external_name: value }: LinkedAccount) {
   if (provider === 'steam') return steamView(value);
   if (provider === 'psn') {
     return {
-      provider: 'PlayStation', name: value, copy: value, action: 'Abrir en PS App',
+      provider: 'PlayStation', name: value, copy: value, action: tr('Abrir en PS App'),
       url: `https://profile.playstation.com/${encodeURIComponent(value)}`,
     };
   }
   // La app de Xbox no admite enlaces a perfiles: se abre su página
   return {
-    provider: 'Xbox', name: value, copy: value, action: 'Abrir perfil en xbox.com',
+    provider: 'Xbox', name: value, copy: value, action: tr('Abrir perfil en xbox.com'),
     url: `https://www.xbox.com/play/user/${encodeURIComponent(value.replace('#', ''))}`,
   };
 }

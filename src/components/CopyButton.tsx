@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 
 import { showDialog } from './Dialog';
 import { Pressy } from './ui';
+import { tr } from '@/lib/i18n';
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
@@ -19,7 +20,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
     const done = await Clipboard.setStringAsync(text).catch(() => false);
     if (done) setCopied(true);
     // algunos navegadores no dejan escribir en el portapapeles
-    else await showDialog({ title: 'No se pudo copiar', message: text });
+    else await showDialog({ title: tr('No se pudo copiar'), message: text });
   }
 
   return (
