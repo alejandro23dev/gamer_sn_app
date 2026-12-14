@@ -51,3 +51,7 @@ supabase/.temp/
 
 # panel de administración (solo en local, no se sube a GitHub)
 /admin_app/
+
+# material de tiendas y anuncios (solo en local, no se sube a GitHub)
+/store-assets/
+/anounces_videos/
