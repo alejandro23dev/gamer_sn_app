@@ -136,6 +136,10 @@ teléfono no tenga los avisos activados, y se guardan en la copia local para ver
 mensajes de un mismo chat ocupan una sola línea. Al mantener pulsada una se puede eliminar (o todas, con
 el icono de la papelera); sin conexión se borra al volver.
 
+Las notificaciones y los mensajes de chat **caducan a los 90 días**. `db.sql` programa con `pg_cron` un
+borrado diario en Supabase y la app borra su copia local (`src/lib/retention.ts`). Si cambias el plazo,
+cámbialo en los dos sitios y en la política de privacidad. La copia del chat de un reporte se conserva.
+
 ## PRO Player
 
 Suscripción que se paga con GP desde **Perfil > Suscripción**. Cuesta lo que da la racha diaria reclamada

@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { useOnline } from './useNetwork';
 import { showDialog } from '@/components/Dialog';
 import { countPending } from '@/lib/local';
+import { purgeOld } from '@/lib/retention';
 import { setNoticeHandler, syncNow } from '@/lib/sync';
 import { tr } from '@/lib/i18n';
 
@@ -17,6 +18,16 @@ export function useSync(userId: string | undefined) {
   useEffect(() => {
     setNoticeHandler((message) => void showDialog({ title: tr('Aviso'), message }));
   }, []);
+
+  // Lo caducado se borra del teléfono al entrar y al volver a la app, también sin conexión
+  useEffect(() => {
+    if (!userId) return;
+    purgeOld(userId);
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') purgeOld(userId);
+    });
+    return () => appState.remove();
+  }, [userId]);
 
   useEffect(() => {
     if (!userId || !online) return;

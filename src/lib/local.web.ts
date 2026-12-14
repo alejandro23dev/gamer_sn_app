@@ -142,6 +142,18 @@ export function deleteChats(owner: string, partners: string[]) {
   if (changed) emit();
 }
 
+export function purgeMessages(owner: string, before: number) {
+  let changed = false;
+  for (const key of keysStarting(`chat:${owner}:`)) {
+    const chat = read<Message[]>(key, []);
+    const kept = chat.filter((m) => Date.parse(m.created_at) >= before);
+    if (kept.length === chat.length) continue;
+    write(key, kept);
+    changed = true;
+  }
+  if (changed) emit();
+}
+
 // --- cambios de perfil pendientes ---
 export const getPending = (owner: string) => read<Pending[]>(`pending:${owner}`, []);
 

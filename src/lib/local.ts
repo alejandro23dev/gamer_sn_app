@@ -194,6 +194,14 @@ export function deleteChats(owner: string, partners: string[]) {
   if (changes) emit();
 }
 
+/** Borra los mensajes enviados antes de `before` (milisegundos) */
+export function purgeMessages(owner: string, before: number) {
+  const { changes } = sqlite.runSync(
+    "DELETE FROM messages WHERE owner = ? AND julianday(json_extract(data, '$.created_at')) < julianday(?)",
+    [owner, new Date(before).toISOString()]);
+  if (changes) emit();
+}
+
 // --- cambios de perfil pendientes ---
 export type Pending = { field: string; value: string; changed_at: number };
 

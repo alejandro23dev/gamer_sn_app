@@ -3,6 +3,7 @@
 import { unwrap } from './api';
 import { downloadCovers } from './covers';
 import { deleteChats, getOutbox, getRows, readCache, saveMessages, saveRows, writeCache } from './local';
+import { purgeOld } from './retention';
 import { isDeleted } from './session';
 import { supabase } from './supabase';
 import type { AppNotification, BlockedUser, Friendship, Game, KnownPlayer, Message, Presence } from './types';
@@ -99,6 +100,8 @@ async function run(owner: string) {
     if (!last || changes.messages.length < PAGE) break;
     after = { at: last.updated_at, id: last.id };
   }
+
+  purgeOld(owner); // por si ha llegado algo caducado que el servidor aún no había borrado
 
   const covers = getRows<Game>(owner, 'game').flatMap((g) => [g.cover_url, g.banner_url]);
   downloadCovers(covers.filter((url): url is string => !!url)); // sin esperar
