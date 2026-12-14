@@ -55,3 +55,5 @@ supabase/.temp/
 # material de tiendas y anuncios (solo en local, no se sube a GitHub)
 /store-assets/
 /anounces_videos/
+# los videos de anuncios se publican desde aquí, pero no van a GitHub
+/legal/videos/
