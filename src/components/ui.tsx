@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router, type Href } from 'expo-router';
-import { ChevronLeft, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -196,6 +196,36 @@ export function Field({ icon: Icon, error, right, ...props }: TextInputProps & {
 
 export function Section({ title }: { title: string }) {
   return <Text className="mb-3 mt-5 px-5 text-xs font-bold uppercase tracking-widest text-slate-400">{title}</Text>;
+}
+
+/** Fila que se toca para hacer algo: icono, título, explicación y flecha */
+export function ActionRow({ icon: Icon, title, subtitle, onPress, tone = 'plain' }: {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+  onPress: () => void;
+  tone?: 'plain' | 'highlight' | 'danger';
+}) {
+  const color = tone === 'danger' ? '#fca5a5' : '#22d3ee';
+  const box = {
+    plain: 'border-white/10 bg-white/5',
+    highlight: 'border-cyan-400/30 bg-cyan-400/10',
+    danger: 'border-red-400/25 bg-red-500/10',
+  }[tone];
+  return (
+    <Pressy label={`${title}. ${subtitle}`} onPress={onPress}>
+      <View className={`flex-row items-center gap-3 rounded-2xl border p-4 ${box}`}>
+        <View className="h-10 w-10 items-center justify-center rounded-full" style={{ backgroundColor: `${color}22` }}>
+          <Icon size={20} color={color} />
+        </View>
+        <View className="flex-1">
+          <Text className={`text-base font-bold ${tone === 'danger' ? 'text-red-300' : 'text-white'}`}>{title}</Text>
+          <Text className="text-xs leading-4 text-slate-400">{subtitle}</Text>
+        </View>
+        <ChevronRight size={18} color="#64748b" />
+      </View>
+    </Pressy>
+  );
 }
 
 export function Empty({ icon: Icon, text }: { icon: LucideIcon; text: string }) {

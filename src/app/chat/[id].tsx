@@ -1,11 +1,12 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Ban, Check, MessageCircle, Pencil, Send, ShieldCheck, X } from 'lucide-react-native';
+import { Ban, MessageCircle, Pencil, ShieldCheck, X } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { AppState, FlatList, KeyboardAvoidingView, Text, TextInput, View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
+import { MessageInput } from '@/components/MessageInput';
 import { MessageSheet, Ticks } from '@/components/MessageSheet';
 import { PlatformBadge } from '@/components/platforms';
 import { usePlayerStatus } from '@/components/PlayerRow';
@@ -20,7 +21,6 @@ import { newId } from '@/lib/id';
 import { dismissFrom, isActiveChat, setActiveChat } from '@/lib/notifications';
 import { overlayMessages, type Bubble } from '@/lib/overlay';
 import { deleteMessage, editMessage, syncNow } from '@/lib/sync';
-import { colors } from '@/lib/theme';
 import { locale, tr } from '@/lib/i18n';
 import { localizeContent } from '@/lib/serverText';
 
@@ -157,11 +157,16 @@ export default function Chat() {
           </Pressy>
         ) : null} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View className="mx-4 mb-1 flex-row items-center gap-2 rounded-2xl bg-amber-500/10 px-3 py-2">
+        <View className="mx-4 mb-1 flex-row items-start gap-2 rounded-2xl bg-amber-500/10 px-3 py-2">
           <ShieldCheck size={16} color="#fcd34d" />
-          <Text className="flex-1 text-xs leading-4 text-amber-100">
-            {tr('Usa un lenguaje moderado y trata con respeto a los demás usuarios.')}
-          </Text>
+          <View className="flex-1 gap-1">
+            <Text className="text-xs leading-4 text-amber-100">
+              {tr('Usa un lenguaje moderado y trata con respeto a los demás usuarios.')}
+            </Text>
+            <Text className="text-xs leading-4 text-amber-100">
+              {tr('La app no permite enviar fotos, videos ni audio, solo texto, para evitar contenido inapropiado. Si recibes un archivo así, no lo abras y reporta la cuenta inmediatamente.')}
+            </Text>
+          </View>
         </View>
         <ErrorNote message={syncError} />
         {bubbles.length === 0 && !ready && !syncError ? (
@@ -209,22 +214,7 @@ export default function Chat() {
         )}
         <View className="flex-row items-end gap-2 border-t border-white/10 px-3 pt-2" style={{ paddingBottom: insets.bottom + 8 }}>
           {isFriend ? (
-            <>
-              <TextInput
-                ref={input}
-                className="flex-1 rounded-3xl bg-white/10 px-4"
-                style={{
-                  minHeight: 48, maxHeight: 130, color: '#fff', fontSize: 18,
-                  paddingTop: 12, paddingBottom: 12, includeFontPadding: false,
-                  textAlign: 'left', textAlignVertical: 'center',
-                }}
-                placeholder={tr('Escribe un mensaje')} placeholderTextColor={colors.muted}
-                value={text} onChangeText={setText} multiline maxLength={2000} />
-              <Pressy label={editing ? tr('Guardar cambios') : tr('Enviar')} onPress={send} disabled={!text.trim()}
-                className={`h-12 w-12 items-center justify-center rounded-full ${text.trim() ? 'bg-cyan-500' : 'bg-white/10'}`}>
-                {editing ? <Check color="#fff" size={21} /> : <Send color="#fff" size={19} />}
-              </Pressy>
-            </>
+            <MessageInput ref={input} value={text} onChangeText={setText} onSend={send} editing={!!editing} />
           ) : !ready ? (
             <Bone h={48} r={24} style={{ flex: 1 }} />
           ) : (

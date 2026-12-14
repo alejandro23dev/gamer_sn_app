@@ -5,7 +5,7 @@ import { downloadCovers } from './covers';
 import { deleteChats, getOutbox, getRows, readCache, saveMessages, saveRows, writeCache } from './local';
 import { isDeleted } from './session';
 import { supabase } from './supabase';
-import type { AppNotification, BlockedUser, Friendship, Game, GpRule, KnownPlayer, Message, Presence } from './types';
+import type { AppNotification, BlockedUser, Friendship, Game, KnownPlayer, Message, Presence } from './types';
 
 const PAGE = 500; // el mismo tope que pull_changes en db.sql
 const OVERLAP = 30000; // solape por si dos cambios se guardaron desordenados
@@ -15,7 +15,6 @@ type PresenceRow = Presence[string] & { id: string };
 type Changes = {
   games: (Game & { updated_at: string })[];
   game_ids: string[];
-  gp_rules: GpRule[];
   friendships: Friendship[];
   related: string[];
   players: Omit<KnownPlayer, 'current_game_id' | 'is_online'>[];
@@ -88,7 +87,6 @@ async function run(owner: string) {
     newest = latest(changes.messages.map((m) => m.updated_at), newest);
     if (newest) writeCache(owner, 'cursor:messages', newest);
 
-    writeCache(owner, 'gp-rules', changes.gp_rules);
     if (changes.blocked) writeCache(owner, 'blocked', changes.blocked);
     if (changes.two_factor !== undefined) writeCache(owner, 'two-factor', changes.two_factor);
     if (changes.pro_price !== undefined) writeCache(owner, 'pro-price', changes.pro_price);

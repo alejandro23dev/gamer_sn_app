@@ -1,23 +1,22 @@
 // Enlace a la política de privacidad: Google Play exige que esté también dentro de la app
 import * as Linking from 'expo-linking';
-import { Check } from 'lucide-react-native';
+import { Check, ShieldCheck } from 'lucide-react-native';
 import { Pressable, Text, View } from 'react-native';
 
 import { tap } from '@/lib/haptics';
 import { PRIVACY_URL } from '@/lib/legal';
 import { colors } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
+import { ActionRow } from './ui';
 
 function open() {
-  tap();
   Linking.openURL(PRIVACY_URL).catch(() => {});
 }
 
 export function PrivacyLink() {
   return (
-    <Text accessibilityRole="link" className="py-2 text-center text-sm font-bold text-cyan-300" onPress={open}>
-      {tr('Política de privacidad')}
-    </Text>
+    <ActionRow icon={ShieldCheck} title={tr('Política de privacidad')} subtitle={tr('Qué datos guardamos y para qué')}
+      onPress={open} />
   );
 }
 
@@ -37,7 +36,7 @@ export function PrivacyCheck({ checked, onChange }: { checked: boolean; onChange
       </Pressable>
       <Text className="shrink text-sm text-slate-300">
         <Text onPress={toggle}>{tr('He leído la')} </Text>
-        <Text accessibilityRole="link" className="font-bold text-cyan-300" onPress={open}>{tr('política de privacidad')}</Text>
+        <Text accessibilityRole="link" className="font-bold text-cyan-300" onPress={() => { tap(); open(); }}>{tr('política de privacidad')}</Text>
       </Text>
     </View>
   );

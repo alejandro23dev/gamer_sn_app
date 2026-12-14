@@ -15,6 +15,7 @@ import { ChangePassword } from '@/components/ChangePassword';
 import { CopyButton } from '@/components/CopyButton';
 import { DeleteAccount } from '@/components/DeleteAccount';
 import { showDialog } from '@/components/Dialog';
+import { FeedbackButton } from '@/components/FeedbackButton';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { GpChip } from '@/components/Gp';
 import { PlatformHelp } from '@/components/PlatformHelp';
@@ -22,9 +23,9 @@ import { PlatformBadge, PlatformPicker } from '@/components/platforms';
 import { PrivacyLink } from '@/components/PrivacyLink';
 import { PickerSheet, Sheet } from '@/components/Sheet';
 import { Subscription } from '@/components/Subscription';
-import { Bone, ProfileSkeleton } from '@/components/Skeleton';
+import { ProfileSkeleton } from '@/components/Skeleton';
 import { TwoFactor } from '@/components/TwoFactor';
-import { Background, Button, Field, Header, Pressy, Section, Segmented } from '@/components/ui';
+import { ActionRow, Background, Button, Field, Header, Pressy, Section, Segmented } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useAutoSave } from '@/hooks/useAutoSave';
@@ -36,7 +37,7 @@ import { overlayAccounts } from '@/lib/overlay';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
 import { isPro } from '@/lib/pro';
 import type { LinkedAccount, Player, Provider } from '@/lib/types';
-import { lang, tr, trKnown } from '@/lib/i18n';
+import { lang, tr } from '@/lib/i18n';
 
 const DEFAULT_BIO = 'Estoy en Players!'; // igual que en db.sql
 
@@ -99,7 +100,7 @@ function Selector({ label, value, placeholder, icon, onPress }: {
 
 function ProfileForm({ profile }: { profile: Player }) {
   const { session, refreshProfile, signOut } = useAuth();
-  const { gameById, gpRules, refresh } = useAppData();
+  const { gameById, refresh } = useAppData();
   const tabSpace = useTabSpace();
   const me = session!.user.id;
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -289,17 +290,6 @@ function ProfileForm({ profile }: { profile: Player }) {
               <Text className="mx-6 text-xs text-slate-500">
                 {tr('Estas cuentas no importan amigos. Quien visite tu perfil podrá verlas y abrirlas para añadirte allí.')}
               </Text>
-
-              <Section title={tr('Cómo ganar GP')} />
-              <View className="mx-5 gap-2 rounded-2xl bg-amber-400/10 p-4">
-                {!gpRules.length && <><Bone h={14} /><Bone w="80%" h={14} /></>}
-                {gpRules.map((rule) => (
-                  <View key={rule.code} className="flex-row justify-between gap-3">
-                    <Text className="flex-1 text-slate-200">{trKnown(rule.description)}</Text>
-                    <Text className="font-black text-amber-300">+{rule.points} GP</Text>
-                  </View>
-                ))}
-              </View>
             </>
           )}
 
@@ -339,23 +329,18 @@ function ProfileForm({ profile }: { profile: Player }) {
               <Section title={tr('Usuarios bloqueados')} />
               <BlockedUsers />
 
-              <Section title={tr('Sesión')} />
-              <Text className="mx-6 mb-3 text-xs leading-4 text-slate-500">
-                {tr('Tu cuenta solo puede estar abierta en un dispositivo a la vez: si entras en otro, este se cierra.')}
-              </Text>
-              <View className="px-5">
-                <Button title={tr('Cerrar sesión')} icon={LogOut} variant="danger" onPress={confirmSignOut} />
-              </View>
-
-              <Section title={tr('Eliminar cuenta')} />
-              <DeleteAccount />
-
-              <View className="mt-4">
+              <Section title={tr('Tu cuenta')} />
+              <View className="gap-2 px-5">
+                <ActionRow icon={LogOut} title={tr('Cerrar sesión')} onPress={confirmSignOut}
+                  subtitle={tr('Tu cuenta solo puede estar abierta en un dispositivo a la vez: si entras en otro, este se cierra.')} />
                 <PrivacyLink />
+                <DeleteAccount />
               </View>
             </>
           )}
         </Animated.View>
+
+        <FeedbackButton />
       </ScrollView>
 
       <Sheet visible={avatarOpen} title={tr('Tu avatar')} onClose={() => setAvatarOpen(false)}>

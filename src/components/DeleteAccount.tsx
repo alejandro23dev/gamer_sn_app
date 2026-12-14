@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 
 import { showDialog } from './Dialog';
 import { Sheet } from './Sheet';
-import { Button, ErrorNote, Field } from './ui';
+import { ActionRow, Button, ErrorNote, Field } from './ui';
 import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
@@ -47,11 +47,9 @@ export function DeleteAccount() {
   }
 
   return (
-    <View className="gap-3 px-5">
-      <Text className="px-1 text-xs leading-4 text-slate-500">
-        {tr('Borra para siempre tu perfil, amigos, mensajes y GP. No se puede deshacer.')}
-      </Text>
-      <Button title={tr('Eliminar cuenta')} icon={Trash2} variant="danger" onPress={show} />
+    <>
+      <ActionRow icon={Trash2} tone="danger" title={tr('Eliminar cuenta')}
+        subtitle={tr('Borra para siempre tu perfil, amigos, mensajes y GP. No se puede deshacer.')} onPress={show} />
 
       <Sheet visible={open} title={tr('¿Eliminar tu cuenta?')} onClose={() => !busy && setOpen(false)}>
         <View className="gap-3 px-5 pb-2">
@@ -65,6 +63,6 @@ export function DeleteAccount() {
           <Button title={tr('Cancelar')} variant="ghost" disabled={busy} onPress={() => setOpen(false)} />
         </View>
       </Sheet>
-    </View>
+    </>
   );
 }

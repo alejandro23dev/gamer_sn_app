@@ -201,6 +201,8 @@ export const en = {
   'Chat': 'Chat',
   'Ver perfil': 'View profile',
   'Usa un lenguaje moderado y trata con respeto a los demás usuarios.': 'Watch your language and treat other users with respect.',
+  'La app no permite enviar fotos, videos ni audio, solo texto, para evitar contenido inapropiado. Si recibes un archivo así, no lo abras y reporta la cuenta inmediatamente.':
+    "The app doesn't allow sending photos, videos or audio, only text, to prevent inappropriate content. If you receive a file like that, don't open it and report the account immediately.",
   'Rompe el hielo: envía el primer mensaje.': 'Break the ice: send the first message.',
   'Ver estado: {text}': 'View status: {text}',
   'mensaje eliminado': 'message deleted',
@@ -288,7 +290,6 @@ export const en = {
   'Tu Online ID de PSN': 'Your PSN Online ID',
   'Estas cuentas no importan amigos. Quien visite tu perfil podrá verlas y abrirlas para añadirte allí.':
     "These accounts don't import friends. Anyone visiting your profile can see them and open them to add you there.",
-  'Cómo ganar GP': 'How to earn GP',
   'Tu suscripción': 'Your subscription',
   'Privacidad': 'Privacy',
   'Mostrar en línea': 'Show me online',
@@ -296,7 +297,6 @@ export const en = {
   'Apareces desconectado y nadie ve a qué juegas.': "You appear offline and nobody sees what you're playing.",
   'Cambiar contraseña': 'Change password',
   'Usuarios bloqueados': 'Blocked users',
-  'Sesión': 'Session',
   'Tu cuenta solo puede estar abierta en un dispositivo a la vez: si entras en otro, este se cierra.':
     'Your account can only be open on one device at a time: if you sign in on another, this one signs out.',
   'Cerrar sesión': 'Sign out',
@@ -365,12 +365,6 @@ export const en = {
   'Reclamada hoy. Vuelve mañana por {n} GP.': 'Claimed today. Come back tomorrow for {n} GP.',
   'Día {n}': 'Day {n}',
   'Reclamar {n} GP': 'Claim {n} GP',
-  'Añadir tu nombre de Steam': 'Add your Steam name',
-  'Añadir tu gamertag de Xbox': 'Add your Xbox gamertag',
-  'Añadir tu Online ID de PlayStation': 'Add your PlayStation Online ID',
-  'Hacer un nuevo amigo': 'Make a new friend',
-  'Racha diaria: 10 GP el primer día y 10 más por cada día seguido, hasta 7. Después vuelve a empezar':
-    'Daily streak: 10 GP on day one and 10 more for each day in a row, up to 7. Then it starts over',
   'Todas las funciones para encontrar con quién jugar': 'Every feature to find people to play with',
   'Avatares básicos': 'Basic avatars',
   'Cambiar el alias cada {n} días': 'Change your alias every {n} days',
@@ -639,4 +633,14 @@ export const en = {
   'Lucha': 'Fighting',
   'Terror cooperativo': 'Co-op horror',
   'Fiesta': 'Party',
+
+  // ---------- comentarios ----------
+  '¿Algún problema con nuestra app?': 'Having a problem with our app?',
+  'Envíanos tu comentario': 'Send us your feedback',
+  'Comentario sobre Players': 'Feedback about Players',
+  'No pudimos abrir tu correo': "We couldn't open your email",
+  'Escríbenos a {email}': 'Write to us at {email}',
+  'Copiar correo': 'Copy email',
+  'Tu cuenta': 'Your account',
+  'Qué datos guardamos y para qué': 'What data we keep and why',
 };

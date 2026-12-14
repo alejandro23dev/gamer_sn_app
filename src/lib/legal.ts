@@ -2,3 +2,5 @@
 const SITE = 'https://nexo-gamer.expo.app';
 
 export const PRIVACY_URL = `${SITE}/privacidad.html`;
+
+export const SUPPORT_EMAIL = 'qbansoftwares@gmail.com';

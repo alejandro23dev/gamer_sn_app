@@ -80,8 +80,6 @@ export type AppNotification = {
   from: Pick<Player, 'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'pro_until'>;
 };
 
-export type GpRule = { code: string; points: number; description: string };
-
 export type Friendship = {
   id: string;
   requester_id: string;

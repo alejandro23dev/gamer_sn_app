@@ -14,12 +14,11 @@ import { pull, pullPresence } from '@/lib/pull';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { syncNow } from '@/lib/sync';
-import type { AppNotification, Friendship, Game, GpRule, KnownPlayer, Message, Presence } from '@/lib/types';
+import type { AppNotification, Friendship, Game, KnownPlayer, Message, Presence } from '@/lib/types';
 
 type AppDataValue = {
   games: Game[];
   gameById: Map<string, Game>;
-  gpRules: GpRule[];
   friendships: Friendship[];
   /** amigos, solicitudes y contactos guardados en el teléfono */
   people: Map<string, KnownPlayer>;
@@ -51,7 +50,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   );
   const saved = useLocal(() => getRows<KnownPlayer>(owner, 'player'), owner);
   const presence = useLocal(() => readCache<Presence>(owner, 'presence') ?? {}, owner);
-  const gpRules = useLocal(() => readCache<GpRule[]>(owner, 'gp-rules') ?? [], owner);
   const unread = useLocal(() => countUnread(owner), owner);
   const notifications = useLocal(() => getNotifications(owner), owner);
   const unseen = useLocal(() => countUnseen(owner), owner);
@@ -163,7 +161,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   return (
     <AppDataContext.Provider
       value={{
-        games, gameById, gpRules, friendships, people, unread, notifications, unseen, ready,
+        games, gameById, friendships, people, unread, notifications, unseen, ready,
         syncError: online ? syncError : null,
         refresh,
       }}>
