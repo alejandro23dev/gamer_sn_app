@@ -501,7 +501,7 @@ export const en = {
   'Siguiente': 'Next',
   'CONECTA · JUEGA · CHATEA': 'CONNECT · PLAY · CHAT',
   'Logo de Players': 'Players logo',
-  'Imagen del anuncio': 'Ad image',
+  'Video del anuncio': 'Ad video',
   'Se cierra en {n} s': 'Closes in {n} s',
   'Actualiza la app': 'Update the app',
   'Actualizar ahora': 'Update now',

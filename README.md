@@ -324,16 +324,23 @@ abre la app, entre
 `date_start` y `date_end`. Ocupan la pantalla completa y el usuario no puede cerrarlos: se van al
 terminar su tiempo, de 15 segundos como máximo. Si hay varios vigentes, salen uno tras otro.
 
-1. Para la imagen: Supabase > *Storage > ads* > sube el archivo y copia su URL pública.
-2. *Table Editor > ads > Insert row*:
+Son **solo video, sin texto**. Se crean desde el panel de administración pegando el enlace del video, o en
+*Table Editor > ads > Insert row*:
 
 | Columna | Qué poner |
 | --- | --- |
-| `image` | La URL de la imagen, mejor vertical de 1080×1920 (puede quedar vacía si hay texto) |
-| `body` | El texto; con imagen se superpone abajo (puede quedar vacío) |
-| `time` | Segundos en pantalla, de 1 a 15 |
+| `video` | Enlace `https://` de un `.mp4` o `.m3u8`, mejor vertical de 1080×1920 |
+| `time` | Segundos en pantalla, de 1 a 15. Si el video dura más, se corta |
 | `date_start` / `date_end` | Cuándo empieza y cuándo deja de mostrarse |
 | `user_views` | No tocar: la app anota ahí quién lo ha visto |
+
+Los videos propios van en `legal/videos/` y se publican junto a las páginas legales (ver
+[Política de privacidad](#política-de-privacidad-y-eliminación-de-cuenta)); quedan en
+`https://nexo-gamer.expo.app/videos/<archivo>.mp4`.
+
+La app descarga el video antes de enseñarlo y lo reproduce desde el teléfono (`src/lib/adVideo.ts`): EAS
+Hosting no admite peticiones parciales (`Range`) y sin ellas iOS no reproduce desde internet. Si cambias un
+video, súbelo con otro nombre: el anterior ya está guardado en los teléfonos.
 
 ## Errores
 
