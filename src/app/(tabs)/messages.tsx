@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { PlayerRow } from '@/components/PlayerRow';
+import { useOfferPush } from '@/components/PushSetting';
 import { RowsSkeleton } from '@/components/Skeleton';
 import { Background, Empty, ErrorNote, Header } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
@@ -23,6 +24,7 @@ export default function Messages() {
   // La lista se calcula con los mensajes guardados en el teléfono
   const chats = useLocal(() => overlayChats(me, getChats(me), getOutbox(me)), me);
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
+  useOfferPush();
 
   return (
     <TabScene name="messages">

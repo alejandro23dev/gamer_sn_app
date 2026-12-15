@@ -179,6 +179,14 @@ export const en = {
   'Reportar': 'Report',
   'Reportar a {name}': 'Report {name}',
   'Reportar o bloquear': 'Report or block',
+  '¿Activar los avisos?': 'Turn on notifications?',
+  'Te avisaremos de mensajes nuevos, solicitudes de amistad e invitaciones a jugar. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.':
+    "We'll let you know about new messages, friend requests and invitations to play. We don't send ads. You can change this at any time in your phone's Settings.",
+  'Activar avisos': 'Turn on notifications',
+  'Avisos del teléfono': 'Phone notifications',
+  'Activados. Toca para cambiarlos en los Ajustes del teléfono.': "On. Tap to change them in your phone's Settings.",
+  'Desactivados. Toca para activarlos en los Ajustes del teléfono.': "Off. Tap to turn them on in your phone's Settings.",
+  'Aún sin activar. Toca para activarlos.': 'Not turned on yet. Tap to turn them on.',
   'Portada y tráiler: © sus propietarios, desde {source}. Players no está afiliada a ellos.':
     'Cover art and trailer: © their owners, from {source}. Players is not affiliated with them.',
   'Los GP solo se ganan usando la app: no se compran con dinero y PRO Player no tiene ningún cobro.':

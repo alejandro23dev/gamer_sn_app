@@ -8,6 +8,7 @@ import { Avatar } from '@/components/Avatar';
 import { showDialog } from '@/components/Dialog';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { RowsSkeleton } from '@/components/Skeleton';
+import { PushSetting, useOfferPush } from '@/components/PushSetting';
 import { SoundSetting } from '@/components/SoundSetting';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
@@ -27,6 +28,7 @@ export default function Notifications() {
   const me = useAuth().session!.user.id;
   const { notifications, ready, syncError, refresh } = useAppData();
   const tabSpace = useTabSpace();
+  useOfferPush();
   const newest = notifications[0]?.created_at;
   // lo que era nuevo al entrar sigue resaltado mientras se está mirando
   const [before, setBefore] = useState(Infinity);
@@ -57,6 +59,7 @@ export default function Notifications() {
         ) : null} />
         <ErrorNote message={syncError} />
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabSpace }}>
+          <PushSetting />
           <SoundSetting />
           {!ready && !notifications.length && !syncError && <RowsSkeleton count={7} />}
           {ready && !notifications.length && (

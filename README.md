@@ -22,7 +22,7 @@ Expo SDK 58 · TypeScript · NativeWind · Supabase.
 ## Plataforma principal
 
 Cada jugador elige PC, PlayStation, Xbox, Switch o Móvil (al registrarse; quien ya tenía cuenta,
-al abrir la app). Su logo aparece junto al nombre y sirve de filtro en *Social > Buscar*.
+al abrir la app). Su icono genérico aparece junto al nombre y sirve de filtro en *Social > Buscar*.
 
 ## Alias y avatares
 

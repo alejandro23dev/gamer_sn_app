@@ -41,7 +41,8 @@ export function useNotifications() {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
     const register = (attempt: number) => {
-      registerPush().catch((e) => {
+      // sin pedir permiso: se pide antes con una explicación (components/PushSetting.tsx)
+      registerPush({ ask: false }).catch((e) => {
         log(e);
         if (!cancelled && attempt < RETRY_MS.length) timer = setTimeout(register, RETRY_MS[attempt], attempt + 1);
       });

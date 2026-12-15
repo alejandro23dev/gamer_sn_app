@@ -158,6 +158,18 @@ async function register({ ask = true, device }: RegisterOptions) {
   await removeOldChannels(Notifications, sound);
 }
 
+export type PushStatus = 'granted' | 'denied' | 'undetermined' | 'unavailable';
+
+/** Estado del permiso de avisos de este teléfono, sin pedirlo. `unavailable`: simulador o web */
+export async function pushStatus(): Promise<PushStatus> {
+  if (!Notifications || !Device.isDevice) return 'unavailable';
+  try {
+    return (await Notifications.getPermissionsAsync()).status as PushStatus;
+  } catch {
+    return 'unavailable';
+  }
+}
+
 /** Deja de enviar avisos a este teléfono. Si falla (sin red) se reintenta más tarde */
 export async function unregisterPush() {
   const token = localStorage.getItem(TOKEN_KEY);
