@@ -118,10 +118,18 @@ La frase de perfil por defecto es *Estoy en Players!*.
 
 Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql](database/db.sql).
 
-- **Bloquear** (perfil del jugador): dejan de ser amigos, no se ven en búsquedas ni listas y no pueden
-  escribirse. A quien bloquea se le oculta el chat; al desbloquear (*Perfil > Seguridad*) lo recupera.
-- **Reportar** (perfil del jugador): se guarda en la tabla `reports` con el motivo y los últimos 30 mensajes
-  entre ambos. No hay aviso automático: revísalos en *Table Editor > reports*.
+- **Bloquear** (perfil del jugador o botón de la bandera en el chat): dejan de ser amigos, no se ven en
+  búsquedas ni listas y no pueden escribirse. A quien bloquea se le oculta el chat; al desbloquear
+  (*Perfil > Seguridad*) lo recupera.
+- **Reportar** (perfil del jugador o botón de la bandera en el chat): se guarda en la tabla `reports` con el
+  motivo y los últimos 30 mensajes entre ambos. No hay aviso automático: revísalos en el panel de
+  administración o en *Table Editor > reports*. Los [términos de uso](legal/terminos.html) prometen
+  revisarlos **en 24 horas** (Apple lo espera): el panel avisa de los que llevan más.
+- **Filtro de lenguaje ofensivo**: la tabla `blocked_words` (palabras en minúscula y sin acentos) rechaza
+  mensajes, ediciones, alias y frases de perfil que las contengan. Se amplía desde *Table Editor >
+  blocked_words*. Ojo: `db.sql` vuelve a insertar la lista inicial cada vez que se ejecuta, así que
+  si quitas una de esas palabras, bórrala también del `insert` de `db.sql`. Tras cambiar `db.sql`, redespliega
+  `nexo-auth` (el registro también comprueba el alias).
 - **Eliminar cuenta** (*Perfil > Seguridad*): pide la contraseña y borra la cuenta y sus datos. Los reportes
   se conservan sin el enlace a la cuenta borrada.
 
@@ -195,8 +203,20 @@ npx eas-cli@latest deploy --export-dir legal --prod
 | Play Console > Contenido de la app > Política de privacidad | `https://nexo-gamer.expo.app/privacidad.html` |
 | Play Console > Contenido de la app > Seguridad de los datos > URL para eliminar la cuenta | `https://nexo-gamer.expo.app/eliminar-cuenta.html` |
 
-La app enlaza la política desde el registro y *Perfil > Seguridad*: la dirección está en
-[src/lib/legal.ts](src/lib/legal.ts). Si cambia lo que la app recoge, actualiza las dos páginas.
+La app enlaza la política y los términos de uso (`terminos.html`, en español e inglés) desde el registro,
+donde hay que aceptarlos, y desde *Perfil > Seguridad*: las direcciones están en
+[src/lib/legal.ts](src/lib/legal.ts). Si cambia lo que la app recoge, actualiza las páginas.
+
+## Publicar en la App Store (iOS)
+
+Los textos de la ficha, las notas para el revisor y las respuestas de privacidad y edad están en
+[store-assets/ficha_app_store.md](store-assets/ficha_app_store.md).
+
+```bash
+eas credentials                                   # una vez: certificado y perfil de distribución
+eas build --platform ios --profile production
+eas submit --platform ios
+```
 
 Cuando alguien pida por correo eliminar su cuenta (comprueba que escribe desde ese correo), ejecuta en el
 SQL Editor, cambiando la dirección en las cuatro líneas:

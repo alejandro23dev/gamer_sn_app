@@ -9,6 +9,7 @@ import { Avatar } from '@/components/Avatar';
 import { MessageInput } from '@/components/MessageInput';
 import { MessageSheet, Ticks } from '@/components/MessageSheet';
 import { PlatformBadge } from '@/components/platforms';
+import { SafetyActions } from '@/components/SafetyActions';
 import { usePlayerStatus } from '@/components/PlayerRow';
 import { Bone, ChatSkeleton } from '@/components/Skeleton';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
@@ -152,9 +153,13 @@ export default function Chat() {
       <Header title={partner?.alias ?? tr('Chat')} badge={<PlatformBadge platform={partner?.platform} size={22} />}
         subtitle={partner ? statusOf(partner).text : undefined} back
         right={partner ? (
-          <Pressy label={tr('Ver perfil')} onPress={() => router.push(`/player/${id}`)}>
-            <Avatar icon={partner.avatar_icon} color={partner.avatar_color} size={40} online={online && partner.is_online} player={partner} />
-          </Pressy>
+          <View className="flex-row items-center gap-3">
+            {/* reportar y bloquear sin salir del chat */}
+            <SafetyActions player={partner} compact />
+            <Pressy label={tr('Ver perfil')} onPress={() => router.push(`/player/${id}`)}>
+              <Avatar icon={partner.avatar_icon} color={partner.avatar_color} size={40} online={online && partner.is_online} player={partner} />
+            </Pressy>
+          </View>
         ) : null} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <View className="mx-4 mb-1 flex-row items-start gap-2 rounded-2xl bg-amber-500/10 px-3 py-2">

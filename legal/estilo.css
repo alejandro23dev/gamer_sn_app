@@ -14,3 +14,4 @@ li { margin-bottom: 6px; }
 .fecha { color: #94a3b8; font-size: 14px; }
 .caja { padding: 4px 20px 16px; border: 1px solid #1e2350; border-radius: 20px; background: #0b0e24; margin-top: 24px; }
 nav { margin-top: 40px; border-top: 1px solid #1e2350; padding-top: 16px; font-size: 14px; }
+hr { border: 0; border-top: 1px solid #1e2350; margin: 40px 0; }

@@ -20,7 +20,7 @@ import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { GpChip } from '@/components/Gp';
 import { PlatformHelp } from '@/components/PlatformHelp';
 import { PlatformBadge, PlatformPicker } from '@/components/platforms';
-import { PrivacyLink } from '@/components/PrivacyLink';
+import { PrivacyLink, TermsLink } from '@/components/PrivacyLink';
 import { PickerSheet, Sheet } from '@/components/Sheet';
 import { Subscription } from '@/components/Subscription';
 import { ProfileSkeleton } from '@/components/Skeleton';
@@ -333,6 +333,7 @@ function ProfileForm({ profile }: { profile: Player }) {
               <View className="gap-2 px-5">
                 <ActionRow icon={LogOut} title={tr('Cerrar sesión')} onPress={confirmSignOut}
                   subtitle={tr('Tu cuenta solo puede estar abierta en un dispositivo a la vez: si entras en otro, este se cierra.')} />
+                <TermsLink />
                 <PrivacyLink />
                 <DeleteAccount />
               </View>

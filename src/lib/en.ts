@@ -43,10 +43,15 @@ export const en = {
   'Escribe un correo válido.': 'Enter a valid email.',
   'La contraseña necesita al menos 8 caracteres.': 'Your password needs at least 8 characters.',
   'Elige la plataforma en la que más juegas.': 'Choose the platform you play on most.',
-  'Marca la casilla de la política de privacidad para continuar.': 'Tick the privacy policy box to continue.',
+  'Acepta los términos de uso y la política de privacidad para continuar.':
+    'Accept the terms of use and the privacy policy to continue.',
+  'Términos de uso': 'Terms of use',
+  'Normas de la comunidad y cómo moderamos': 'Community rules and how we moderate',
   'Política de privacidad': 'Privacy policy',
-  'He leído la política de privacidad': 'I have read the privacy policy',
-  'He leído la': 'I have read the',
+  'Acepto los términos de uso y la política de privacidad': 'I accept the terms of use and the privacy policy',
+  'Acepto los': 'I accept the',
+  'términos de uso': 'terms of use',
+  'y la': 'and the',
   'política de privacidad': 'privacy policy',
   'Recupera tu cuenta': 'Recover your account',
   'Si': 'If',
@@ -173,6 +178,10 @@ export const en = {
   'Ahora no': 'Not now',
   'Reportar': 'Report',
   'Reportar a {name}': 'Report {name}',
+  'Reportar o bloquear': 'Report or block',
+  'Los GP solo se ganan usando la app: no se compran con dinero y PRO Player no tiene ningún cobro.':
+    'GP are only earned by using the app: they cannot be bought with money and PRO Player has no charges.',
+  'Bloquear a {name}': 'Block {name}',
   'Cuéntanos qué ha pasado (opcional)': 'Tell us what happened (optional)',
   'Se enviará junto con los últimos mensajes de vuestro chat para poder revisarlo. No se le avisa.':
     "It will be sent with the latest messages from your chat so we can review it. They won't be notified.",
@@ -549,6 +558,7 @@ export const en = {
   'El código ha caducado. Pide uno nuevo.': 'The code has expired. Request a new one.',
   'Demasiados intentos con ese código. Pide uno nuevo.': 'Too many attempts with that code. Request a new one.',
   'El alias no es válido.': 'Invalid alias.',
+  'Ese alias no está permitido. Elige otro.': 'That alias is not allowed. Pick another one.',
   'La contraseña necesita al menos 8 caracteres y no puede ser demasiado débil.':
     "Your password needs at least 8 characters and can't be too weak.",
   'No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.': 'Could not send the email. Try again in a few minutes.',
@@ -569,6 +579,9 @@ export const en = {
   'Ese avatar es solo para PRO Players.': 'That avatar is for PRO Players only.',
   'No se pudo guardar un cambio de su perfil.': 'A profile change could not be saved.',
   'No se pudo entregar: "{text}"': 'Could not deliver: "{text}"',
+  'Mensaje no enviado: contiene lenguaje no permitido.': 'Message not sent: it contains language that is not allowed.',
+  'Ese texto contiene lenguaje no permitido. Se mantiene el anterior.':
+    'That text contains language that is not allowed. The previous one is kept.',
   'No se pudo editar el mensaje: solo es posible durante la primera hora y entre amigos.':
     'Could not edit the message: only possible during the first hour and between friends.',
   'No se pudo eliminar el mensaje: solo es posible durante la primera hora.':

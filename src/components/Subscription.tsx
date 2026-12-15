@@ -155,6 +155,10 @@ export function Subscription({ profile }: { profile: Player }) {
             icon={Crown} loading={busy} disabled={!online || price === null || missing > 0} onPress={buy} />
         )}
         {note && <Text className="text-center text-xs leading-4 text-slate-400">{note}</Text>}
+        {/* aclara que no hay cobros: los GP solo se ganan usando la app */}
+        <Text className="text-center text-xs leading-4 text-slate-500">
+          {tr('Los GP solo se ganan usando la app: no se compran con dinero y PRO Player no tiene ningún cobro.')}
+        </Text>
       </Plan>
       <Plan name="Player" current={!pro} features={FREE}
         price={<Text className="text-3xl font-black text-white">{tr('Gratis')}</Text>} />

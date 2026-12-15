@@ -39,7 +39,7 @@ export default function Register() {
     if (!EMAIL.test(email.trim())) return setError(tr('Escribe un correo válido.'));
     if (password.length < 8) return setError(tr('La contraseña necesita al menos 8 caracteres.'));
     if (!platform) return setError(tr('Elige la plataforma en la que más juegas.'));
-    if (!accepted) return setError(tr('Marca la casilla de la política de privacidad para continuar.'));
+    if (!accepted) return setError(tr('Acepta los términos de uso y la política de privacidad para continuar.'));
 
     setLoading(true);
     try {

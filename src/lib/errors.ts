@@ -56,6 +56,7 @@ const CODE_ERRORS: Record<string, string> = {
   too_many_attempts: tr('Demasiados intentos con ese código. Pide uno nuevo.'),
   invalid_email: tr('Escribe un correo válido.'),
   invalid_alias: tr('El alias no es válido.'),
+  alias_not_allowed: tr('Ese alias no está permitido. Elige otro.'),
   invalid_platform: tr('Elige la plataforma en la que más juegas.'),
   weak_password: tr('La contraseña necesita al menos 8 caracteres y no puede ser demasiado débil.'),
   send_failed: tr('No se pudo enviar el correo. Inténtalo de nuevo en unos minutos.'),

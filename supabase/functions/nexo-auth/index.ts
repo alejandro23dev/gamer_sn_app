@@ -282,6 +282,9 @@ async function register(body: Record<string, unknown>, ip: string) {
   if (password.length < 8) return fail('weak_password');
   if (!ALIAS.test(alias)) return fail('invalid_alias');
   if (!PLATFORMS.includes(platform)) return fail('invalid_platform');
+  // lista de palabras de blocked_words (db.sql): un alias ofensivo no entra
+  const offensive = await admin.rpc('has_blocked_word', { p_text: alias });
+  if (offensive.data === true) return fail('alias_not_allowed');
 
   const wait = await hit(`register-ip:${ip}`, LIMITS.register);
   if (wait) {

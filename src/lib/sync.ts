@@ -14,7 +14,7 @@ import { tr } from './i18n';
 type ServerState = {
   profile: Player;
   accounts: LinkedAccount[];
-  rejected: { field: string; reason: 'taken' | 'invalid' | 'cooldown' | 'premium' }[];
+  rejected: { field: string; reason: 'taken' | 'invalid' | 'content' | 'cooldown' | 'premium' }[];
 };
 
 type DbError = { code?: string; message: string };
@@ -43,7 +43,9 @@ async function syncProfile(owner: string, notices: string[]) {
     notices.push(
       r.field === 'alias' && r.reason === 'taken'
         ? tr('{error} Se mantiene "{alias}".', { error: ALIAS_TAKEN, alias: state.profile.alias })
-        : r.reason === 'cooldown'
+        : r.reason === 'content'
+          ? tr('Ese texto contiene lenguaje no permitido. Se mantiene el anterior.')
+          : r.reason === 'cooldown'
           ? tr('Aún no puede volver a cambiar su alias. Se mantiene "{alias}".', { alias: state.profile.alias })
           : r.reason === 'premium'
             ? tr('Ese avatar es solo para PRO Players.')
@@ -116,7 +118,9 @@ async function flush(owner: string, notices: string[]) {
     if (error && !isPermanent(error)) throw error; // sin red: se reintenta luego, en el mismo orden
     if (error && action.type !== 'read') { // un "leído" que no entra no es cosa del usuario
       notices.push(
-        action.type === 'message'
+        error.message === 'content_not_allowed'
+          ? tr('Mensaje no enviado: contiene lenguaje no permitido.')
+          : action.type === 'message'
           ? tr('No se pudo entregar: "{text}"', { text: action.payload.content.slice(0, 40) })
           : action.type === 'message-edit'
             ? tr('No se pudo editar el mensaje: solo es posible durante la primera hora y entre amigos.')

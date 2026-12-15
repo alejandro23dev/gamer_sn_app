@@ -15,7 +15,11 @@ import { colors } from '@/lib/theme';
 import type { Player } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
-export function SafetyActions({ player }: { player: Player }) {
+/**
+ * Reportar y bloquear. Por defecto, dos botones (perfil del jugador); con `compact`, un icono
+ * pequeño para la cabecera del chat que abre el mismo panel con las dos opciones.
+ */
+export function SafetyActions({ player, compact }: { player: Player; compact?: boolean }) {
   const { session } = useAuth();
   const { refresh } = useAppData();
   const me = session!.user.id;
@@ -84,14 +88,29 @@ export function SafetyActions({ player }: { player: Player }) {
     setBusy(null);
   }
 
+  // el diálogo de confirmar el bloqueo no puede abrirse encima del panel: primero se cierra
+  const blockFromSheet = () => {
+    setReporting(false);
+    return confirmBlock();
+  };
+
   return (
-    <View className="flex-row gap-2.5">
-      <View className="flex-1">
-        <Button title={tr('Reportar')} icon={Flag} variant="ghost" disabled={!!busy} onPress={openReport} />
-      </View>
-      <View className="flex-1">
-        <Button title={tr('Bloquear')} icon={Ban} variant="danger" loading={busy === 'block'} onPress={confirmBlock} />
-      </View>
+    <View className={compact ? undefined : 'flex-row gap-2.5'}>
+      {compact ? (
+        <Pressy label={tr('Reportar o bloquear')} onPress={openReport}
+          className="h-10 w-10 items-center justify-center rounded-full bg-white/10">
+          <Flag size={18} color="#fff" />
+        </Pressy>
+      ) : (
+        <>
+          <View className="flex-1">
+            <Button title={tr('Reportar')} icon={Flag} variant="ghost" disabled={!!busy} onPress={openReport} />
+          </View>
+          <View className="flex-1">
+            <Button title={tr('Bloquear')} icon={Ban} variant="danger" loading={busy === 'block'} onPress={confirmBlock} />
+          </View>
+        </>
+      )}
 
       <Sheet visible={reporting} title={tr('Reportar a {name}', { name: player.alias })} onClose={() => setReporting(false)}>
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled"
@@ -114,6 +133,7 @@ export function SafetyActions({ player }: { player: Player }) {
           </Text>
           <ErrorNote message={error} />
           <Button title={tr('Enviar reporte')} icon={Send} loading={busy === 'report'} onPress={sendReport} />
+          {compact && <Button title={tr('Bloquear a {name}', { name: player.alias })} icon={Ban} variant="danger" onPress={blockFromSheet} />}
         </ScrollView>
       </Sheet>
     </View>
