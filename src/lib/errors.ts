@@ -37,7 +37,7 @@ export const SESSION_REPLACED_CODE = 'NX001';
 
 /** Error que devuelve la función nexo-auth: `code` dice qué pasó y `retryAfter` cuánto esperar */
 export class AuthCodeError extends Error {
-  constructor(public code: string, public retryAfter?: number) {
+  constructor(public code: string, public retryAfter?: number, public words?: string[]) {
     super(code);
   }
 }
@@ -67,12 +67,15 @@ const CODE_ERRORS: Record<string, string> = {
 };
 
 export function friendlyError(error: unknown): string {
-  const detail = (error ?? {}) as { message?: string; code?: string; retryAfter?: number };
+  const detail = (error ?? {}) as { message?: string; code?: string; retryAfter?: number; words?: string[] };
   const code = detail.code ?? '';
   const message = String(typeof error === 'string' ? error : (detail.message ?? '')).toLowerCase();
   if (__DEV__) console.log('[error]', code, message);
 
   if (code === 'rate_limited') return tr('Demasiados intentos. Espera {time}.', { time: waitText(detail.retryAfter) });
+  if (code === 'alias_not_allowed' && detail.words?.length) {
+    return tr('Ese alias no está permitido ("{words}"). Elige otro.', { words: detail.words.join(', ') });
+  }
   if (code === 'alias_taken') return ALIAS_TAKEN;
   if (code === 'email_taken') return EMAIL_TAKEN;
   if (CODE_ERRORS[code]) return CODE_ERRORS[code];

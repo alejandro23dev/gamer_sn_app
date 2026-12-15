@@ -14,10 +14,11 @@ import { tr } from './i18n';
 type ServerState = {
   profile: Player;
   accounts: LinkedAccount[];
-  rejected: { field: string; reason: 'taken' | 'invalid' | 'content' | 'cooldown' | 'premium' }[];
+  /** words: las palabras no permitidas, cuando el motivo es `content` */
+  rejected: { field: string; reason: 'taken' | 'invalid' | 'content' | 'cooldown' | 'premium'; words?: string | null }[];
 };
 
-type DbError = { code?: string; message: string };
+type DbError = { code?: string; message: string; details?: string };
 
 // Errores que no se arreglan reintentando (datos inválidos o sin permiso)
 const isPermanent = (error: DbError) => /^(22|23|P0|42501)/.test(error.code ?? '');
@@ -44,7 +45,9 @@ async function syncProfile(owner: string, notices: string[]) {
       r.field === 'alias' && r.reason === 'taken'
         ? tr('{error} Se mantiene "{alias}".', { error: ALIAS_TAKEN, alias: state.profile.alias })
         : r.reason === 'content'
-          ? tr('Ese texto contiene lenguaje no permitido. Se mantiene el anterior.')
+          ? (r.words
+            ? tr('Ese texto contiene lenguaje no permitido ("{words}"). Se mantiene el anterior.', { words: r.words })
+            : tr('Ese texto contiene lenguaje no permitido. Se mantiene el anterior.'))
           : r.reason === 'cooldown'
           ? tr('Aún no puede volver a cambiar su alias. Se mantiene "{alias}".', { alias: state.profile.alias })
           : r.reason === 'premium'
@@ -111,6 +114,16 @@ async function send(owner: string, action: Queued): Promise<DbError | null> {
   }
 }
 
+/** Por qué no entró un mensaje con lenguaje no permitido, diciendo qué palabras fueron */
+function blockedNotice(edit: boolean, words?: string) {
+  if (!words) {
+    return edit ? tr('No se pudo editar el mensaje: contiene lenguaje no permitido.') : tr('Mensaje no enviado: contiene lenguaje no permitido.');
+  }
+  return edit
+    ? tr('No se pudo editar el mensaje: contiene lenguaje no permitido ("{words}").', { words })
+    : tr('Mensaje no enviado: contiene lenguaje no permitido ("{words}").', { words });
+}
+
 async function flush(owner: string, notices: string[]) {
   // Se relee en cada paso: un mensaje borrado mientras tanto ya no se envía
   for (let [action] = getOutbox(owner); action; [action] = getOutbox(owner)) {
@@ -119,7 +132,7 @@ async function flush(owner: string, notices: string[]) {
     if (error && action.type !== 'read') { // un "leído" que no entra no es cosa del usuario
       notices.push(
         error.message === 'content_not_allowed'
-          ? tr('Mensaje no enviado: contiene lenguaje no permitido.')
+          ? blockedNotice(action.type === 'message-edit', error.details)
           : action.type === 'message'
           ? tr('No se pudo entregar: "{text}"', { text: action.payload.content.slice(0, 40) })
           : action.type === 'message-edit'

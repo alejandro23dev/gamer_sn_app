@@ -126,7 +126,8 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
   administración o en *Table Editor > reports*. Los [términos de uso](legal/terminos.html) prometen
   revisarlos **en 24 horas** (Apple lo espera): el panel avisa de los que llevan más.
 - **Filtro de lenguaje ofensivo**: la tabla `blocked_words` (palabras en minúscula y sin acentos) rechaza
-  mensajes, ediciones, alias, frases de perfil y cuentas de juego enlazadas que las contengan. Se amplía desde *Table Editor >
+  mensajes, ediciones, alias, frases de perfil y cuentas de juego enlazadas que las contengan, y la app
+  le dice al usuario qué palabras fueron (`blocked_words_in` en `db.sql`). Se amplía desde *Table Editor >
   blocked_words*. Ojo: `db.sql` vuelve a insertar la lista inicial cada vez que se ejecuta, así que
   si quitas una de esas palabras, bórrala también del `insert` de `db.sql`. Tras cambiar `db.sql`, redespliega
   `nexo-auth` (el registro también comprueba el alias).

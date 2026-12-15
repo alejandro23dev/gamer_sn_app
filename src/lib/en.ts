@@ -179,6 +179,14 @@ export const en = {
   'Reportar': 'Report',
   'Reportar a {name}': 'Report {name}',
   'Reportar o bloquear': 'Report or block',
+  'Ese texto contiene lenguaje no permitido ("{words}"). Se mantiene el anterior.':
+    'That text contains language that is not allowed ("{words}"). The previous one is kept.',
+  'No se pudo editar el mensaje: contiene lenguaje no permitido.': 'Could not edit the message: it contains language that is not allowed.',
+  'No se pudo editar el mensaje: contiene lenguaje no permitido ("{words}").':
+    'Could not edit the message: it contains language that is not allowed ("{words}").',
+  'Mensaje no enviado: contiene lenguaje no permitido ("{words}").':
+    'Message not sent: it contains language that is not allowed ("{words}").',
+  'Ese alias no está permitido ("{words}"). Elige otro.': 'That alias is not allowed ("{words}"). Pick another one.',
   '¿Activar los avisos?': 'Turn on notifications?',
   'Te avisaremos de mensajes nuevos, solicitudes de amistad e invitaciones a jugar. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.':
     "We'll let you know about new messages, friend requests and invitations to play. We don't send ads. You can change this at any time in your phone's Settings.",
