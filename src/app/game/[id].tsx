@@ -22,6 +22,7 @@ import { supabase } from '@/lib/supabase';
 import { COVER_RATIO } from '@/lib/theme';
 import type { Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
+import { assetSources } from '@/lib/credits';
 import { tr, trKnown } from '@/lib/i18n';
 import { gameDescription } from '@/lib/serverText';
 
@@ -98,6 +99,12 @@ export default function GameScreen() {
         {!data && !error && <RowsSkeleton count={3} />}
         {data?.map((p, i) => <PlayerRow key={p.id} player={p} index={i} />)}
         {data?.length === 0 && <Empty icon={Gamepad2} text={tr('Nadie más está jugando ahora.')} />}
+        {/* crédito de las imágenes y el tráiler: no son nuestros */}
+        {game && !!assetSources(game).length && (
+          <Text className="px-5 pb-2 pt-6 text-center text-[11px] leading-4 text-slate-500">
+            {tr('Portada y tráiler: © sus propietarios, desde {source}. Players no está afiliada a ellos.', { source: assetSources(game).join(', ') })}
+          </Text>
+        )}
       </ScrollView>
 
       <View style={{ position: 'absolute', left: 16, top: insets.top + 8 }}>

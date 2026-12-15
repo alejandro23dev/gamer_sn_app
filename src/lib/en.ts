@@ -179,6 +179,8 @@ export const en = {
   'Reportar': 'Report',
   'Reportar a {name}': 'Report {name}',
   'Reportar o bloquear': 'Report or block',
+  'Portada y tráiler: © sus propietarios, desde {source}. Players no está afiliada a ellos.':
+    'Cover art and trailer: © their owners, from {source}. Players is not affiliated with them.',
   'Los GP solo se ganan usando la app: no se compran con dinero y PRO Player no tiene ningún cobro.':
     'GP are only earned by using the app: they cannot be bought with money and PRO Player has no charges.',
   'Bloquear a {name}': 'Block {name}',

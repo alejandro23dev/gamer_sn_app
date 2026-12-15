@@ -126,7 +126,7 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
   administración o en *Table Editor > reports*. Los [términos de uso](legal/terminos.html) prometen
   revisarlos **en 24 horas** (Apple lo espera): el panel avisa de los que llevan más.
 - **Filtro de lenguaje ofensivo**: la tabla `blocked_words` (palabras en minúscula y sin acentos) rechaza
-  mensajes, ediciones, alias y frases de perfil que las contengan. Se amplía desde *Table Editor >
+  mensajes, ediciones, alias, frases de perfil y cuentas de juego enlazadas que las contengan. Se amplía desde *Table Editor >
   blocked_words*. Ojo: `db.sql` vuelve a insertar la lista inicial cada vez que se ejecuta, así que
   si quitas una de esas palabras, bórrala también del `insert` de `db.sql`. Tras cambiar `db.sql`, redespliega
   `nexo-auth` (el registro también comprueba el alias).
@@ -391,7 +391,9 @@ Sin imagen, la app dibuja una portada con `accent_color`. Con `steam_app_id`, `d
 
 La pantalla de cada juego reproduce en bucle, con sonido y un botón para silenciarlo, el video de `games.trailer_url` (`.m3u8` o `.mp4`);
 mientras carga, o si no hay conexión, se ve la foto. En el panel de administración, **Juegos > Buscar trailers**
-los toma de la ficha de Steam; los juegos que no están en Steam se ponen a mano.
+los toma de la ficha de Steam; los juegos que no están en Steam usan el de la Microsoft Store / Xbox o no llevan
+trailer. Usa solo recursos de Steam o de Microsoft: son los que citan los [términos de uso](legal/terminos.html)
+y los créditos de la pantalla del juego (`src/lib/credits.ts`). Si añades otra fuente, actualízalos.
 
 ## Obligar a actualizar
 
