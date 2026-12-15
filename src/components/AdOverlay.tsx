@@ -1,17 +1,18 @@
 // Anuncios internos a pantalla completa, solo video: los crea el administrador (tabla ads).
 // El usuario no puede cerrarlos: se van solos al terminar su tiempo (15 s como máximo).
+// Si sale de la app, el video, el contador y la barra se paran hasta que vuelva.
+// Se preparan durante el splash y aparecen fundiéndose sobre él, sin pasar por el inicio.
 // Si el anuncio tiene enlace para este teléfono (iOS o Android), tocar en cualquier parte
 // (o en «Visitar») lo abre.
 import { useEventListener } from 'expo';
 import * as Linking from 'expo-linking';
-import { useVideoPlayer, VideoView } from 'expo-video';
+import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { ExternalLink } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppState, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useOnline } from '@/hooks/useNetwork';
 import { videoSource } from '@/lib/adVideo';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -22,12 +23,14 @@ type Ad = { id: number; video: string; time: number; link_ios?: string; link_and
 
 /** Mismo tope que la tabla ads de db.sql */
 const MAX_SECONDS = 15;
-/** Si la conexión tarda más que esto, ya no se interrumpe al usuario */
-const TOO_LATE = 15000;
 /** Si el video no se ha descargado en este tiempo, se salta; sigue bajando para la próxima vez */
-const DOWNLOAD_WAIT = 12000;
+const DOWNLOAD_WAIT = 6000;
 /** Si el reproductor no está listo en este tiempo, se salta */
 const VIDEO_WAIT = 8000;
+/** Cada cuántos segundos avisa el reproductor de por dónde va */
+const TICK = 0.25;
+/** Lo que tarda en aparecer y en irse */
+const FADE = 450;
 
 async function prepare(ad: Ad): Promise<Ad | null> {
   const video = await Promise.race([
@@ -37,49 +40,45 @@ async function prepare(ad: Ad): Promise<Ad | null> {
   return video ? { ...ad, video } : null;
 }
 
-/**
- * El anuncio sale cuando el video ya puede reproducirse: así los segundos en pantalla
- * son solo los suyos. Termina al acabar el video o al cumplir su tiempo.
- */
-function VideoAd({ ad, onDone }: { ad: Ad; onDone: () => void }) {
+/** Lo que se ve de un anuncio. El contador empieza de cero con cada uno */
+function Playback({ ad, player, loaded, leaving, onDone }: {
+  ad: Ad;
+  player: VideoPlayer;
+  loaded: boolean;
+  /** se desvanece para dar paso al siguiente */
+  leaving: boolean;
+  onDone: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const seconds = Math.min(ad.time, MAX_SECONDS);
   const [left, setLeft] = useState(seconds);
-  const [ready, setReady] = useState(false);
   const progress = useSharedValue(0);
+  const opacity = useSharedValue(loaded ? 1 : 0);
 
-  const player = useVideoPlayer(ad.video, (p) => {
-    // el navegador no deja que un video con sonido arranque solo
-    p.muted = Platform.OS === 'web';
-  });
+  useEffect(() => {
+    opacity.set(withTiming(loaded && !leaving ? 1 : 0, { duration: FADE }));
+  }, [loaded, leaving, opacity]);
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
 
-  useEventListener(player, 'statusChange', ({ status }) => {
-    if (status === 'readyToPlay') setReady(true);
-    if (status === 'error') onDone();
-  });
   useEventListener(player, 'playToEnd', onDone);
+  // el contador y la barra salen de la posición del video: si este se para, ellos también
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    setLeft(Math.ceil(seconds - currentTime));
+    progress.value = withTiming(Math.min(currentTime / seconds, 1), { duration: TICK * 1000, easing: Easing.linear });
+  });
 
   useEffect(() => {
-    if (ready) return;
-    const timeout = setTimeout(onDone, VIDEO_WAIT);
-    return () => clearTimeout(timeout);
-  }, [ready, onDone]);
-
-  useEffect(() => {
-    if (!ready) return;
-    player.play();
+    if (!loaded) return;
     supabase.rpc('mark_ad_viewed', { p_id: ad.id }).then(() => {});
-    progress.value = withTiming(1, { duration: seconds * 1000, easing: Easing.linear });
-    const tick = setInterval(() => setLeft((n) => n - 1), 1000);
-    // al volver a la app, el video sigue
-    const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') player.play();
-    });
-    return () => {
-      clearInterval(tick);
-      appState.remove();
+    // fuera del anuncio (tienda, navegador u otra app) se para; al volver, sigue donde estaba
+    const follow = (state: typeof AppState.currentState) => {
+      if (state === 'background' || state === 'inactive') player.pause();
+      else player.play();
     };
-  }, [ready, ad.id, seconds, progress, player]);
+    follow(AppState.currentState);
+    const appState = AppState.addEventListener('change', follow);
+    return () => appState.remove();
+  }, [loaded, ad.id, player]);
 
   useEffect(() => {
     if (left <= 0) onDone();
@@ -88,71 +87,151 @@ function VideoAd({ ad, onDone }: { ad: Ad; onDone: () => void }) {
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
   // cada tienda tiene su dirección; en el navegador no hay enlace
   const link = Platform.select({ ios: ad.link_ios, android: ad.link_android });
-  // el anuncio sigue abierto: al volver a la app termina su tiempo
+  // el anuncio sigue abierto y en pausa: al volver a la app termina su tiempo
   const visit = link ? () => { Linking.openURL(link).catch(() => {}); } : undefined;
 
-  // en el navegador el video solo se carga si ya está en pantalla
-  if (!ready && Platform.OS !== 'web') return null;
+  return (
+    <Animated.View style={[StyleSheet.absoluteFill, fade]}>
+      <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible
+        accessibilityLabel={tr('Video del anuncio')}>
+        <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false}
+          fullscreenOptions={{ enable: false }} allowsPictureInPicture={false} playsInline
+          // en Android, para que la barra de tiempo pueda ir por encima
+          surfaceType="textureView" />
+      </View>
+
+      {/* capa aparte por encima del video: el reproductor nativo no recibe los toques */}
+      {visit && <Pressable style={StyleSheet.absoluteFill} onPress={visit} accessible={false} />}
+
+      <View style={[styles.top, { top: insets.top + 10 }]} pointerEvents="none">
+        <View style={styles.track}>
+          <Animated.View style={[styles.fill, bar]} />
+        </View>
+        <Text style={styles.countdown}>{tr('Se cierra en {n} s', { n: Math.max(left, 0) })}</Text>
+      </View>
+
+      {visit && (
+        <Pressable style={[styles.visit, { bottom: insets.bottom + 24 }]} onPress={visit} accessibilityRole="link">
+          <Text style={styles.visitText}>{tr('Visitar')}</Text>
+          <ExternalLink color={colors.night} size={18} />
+        </Pressable>
+      )}
+    </Animated.View>
+  );
+}
+
+/**
+ * La ventana del anuncio. Es la misma para todos los de la cola: entre uno y otro
+ * no se asoma la app. El reproductor carga aunque la ventana aún no se vea.
+ */
+function AdWindow({ ad, last, hold, onLoaded, onShown, onDone }: {
+  ad: Ad;
+  last: boolean;
+  hold: boolean;
+  onLoaded: () => void;
+  onShown: () => void;
+  onDone: () => void;
+}) {
+  const [loadedId, setLoadedId] = useState<number | null>(null);
+  const [closingId, setClosingId] = useState<number | null>(null);
+  const [started, setStarted] = useState(false);
+  const loaded = loadedId === ad.id;
+  const closing = closingId === ad.id;
+  // en el navegador el video solo se carga si ya está en pantalla: no se espera
+  const playable = loaded || Platform.OS === 'web';
+  if (playable && !started) setStarted(true);
+  const visible = !hold && started;
+
+  const opacity = useSharedValue(0);
+  const fade = useAnimatedStyle(() => ({ opacity: opacity.value }));
+  const close = useCallback(() => setClosingId(ad.id), [ad.id]);
+
+  const player = useVideoPlayer(ad.video, (p) => {
+    // el navegador no deja que un video con sonido arranque solo
+    p.muted = Platform.OS === 'web';
+    p.timeUpdateEventInterval = TICK;
+  });
+
+  useEventListener(player, 'statusChange', ({ status }) => {
+    if (status === 'readyToPlay') setLoadedId(ad.id);
+    if (status === 'error') close();
+  });
+
+  useEffect(() => {
+    // en el navegador aún no puede cargar mientras la ventana no se vea
+    if (loaded || (hold && Platform.OS === 'web')) return;
+    const timeout = setTimeout(close, VIDEO_WAIT);
+    return () => clearTimeout(timeout);
+  }, [loaded, hold, close]);
+
+  useEffect(() => {
+    if (playable) onLoaded();
+  }, [playable, onLoaded]);
+
+  useEffect(() => {
+    if (!visible) return;
+    opacity.set(withTiming(1, { duration: FADE }));
+    const timeout = setTimeout(onShown, FADE);
+    return () => clearTimeout(timeout);
+  }, [visible, onShown, opacity]);
+
+  // se quita cuando termina de desvanecerse; con el último se va la ventana entera
+  useEffect(() => {
+    if (!closing) return;
+    if (last) opacity.set(withTiming(0, { duration: FADE }));
+    const timeout = setTimeout(onDone, FADE);
+    return () => clearTimeout(timeout);
+  }, [closing, last, onDone, opacity]);
 
   // el botón "atrás" de Android tampoco lo cierra
   return (
-    <Modal transparent visible animationType="fade" statusBarTranslucent navigationBarTranslucent
+    <Modal transparent visible={visible} animationType="none" statusBarTranslucent navigationBarTranslucent
       onRequestClose={() => {}}>
-      <Animated.View entering={FadeIn.duration(250)} style={styles.screen}>
-        <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible
-          accessibilityLabel={tr('Video del anuncio')}>
-          <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false}
-            fullscreenOptions={{ enable: false }} allowsPictureInPicture={false} playsInline
-            // en Android, para que la barra de tiempo pueda ir por encima
-            surfaceType="textureView" />
-        </View>
-
-        {/* capa aparte por encima del video: el reproductor nativo no recibe los toques */}
-        {visit && <Pressable style={StyleSheet.absoluteFill} onPress={visit} accessible={false} />}
-
-        <View style={[styles.top, { top: insets.top + 10 }]} pointerEvents="none">
-          <View style={styles.track}>
-            <Animated.View style={[styles.fill, bar]} />
-          </View>
-          <Text style={styles.countdown}>{tr('Se cierra en {n} s', { n: Math.max(left, 0) })}</Text>
-        </View>
-
-        {visit && (
-          <Pressable style={[styles.visit, { bottom: insets.bottom + 24 }]} onPress={visit} accessibilityRole="link">
-            <Text style={styles.visitText}>{tr('Visitar')}</Text>
-            <ExternalLink color={colors.night} size={18} />
-          </Pressable>
-        )}
+      <Animated.View style={[styles.screen, fade]}>
+        <Playback key={ad.id} ad={ad} player={player} loaded={loaded} leaving={closing && !last} onDone={close} />
       </Animated.View>
     </Modal>
   );
 }
 
-/** Se monta una vez al abrir la app (o al iniciar sesión) y enseña los anuncios vigentes */
-export function AdOverlay() {
-  const online = useOnline();
-  const [openedAt] = useState(() => Date.now());
+/**
+ * Se monta al abrir la app (o al iniciar sesión) y enseña los anuncios vigentes.
+ * `hold`: el splash aún no ha terminado. `onReady`: ya se sabe si hay anuncio.
+ * `onShown`: el anuncio ya tapa lo que hay debajo.
+ */
+export function AdOverlay({ hold, onReady, onShown }: {
+  hold: boolean;
+  onReady: (hasAd: boolean) => void;
+  onShown: () => void;
+}) {
   const [queue, setQueue] = useState<Ad[] | null>(null);
 
   useEffect(() => {
-    if (!online || queue || Date.now() - openedAt > TOO_LATE) return;
     let cancelled = false;
     (async () => {
       const { data } = await supabase.rpc('active_video_ads');
-      if (!data) return;
-      const ads = (await Promise.all((data as Ad[]).map(prepare))).filter((ad): ad is Ad => !!ad);
-      if (!cancelled && Date.now() - openedAt <= TOO_LATE) setQueue(ads);
-    })();
+      const ads = (await Promise.all(((data ?? []) as Ad[]).map(prepare))).filter((ad): ad is Ad => !!ad);
+      if (!cancelled) setQueue(ads);
+    })().catch(() => {
+      if (!cancelled) setQueue([]);
+    });
     return () => {
       cancelled = true;
     };
-  }, [online, queue, openedAt]);
+  }, []);
+
+  // no hay ninguno (o sin conexión): no se hace esperar
+  useEffect(() => {
+    if (queue && !queue.length) onReady(false);
+  }, [queue, onReady]);
 
   const ad = queue?.[0];
-  if (!ad) return null;
-  const next = () => setQueue((list) => list?.filter((a) => a.id !== ad.id) ?? null);
+  const id = ad?.id;
+  const loaded = useCallback(() => onReady(true), [onReady]);
+  const next = useCallback(() => setQueue((list) => list?.filter((a) => a.id !== id) ?? null), [id]);
 
-  return <VideoAd key={ad.id} ad={ad} onDone={next} />;
+  if (!ad) return null;
+  return <AdWindow ad={ad} last={queue?.length === 1} hold={hold} onLoaded={loaded} onShown={onShown} onDone={next} />;
 }
 
 const styles = StyleSheet.create({

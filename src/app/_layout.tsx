@@ -1,11 +1,11 @@
 import '../../global.css';
 
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ShieldAlert } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -25,8 +25,15 @@ import { isPro } from '@/lib/pro';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
+import { colors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
+
+/** Lo máximo que se espera al anuncio antes de entrar sin él */
+const AD_WAIT = 8000;
+
+/** `user`: para quién se ha decidido si hay anuncio. Se decide al entrar, no más tarde */
+type Entry = { user: string | null; ads: 'none' | 'loading' | 'ready' | 'shown' };
 
 function SetupRequired() {
   return (
@@ -44,9 +51,44 @@ function SetupRequired() {
 function Navigator() {
   const { session, profile } = useAuth();
   const [splash, setSplash] = useState(true);
+  // la animación del splash ha terminado; puede seguir puesto hasta que el anuncio lo tape
+  const [splashDone, setSplashDone] = useState(false);
   useNotifications();
-  const tour = useTour(!splash);
   const storeUrl = useRequiredUpdate();
+  const tour = useTour(!splash && !storeUrl);
+  // versión antigua: la app se queda detrás, desenfocada y sin poder tocarla, con el aviso delante
+  const blocked = !splash && !!storeUrl;
+  const signedIn = !!session;
+
+  // El anuncio se prepara antes de enseñar la app: tras el splash, o tras iniciar sesión.
+  // Si al entrar no toca (PRO, recorrido o plataforma pendientes) ya no sale hasta la próxima vez
+  const userId = session?.user.id ?? null;
+  const noAds = !userId || !!storeUrl || tour.pending || (!!profile && (isPro(profile) || profile.platform === ''));
+  const [entry, setEntry] = useState<Entry>({ user: null, ads: 'none' });
+  if (entry.user !== userId && (noAds || !!profile)) setEntry({ user: userId, ads: noAds ? 'none' : 'loading' });
+  const waitingAds = !!userId && !storeUrl && (entry.user !== userId || entry.ads === 'loading');
+  // el anuncio está cargado pero aún se está fundiendo: lo de debajo no se quita todavía
+  const adFading = !storeUrl && entry.user === userId && entry.ads === 'ready';
+  if (splash && splashDone && !adFading) setSplash(false);
+  const adsReady = useCallback((hasAd: boolean) => setEntry((e) => {
+    if (hasAd) return e.ads === 'loading' ? { ...e, ads: 'ready' } : e;
+    return e.ads === 'loading' || e.ads === 'ready' ? { ...e, ads: 'none' } : e;
+  }), []);
+  const adShown = useCallback(() => setEntry((e) => (e.ads === 'ready' ? { ...e, ads: 'shown' } : e)), []);
+
+  // si tarda demasiado se entra sin anuncio: nunca aparece de golpe más tarde
+  useEffect(() => {
+    if (!waitingAds) return;
+    const timeout = setTimeout(() => setEntry({ user: userId, ads: 'none' }), AD_WAIT);
+    return () => clearTimeout(timeout);
+  }, [waitingAds, userId]);
+
+  // detrás del aviso se ve el inicio
+  useEffect(() => {
+    if (!blocked || !signedIn) return;
+    if (router.canDismiss()) router.dismissAll();
+    router.navigate('/');
+  }, [blocked, signedIn]);
 
   // Otro dispositivo ha tomado la cuenta o está suspendida: la sesión de este ya se cerró, aquí se explica por qué
   useEffect(() => {
@@ -60,16 +102,14 @@ function Navigator() {
     });
   }, []);
 
-  // versión antigua: no se monta nada más, así ningún otro diálogo queda por encima
-  if (!splash && storeUrl) return <UpdateRequired storeUrl={storeUrl} />;
-
   return (
     <View className="flex-1 bg-night">
       {!isConfigured && <SetupRequired />}
       {isConfigured && (
-        // durante el recorrido, los lectores de pantalla tampoco llegan a lo de debajo
-        <View style={{ flex: 1 }} accessibilityElementsHidden={tour.active}
-          importantForAccessibility={tour.active ? 'no-hide-descendants' : 'auto'}>
+        // durante el recorrido o el aviso de actualizar, los lectores de pantalla no llegan a lo de debajo
+        <View style={[{ flex: 1 }, blocked && Platform.OS === 'android' && { filter: [{ blur: 10 }] }]}
+          accessibilityElementsHidden={tour.active || blocked}
+          importantForAccessibility={tour.active || blocked ? 'no-hide-descendants' : 'auto'}>
           <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: '#05060f' } }}>
             <Stack.Protected guard={!!session}>
               <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
@@ -84,13 +124,22 @@ function Navigator() {
         </View>
       )}
       {/* quien aún no tenga plataforma principal la elige antes de seguir */}
-      {!splash && session && <PlatformGate />}
+      {!splash && session && !storeUrl && <PlatformGate />}
       {/* recorrido de bienvenida: la primera vez, y no se puede omitir */}
       {tour.active && <Tour userId={tour.userId} step={tour.step} />}
-      {/* anuncios: tras el splash, con sesión iniciada y sin el recorrido a medias; los PRO no los ven */}
-      {!splash && session && !!profile && !isPro(profile) && !tour.pending && <AdOverlay key={session.user.id} />}
+      {/* al iniciar sesión no hay splash: esto tapa la app mientras llega el anuncio */}
+      {!splash && (waitingAds || adFading) && (
+        <View className="items-center justify-center bg-night" style={StyleSheet.absoluteFill}>
+          <ActivityIndicator size="large" color={colors.cyan} />
+        </View>
+      )}
+      {/* anuncios: con sesión iniciada y sin el recorrido a medias; los PRO no los ven */}
+      {!!userId && !storeUrl && entry.user === userId && entry.ads !== 'none' && (
+        <AdOverlay key={userId} hold={!splashDone} onReady={adsReady} onShown={adShown} />
+      )}
+      {blocked && <UpdateRequired storeUrl={storeUrl} />}
       <DialogHost />
-      {splash && <AnimatedSplash ready onDone={() => setSplash(false)} />}
+      {splash && <AnimatedSplash ready={!waitingAds} onDone={() => setSplashDone(true)} />}
     </View>
   );
 }
