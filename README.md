@@ -325,11 +325,14 @@ abre la app, entre
 terminar su tiempo, de 15 segundos como máximo. Si hay varios vigentes, salen uno tras otro.
 
 Son **solo video, sin texto**. Se crean desde el panel de administración pegando el enlace del video, o en
-*Table Editor > ads > Insert row*:
+*Table Editor > ads > Insert row*. Pueden llevar un enlace para iPhone y
+otro para Android: tocar en cualquier parte del anuncio o en el botón **Visitar** abre el del teléfono; el anuncio
+sigue ahí hasta terminar su tiempo.
 
 | Columna | Qué poner |
 | --- | --- |
 | `video` | Enlace `https://` de un `.mp4` o `.m3u8`, mejor vertical de 1080×1920 |
+| `link_ios` / `link_android` | Opcionales: dirección `https://` que se abre en cada sistema (p. ej. su tienda). Vacía, en ese sistema no hay botón |
 | `time` | Segundos en pantalla, de 1 a 15. Si el video dura más, se corta |
 | `date_start` / `date_end` | Cuándo empieza y cuándo deja de mostrarse |
 | `user_views` | No tocar: la app anota ahí quién lo ha visto |

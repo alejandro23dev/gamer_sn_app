@@ -502,6 +502,7 @@ export const en = {
   'CONECTA · JUEGA · CHATEA': 'CONNECT · PLAY · CHAT',
   'Logo de Players': 'Players logo',
   'Video del anuncio': 'Ad video',
+  'Visitar': 'Visit',
   'Se cierra en {n} s': 'Closes in {n} s',
   'Actualiza la app': 'Update the app',
   'Actualizar ahora': 'Update now',

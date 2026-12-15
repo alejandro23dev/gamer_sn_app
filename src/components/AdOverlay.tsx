@@ -1,9 +1,13 @@
 // Anuncios internos a pantalla completa, solo video: los crea el administrador (tabla ads).
 // El usuario no puede cerrarlos: se van solos al terminar su tiempo (15 s como máximo).
+// Si el anuncio tiene enlace para este teléfono (iOS o Android), tocar en cualquier parte
+// (o en «Visitar») lo abre.
 import { useEventListener } from 'expo';
+import * as Linking from 'expo-linking';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import { ExternalLink } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { AppState, Modal, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -13,7 +17,8 @@ import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-type Ad = { id: number; video: string; time: number };
+/** link_ios / link_android: vacíos si en ese sistema el anuncio no lleva a ningún sitio */
+type Ad = { id: number; video: string; time: number; link_ios?: string; link_android?: string };
 
 /** Mismo tope que la tabla ads de db.sql */
 const MAX_SECONDS = 15;
@@ -81,6 +86,10 @@ function VideoAd({ ad, onDone }: { ad: Ad; onDone: () => void }) {
   }, [left, onDone]);
 
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+  // cada tienda tiene su dirección; en el navegador no hay enlace
+  const link = Platform.select({ ios: ad.link_ios, android: ad.link_android });
+  // el anuncio sigue abierto: al volver a la app termina su tiempo
+  const visit = link ? () => { Linking.openURL(link).catch(() => {}); } : undefined;
 
   // en el navegador el video solo se carga si ya está en pantalla
   if (!ready && Platform.OS !== 'web') return null;
@@ -90,19 +99,30 @@ function VideoAd({ ad, onDone }: { ad: Ad; onDone: () => void }) {
     <Modal transparent visible animationType="fade" statusBarTranslucent navigationBarTranslucent
       onRequestClose={() => {}}>
       <Animated.View entering={FadeIn.duration(250)} style={styles.screen}>
-        <View style={StyleSheet.absoluteFill} accessible accessibilityLabel={tr('Video del anuncio')}>
+        <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible
+          accessibilityLabel={tr('Video del anuncio')}>
           <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false}
             fullscreenOptions={{ enable: false }} allowsPictureInPicture={false} playsInline
             // en Android, para que la barra de tiempo pueda ir por encima
             surfaceType="textureView" />
         </View>
 
-        <View style={[styles.top, { top: insets.top + 10 }]}>
+        {/* capa aparte por encima del video: el reproductor nativo no recibe los toques */}
+        {visit && <Pressable style={StyleSheet.absoluteFill} onPress={visit} accessible={false} />}
+
+        <View style={[styles.top, { top: insets.top + 10 }]} pointerEvents="none">
           <View style={styles.track}>
             <Animated.View style={[styles.fill, bar]} />
           </View>
           <Text style={styles.countdown}>{tr('Se cierra en {n} s', { n: Math.max(left, 0) })}</Text>
         </View>
+
+        {visit && (
+          <Pressable style={[styles.visit, { bottom: insets.bottom + 24 }]} onPress={visit} accessibilityRole="link">
+            <Text style={styles.visitText}>{tr('Visitar')}</Text>
+            <ExternalLink color={colors.night} size={18} />
+          </Pressable>
+        )}
       </Animated.View>
     </Modal>
   );
@@ -144,4 +164,9 @@ const styles = StyleSheet.create({
     color: '#fff', fontSize: 12, fontWeight: '700', backgroundColor: '#000000a6',
     paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, overflow: 'hidden',
   },
+  visit: {
+    position: 'absolute', alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: colors.cyan, paddingHorizontal: 32, paddingVertical: 14, borderRadius: 28,
+  },
+  visitText: { color: colors.night, fontSize: 16, fontWeight: '800' },
 });
