@@ -6,11 +6,12 @@ import { Pressable, Text, View } from 'react-native';
 import { tap } from '@/lib/haptics';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 import { colors } from '@/lib/theme';
-import { tr } from '@/lib/i18n';
+import { lang, tr } from '@/lib/i18n';
 import { ActionRow } from './ui';
 
+// las páginas están en español e inglés en el mismo archivo: con la app en inglés se abre ya en esa parte
 const open = (url: string) => () => {
-  Linking.openURL(url).catch(() => {});
+  Linking.openURL(lang === 'en' ? `${url}#english` : url).catch(() => {});
 };
 
 export function PrivacyLink() {
