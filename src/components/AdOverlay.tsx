@@ -13,7 +13,7 @@ import { AppState, Modal, Platform, Pressable, StyleSheet, Text, View } from 're
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { videoSource } from '@/lib/adVideo';
+import { savedVideo, videoSource } from '@/lib/adVideo';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
@@ -23,7 +23,7 @@ type Ad = { id: number; video: string; time: number; link_ios?: string; link_and
 
 /** Mismo tope que la tabla ads de db.sql */
 const MAX_SECONDS = 15;
-/** Si el video no se ha descargado en este tiempo, se salta; sigue bajando para la próxima vez */
+/** Lo que no se haya descargado en este tiempo se salta; sigue bajando para la próxima vez */
 const DOWNLOAD_WAIT = 6000;
 /** Si el reproductor no está listo en este tiempo, se salta */
 const VIDEO_WAIT = 8000;
@@ -32,12 +32,28 @@ const TICK = 0.25;
 /** Lo que tarda en aparecer y en irse */
 const FADE = 450;
 
-async function prepare(ad: Ad): Promise<Ad | null> {
-  const video = await Promise.race([
-    videoSource(ad.video).catch(() => null),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), DOWNLOAD_WAIT)),
-  ]);
-  return video ? { ...ad, video } : null;
+/**
+ * Los que se pueden enseñar ahora, en su orden. Los que faltan se descargan de uno en uno:
+ * repartiendo la conexión entre todos, con una lenta no llegaba a tiempo ninguno.
+ */
+async function prepare(ads: Ad[]): Promise<Ad[]> {
+  const videos = new Map<number, string>();
+  const missing = ads.filter((ad) => {
+    const video = savedVideo(ad.video);
+    if (video) videos.set(ad.id, video);
+    return !video;
+  });
+  const downloads = (async () => {
+    for (const ad of missing) {
+      const video = await videoSource(ad.video).catch(() => null);
+      if (video) videos.set(ad.id, video);
+    }
+  })();
+  await Promise.race([downloads, new Promise((resolve) => setTimeout(resolve, DOWNLOAD_WAIT))]);
+  return ads.flatMap((ad) => {
+    const video = videos.get(ad.id);
+    return video ? [{ ...ad, video }] : [];
+  });
 }
 
 /** Lo que se ve de un anuncio. El contador empieza de cero con cada uno */
@@ -210,7 +226,7 @@ export function AdOverlay({ hold, onReady, onShown }: {
     let cancelled = false;
     (async () => {
       const { data } = await supabase.rpc('active_video_ads');
-      const ads = (await Promise.all(((data ?? []) as Ad[]).map(prepare))).filter((ad): ad is Ad => !!ad);
+      const ads = await prepare((data ?? []) as Ad[]);
       if (!cancelled) setQueue(ads);
     })().catch(() => {
       if (!cancelled) setQueue([]);

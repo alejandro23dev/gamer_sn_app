@@ -7,6 +7,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, Switch, Text, View } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
+import { Affiliates } from '@/components/Affiliates';
 import { AliasEditor } from '@/components/AliasEditor';
 import { Avatar, avatarColors } from '@/components/Avatar';
 import { avatarKey, avatarList } from '@/components/avatars';
@@ -41,7 +42,7 @@ import { lang, tr } from '@/lib/i18n';
 
 const DEFAULT_BIO = 'Estoy en Players!'; // igual que en db.sql
 
-const TABS = ['Información', 'Cuentas', 'Seguridad', 'Suscripción'] as const;
+const TABS = ['Información', 'Cuentas', 'Seguridad', 'Suscripción', 'Afiliados'] as const;
 
 type Picker = 'country' | 'lang_primary' | 'lang_secondary';
 
@@ -299,6 +300,8 @@ function ProfileForm({ profile }: { profile: Player }) {
               <Subscription profile={profile} />
             </>
           )}
+
+          {tab === 'Afiliados' && <Affiliates profile={profile} />}
 
           {tab === 'Seguridad' && (
             <>

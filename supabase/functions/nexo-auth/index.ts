@@ -278,6 +278,7 @@ async function register(body: Record<string, unknown>, ip: string) {
   const password = String(body.password ?? '');
   const alias = String(body.alias ?? '');
   const platform = String(body.platform ?? '');
+  const affiliate = String(body.affiliate ?? '').trim(); // opcional: el alias de quien le invitó
   if (!EMAIL.test(email)) return fail('invalid_email');
   if (password.length < 8) return fail('weak_password');
   if (!ALIAS.test(alias)) return fail('invalid_alias');
@@ -285,6 +286,12 @@ async function register(body: Record<string, unknown>, ip: string) {
   // lista de palabras de blocked_words (db.sql): un alias ofensivo no entra
   const offensive = await admin.rpc('blocked_words_in', { p_text: alias });
   if (Array.isArray(offensive.data) && offensive.data.length) return fail('alias_not_allowed', { words: offensive.data });
+  if (affiliate) {
+    if (!ALIAS.test(affiliate) || affiliate.toLowerCase() === alias.toLowerCase()) return fail('affiliate_not_found');
+    const found = await admin.from('profiles').select('id').ilike('alias', affiliate.replace(/_/g, '\\_')).maybeSingle();
+    if (found.error) throw found.error;
+    if (!found.data) return fail('affiliate_not_found');
+  }
 
   const wait = await hit(`register-ip:${ip}`, LIMITS.register);
   if (wait) {
@@ -298,7 +305,7 @@ async function register(body: Record<string, unknown>, ip: string) {
   if (taken.data) return fail('alias_taken');
 
   const create = () => admin.auth.admin.createUser({
-    email, password, email_confirm: false, user_metadata: { alias, platform },
+    email, password, email_confirm: false, user_metadata: { alias, platform, affiliate },
   });
   let { data, error } = await create();
 

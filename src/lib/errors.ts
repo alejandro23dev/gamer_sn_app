@@ -5,6 +5,7 @@ export const SERVER_ERROR = tr('Ha ocurrido un error en el servidor, inténtelo 
 export const OFFLINE_ERROR = tr('No se pudo conectar. Revise su conexión a internet.');
 export const ALIAS_TAKEN = tr('Su alias ya está registrado.');
 export const EMAIL_TAKEN = tr('Su correo ya está registrado.');
+export const AFFILIATE_NOT_FOUND = tr('No existe ningún jugador con ese alias.');
 export const SESSION_REPLACED = tr('Tu cuenta se ha abierto en otro dispositivo. Solo puede estar activa en uno a la vez.');
 
 /** Lo que dice la base de datos de una cuenta suspendida (db.sql: suspension_of) */
@@ -78,6 +79,7 @@ export function friendlyError(error: unknown): string {
   }
   if (code === 'alias_taken') return ALIAS_TAKEN;
   if (code === 'email_taken') return EMAIL_TAKEN;
+  if (code === 'affiliate_not_found') return AFFILIATE_NOT_FOUND;
   if (CODE_ERRORS[code]) return CODE_ERRORS[code];
   if (code === SESSION_REPLACED_CODE) return tr('Tu sesión se ha cerrado.');
   if (code === 'NX003') return tr('Ya enviaste una invitación hace poco. Espera unos minutos.');

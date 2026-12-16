@@ -70,6 +70,14 @@ export type RankedPlayer = Pick<Player,
   'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'platform' | 'country' | 'pro_until' | 'is_online'
 > & { points: number; place: number };
 
+/** Un jugador y en qué quedó la solicitud de afiliado entre los dos (db.sql: my_affiliates) */
+export type Affiliate = Pick<Player, 'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'platform' | 'pro_until'> & {
+  status: 'pending' | 'accepted' | 'rejected';
+};
+
+/** referrer: a quien pusiste al registrarte. affiliates: quienes te pusieron a ti. reward: GP para cada uno */
+export type Affiliates = { reward: number; referrer: Affiliate | null; affiliates: Affiliate[] };
+
 /** Un aviso del historial (pestaña Notificaciones), con quién lo provocó */
 export type AppNotification = {
   id: number;

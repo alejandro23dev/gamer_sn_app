@@ -675,4 +675,29 @@ export const en = {
   'Copiar correo': 'Copy email',
   'Tu cuenta': 'Your account',
   'Qué datos guardamos y para qué': 'What data we keep and why',
+
+  // ---------- afiliados ----------
+  'Afiliados': 'Affiliates',
+  'Alias de tu afiliado (opcional)': "Your affiliate's alias (optional)",
+  'Si alguien te invitó, escribe su alias. Cuando lo confirme desde su perfil, los dos ganáis GP.':
+    'If someone invited you, type their alias. Once they confirm it from their profile, you both earn GP.',
+  'Al confirmarlo, los dos ganáis {n} GP.': 'Once you confirm them, you both earn {n} GP.',
+  'No existe ningún jugador con ese alias.': 'No player has that alias.',
+  'Invita a jugadores': 'Invite players',
+  'Quien se registre escribiendo tu alias, {alias}, aparecerá aquí para que lo confirmes.':
+    'Anyone who signs up with your alias, {alias}, will show up here for you to confirm.',
+  'Solicitudes ({n})': 'Requests ({n})',
+  'Tus afiliados': 'Your affiliates',
+  'Tus afiliados ({n})': 'Your affiliates ({n})',
+  'Tu afiliado': 'Your affiliate',
+  'Aún no has confirmado a nadie.': "You haven't confirmed anyone yet.",
+  'Pendiente de confirmar': 'Waiting for confirmation',
+  'Confirmado': 'Confirmed',
+  'Rechazado': 'Declined',
+  'Confirmar a {name}': 'Confirm {name}',
+  'Rechazar a {name}': 'Decline {name}',
+  '¿Rechazar a {name}?': 'Decline {name}?',
+  'No aparecerá entre tus afiliados y no se puede deshacer.':
+    "They won't appear among your affiliates, and this can't be undone.",
+  'No se pudo responder': "Couldn't send your answer",
 };

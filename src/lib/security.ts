@@ -18,8 +18,10 @@ async function call(body: Record<string, unknown>): Promise<Reply> {
   return reply;
 }
 
-/** Crea la cuenta (sin verificar) y envía el código al correo */
-export function registerAccount(input: { email: string; password: string; alias: string; platform: string }) {
+/** Crea la cuenta (sin verificar) y envía el código al correo. affiliate: el alias de quien le invitó, o vacío */
+export function registerAccount(
+  input: { email: string; password: string; alias: string; platform: string; affiliate: string },
+) {
   return call({ action: 'register', ...input });
 }
 

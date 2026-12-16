@@ -31,6 +31,14 @@ números, `_` y `.`.
 No se suben fotos: cada jugador elige uno de los 35 personajes de [avatars.tsx](src/components/avatars.tsx)
 y un color de fondo. Para añadir otro, dibújalo ahí y ponle nombre en la lista.
 
+## Afiliados
+
+Al registrarse se puede escribir (es opcional) el alias de quien te invitó. Esa persona ve la solicitud en
+*Perfil > Afiliados* cuando la cuenta nueva verifica su correo, y la confirma o la rechaza. Se guarda en la
+tabla `affiliates`, que la app solo toca con `my_affiliates` y `answer_affiliate`. Al confirmarla, los dos
+ganan 100 GP (regla `affiliate`, se cambia desde el panel). Para activarlo:
+ejecuta [db.sql](database/db.sql), después redespliega `nexo-auth` y por último publica la app.
+
 ## Seguridad de la cuenta
 
 Todo pasa por la Edge Function [nexo-auth](supabase/functions/nexo-auth/index.ts): la clave de Resend y la
