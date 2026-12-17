@@ -29,7 +29,7 @@ function Locked() {
         {[0, 1, 2, 3, 4, 5, 6].map((i) => (
           <View key={i} className="flex-row items-center gap-3">
             <Text className="w-6 text-center font-black" style={{ color: MEDALS[i] ?? '#94a3b8' }}>{i + 1}</Text>
-            <View className="h-10 w-10 rounded-xl bg-white/20" />
+            <View className="h-10 w-10 rounded-full bg-white/20" />
             <View className="h-3 flex-1 rounded-full bg-white/20" />
             <View className="h-3 w-14 rounded-full bg-white/20" />
           </View>

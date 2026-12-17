@@ -21,6 +21,7 @@ import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { GpChip } from '@/components/Gp';
 import { PlatformHelp } from '@/components/PlatformHelp';
 import { PlatformBadge, PlatformPicker } from '@/components/platforms';
+import { headsetReach } from '@/components/Headset';
 import { PrivacyLink, TermsLink } from '@/components/PrivacyLink';
 import { PickerSheet, Sheet } from '@/components/Sheet';
 import { Subscription } from '@/components/Subscription';
@@ -190,9 +191,9 @@ function ProfileForm({ profile }: { profile: Player }) {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: tabSpace }}>
-        <View className="items-center gap-2 pt-3">
+        <View className="items-center gap-2 pt-3" style={{ paddingTop: 12 + headsetReach(112) }}>
           <Pressy label={tr('Cambiar avatar y color')} onPress={() => setAvatarOpen(true)}>
-            <Avatar icon={icon} color={color} size={112} player={profile} />
+            <Avatar icon={icon} color={color} size={112} online player={profile} />
             <View className="absolute -bottom-1 -right-1 h-10 w-10 items-center justify-center rounded-full border-4 border-night bg-cyan-500">
               <Pencil size={15} color="#fff" />
             </View>
@@ -350,7 +351,7 @@ function ProfileForm({ profile }: { profile: Player }) {
       <Sheet visible={avatarOpen} title={tr('Tu avatar')} onClose={() => setAvatarOpen(false)}>
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }}
           contentContainerStyle={{ alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
-          <Avatar icon={icon} color={color} size={96} player={profile} />
+          <Avatar icon={icon} color={color} size={96} online player={profile} />
           {[true, false].map((premium) => (
             <View key={String(premium)} className="items-center gap-2">
               <Text className={`text-xs font-bold uppercase tracking-widest ${premium ? 'text-amber-300' : 'text-slate-400'}`}>
@@ -366,7 +367,7 @@ function ProfileForm({ profile }: { profile: Player }) {
                         setAvatarOpen(false);
                         setTab('Suscripción');
                       }}>
-                      <View className={`rounded-[20px] border-2 p-0.5 ${avatarKey(icon) === key && !locked ? 'border-cyan-300' : 'border-transparent'}`}>
+                      <View className={`rounded-full border-2 p-0.5 ${avatarKey(icon) === key && !locked ? 'border-cyan-300' : 'border-transparent'}`}>
                         <View className={locked ? 'opacity-40' : ''}>
                           <Avatar icon={key} color={color} size={54} />
                         </View>

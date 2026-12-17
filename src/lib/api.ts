@@ -10,8 +10,10 @@ export function unwrap<T>(res: { data: T; error: { message: string; code?: strin
   return res.data;
 }
 
+/** En línea primero; después, quien se conectó más recientemente; el nombre solo desempata */
 export function byPresence(a: Player, b: Player) {
-  return Number(b.is_online) - Number(a.is_online) || a.alias.localeCompare(b.alias);
+  const lastSeen = (p: Player) => Date.parse(p.last_online_at ?? '') || 0;
+  return Number(b.is_online) - Number(a.is_online) || lastSeen(b) - lastSeen(a) || a.alias.localeCompare(b.alias);
 }
 
 /** Guarda la acción y la envía ahora, o cuando vuelva la conexión */

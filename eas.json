@@ -35,7 +35,8 @@
         "releaseStatus": "draft"
       },
       "ios": {
-        "appleTeamId": "8NA8Z56XZL"
+        "appleTeamId": "8NA8Z56XZL",
+        "ascAppId": "6847649295"
       }
     }
   }

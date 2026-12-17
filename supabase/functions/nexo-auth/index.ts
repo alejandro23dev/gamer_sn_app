@@ -24,6 +24,8 @@ const LIMITS = {
   daily: { max: Number(Deno.env.get('RESEND_DAILY_LIMIT') ?? 100), window: 86400 }, // tope global (plan gratuito de Resend: 100 al día)
   verifyIp: { max: 30, window: 900 }, // comprobaciones de código por IP cada 15 min
   verifyAccount: { max: 10, window: 900 }, // ...y por cuenta
+  availIp: { max: 30, window: 600 }, // comprobaciones de alias o correo libres por IP cada 10 min
+  availEmail: { max: 10, window: 600 }, // ...y las de correo, más estrictas: dicen si un correo ya tiene cuenta
 };
 
 type Purpose = 'verify' | 'reset' | 'login' | 'enable_2fa' | 'disable_2fa';
@@ -440,6 +442,41 @@ async function verify(req: Request, body: Record<string, unknown>, ip: string) {
   return reply({ ok: true });
 }
 
+/**
+ * ¿Están libres este alias y este correo? La pantalla de registro lo pregunta mientras se escribe.
+ * Va con límite por IP: cada comprobación cuenta, y las de correo tienen un tope propio.
+ */
+async function checkAvailability(body: Record<string, unknown>, ip: string) {
+  const alias = String(body.alias ?? '').trim();
+  const email = String(body.email ?? '').trim().toLowerCase();
+  if (!alias && !email) return fail('invalid_request');
+  if (alias && !ALIAS.test(alias)) return fail('invalid_alias');
+  if (email && !EMAIL.test(email)) return fail('invalid_email');
+
+  const buckets: [string, { max: number; window: number }][] = [[`avail-ip:${ip}`, LIMITS.availIp]];
+  if (email) buckets.push([`avail-email-ip:${ip}`, LIMITS.availEmail]);
+  for (const [key, rule] of buckets) {
+    const wait = await hit(key, rule);
+    if (wait) return fail('rate_limited', { retry_after: wait });
+  }
+
+  const result: Reply = { ok: true };
+  if (alias) {
+    // en ilike, `_` vale por cualquier letra: se escapa para comparar el alias tal cual
+    const taken = await admin.from('profiles').select('id').ilike('alias', alias.replace(/_/g, '\\_')).maybeSingle();
+    if (taken.error) throw taken.error;
+    result.alias_available = !taken.data;
+  }
+  if (email) {
+    const { data, error } = await admin.rpc('find_auth_user', { p_email: email });
+    if (error) throw error;
+    const existing = (data as { id: string; confirmed: boolean }[] | null)?.[0];
+    // un registro sin verificar no cuenta: register lo sustituye
+    result.email_available = !existing || !existing.confirmed;
+  }
+  return reply(result);
+}
+
 async function notifyPasswordChanged(req: Request, ip: string, lang: Lang) {
   const me = await caller(req);
   if (!me) return fail('unauthorized');
@@ -460,6 +497,7 @@ Deno.serve(async (req) => {
     const ip = clientIp(req);
     switch (body.action) {
       case 'register': return await register(body, ip);
+      case 'check_availability': return await checkAvailability(body, ip);
       case 'send': return await send(req, body, ip);
       case 'verify': return await verify(req, body, ip);
       case 'notify_password_changed': return await notifyPasswordChanged(req, ip, langOf(body));

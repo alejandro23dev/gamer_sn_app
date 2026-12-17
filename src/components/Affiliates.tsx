@@ -10,6 +10,7 @@ import { CopyButton } from './CopyButton';
 import { showDialog } from './Dialog';
 import { PlatformBadge } from './platforms';
 import { Pressy, Section } from './ui';
+import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useCached } from '@/hooks/useCached';
 import { useOnline } from '@/hooks/useNetwork';
@@ -27,12 +28,13 @@ const STATUS = {
 };
 
 function Row({ player, children }: { player: Affiliate; children?: ReactNode }) {
+  const { people } = useAppData();
   const status = STATUS[player.status];
   return (
     <View className="mx-5 mb-2 flex-row items-center gap-2 rounded-2xl bg-white/5 p-3">
       <Pressy style={{ flex: 1 }} label={player.alias} className="flex-row items-center gap-3"
         onPress={() => router.push(`/player/${player.id}`)}>
-        <Avatar icon={player.avatar_icon} color={player.avatar_color} size={44} player={player} />
+        <Avatar icon={player.avatar_icon} color={player.avatar_color} size={44} online={!!people.get(player.id)?.is_online} player={player} />
         <View className="flex-1">
           <View className="flex-row items-center gap-1.5">
             <Text className="shrink text-base font-bold text-white" numberOfLines={1}>{player.alias}</Text>

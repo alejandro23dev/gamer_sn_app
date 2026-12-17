@@ -35,6 +35,12 @@ export const en = {
   'Crea tu jugador': 'Create your player',
   'Alias: letras, números, _ y .': 'Alias: letters, numbers, _ and .',
   'Contraseña (mínimo 8)': 'Password (at least 8)',
+  'Mostrar contraseña': 'Show password',
+  'Ocultar contraseña': 'Hide password',
+  'Validando disponibilidad del alias…': 'Checking if the alias is available…',
+  'Validando disponibilidad del correo electrónico…': 'Checking if the email is available…',
+  'Su alias está disponible.': 'That alias is available.',
+  'Su correo está disponible.': 'That email is available.',
   '¿Dónde juegas principalmente?': 'Where do you mainly play?',
   'Te enviaremos un código por correo para verificar tu cuenta.': "We'll email you a code to verify your account.",
   'Registrarme': 'Sign up',
@@ -397,7 +403,6 @@ export const en = {
   'Cambiar el alias cada {n} días': 'Change your alias every {n} days',
   'Sin anuncios': 'No ads',
   '10 avatares exclusivos': '10 exclusive avatars',
-  'Insignia del mando de oro en tu avatar': 'Gold controller badge on your avatar',
   'Sales el primero en las búsquedas': 'You show up first in searches',
   'Apareces en el ranking de jugadores y puedes verlo': 'You appear in the player ranking and can see it',
   'Tu plan': 'Your plan',
@@ -409,8 +414,8 @@ export const en = {
   'Pagar {price} GP': 'Pay {price} GP',
   'No tienes GP suficientes.': "You don't have enough GP.",
   '¡Ya eres PRO Player!': "You're a PRO Player now!",
-  'Ya tienes tu insignia, los avatares exclusivos, el ranking y la app sin anuncios.':
-    'You now have your badge, the exclusive avatars, the ranking and no ads.',
+  'Ya tienes los avatares exclusivos, el ranking y la app sin anuncios.':
+    'You now have the exclusive avatars, the ranking and no ads.',
   'Necesitas conexión para suscribirte.': 'You need a connection to subscribe.',
   'Cargando el precio…': 'Loading price…',
   'Podrás renovar cuando queden {n} días o menos.': "You can renew when there are {n} days or fewer left.",
@@ -700,4 +705,16 @@ export const en = {
   'No aparecerá entre tus afiliados y no se puede deshacer.':
     "They won't appear among your affiliates, and this can't be undone.",
   'No se pudo responder': "Couldn't send your answer",
+
+  // ---------- amigos anclados ----------
+  'Anclados': 'Pinned',
+  'Otros amigos': 'Other friends',
+  'Anclar a {name}': 'Pin {name}',
+  'Desanclar a {name}': 'Unpin {name}',
+  'Máximo de anclados': 'Pin limit reached',
+  'Otras conversaciones': 'Other conversations',
+  'Solo puedes anclar hasta {n} conversaciones. Quita una para anclar otra.':
+    'You can pin up to {n} conversations. Unpin one to pin another.',
+  'Solo puedes anclar hasta {n} amigos. Quita uno para anclar otro.':
+    'You can pin up to {n} friends. Unpin one to pin another.',
 };

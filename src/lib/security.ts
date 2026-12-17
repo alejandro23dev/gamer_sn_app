@@ -5,7 +5,10 @@ import { lang } from './i18n';
 
 export type CodePurpose = 'verify' | 'reset' | 'login' | 'enable_2fa' | 'disable_2fa';
 
-type Reply = { ok: boolean; error?: string; retry_after?: number; sent?: boolean; words?: string[] };
+type Reply = {
+  ok: boolean; error?: string; retry_after?: number; sent?: boolean; words?: string[];
+  alias_available?: boolean; email_available?: boolean;
+};
 
 /** Segundos de espera que el servidor impone entre un código y el siguiente */
 export const RESEND_WAIT = 60;
@@ -23,6 +26,15 @@ export function registerAccount(
   input: { email: string; password: string; alias: string; platform: string; affiliate: string },
 ) {
   return call({ action: 'register', ...input });
+}
+
+/**
+ * ¿Están libres el alias y/o el correo? El servidor limita las comprobaciones por IP
+ * (error `rate_limited` con `retryAfter`). Devuelve solo lo que se preguntó.
+ */
+export async function checkAvailability(input: { alias?: string; email?: string }) {
+  const reply = await call({ action: 'check_availability', ...input });
+  return { alias: reply.alias_available, email: reply.email_available };
 }
 
 /** Envía un código. verify y reset necesitan el correo; los demás usan la sesión */

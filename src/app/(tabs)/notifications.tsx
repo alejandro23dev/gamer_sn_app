@@ -26,7 +26,7 @@ const target = ({ type, from }: AppNotification) =>
 
 export default function Notifications() {
   const me = useAuth().session!.user.id;
-  const { notifications, ready, syncError, refresh } = useAppData();
+  const { notifications, people, ready, syncError, refresh } = useAppData();
   const tabSpace = useTabSpace();
   useOfferPush();
   const newest = notifications[0]?.created_at;
@@ -71,7 +71,7 @@ export default function Notifications() {
                 { id: n.id, createdAt: n.created_at })}>
               <View className={`mx-5 mb-2 flex-row items-center gap-3 rounded-2xl border p-3 ${
                 Date.parse(n.created_at) > before ? 'border-cyan-400/40 bg-cyan-400/10' : 'border-white/5 bg-white/5'}`}>
-                <Avatar icon={n.from.avatar_icon} color={n.from.avatar_color} size={44} player={n.from} />
+                <Avatar icon={n.from.avatar_icon} color={n.from.avatar_color} size={44} online={!!people.get(n.from.id)?.is_online} player={n.from} />
                 <View className="flex-1">
                   <View className="flex-row items-center gap-2">
                     <Text className="flex-1 text-base font-bold text-white" numberOfLines={1}>{n.title}</Text>

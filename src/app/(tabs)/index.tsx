@@ -28,14 +28,15 @@ import { FriendsSkeleton, RowsSkeleton, ShelfSkeleton } from '@/components/Skele
 import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
-import { byPresence, unwrap } from '@/lib/api';
+import { unwrap } from '@/lib/api';
 import { coverSource } from '@/lib/covers';
 import { supabase } from '@/lib/supabase';
-import { COVER_RATIO, colors } from '@/lib/theme';
+import { COVER_RATIO, colors, coverShadow } from '@/lib/theme';
 import type { Game, Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useOnline } from '@/hooks/useNetwork';
+import { usePinnedFriends } from '@/hooks/usePinnedFriends';
 import { tr, trKnown } from '@/lib/i18n';
 
 const GAP = 14;
@@ -58,7 +59,11 @@ function Tile({ game, index, size, scrollX, players }: {
   return (
     <Animated.View style={[{ width: size, height: size * COVER_RATIO }, style]}>
       <Pressy style={{ flex: 1 }} label={game.title} onPress={() => router.push(`/game/${game.id}`)}>
-        <View style={{ width: size, height: size * COVER_RATIO, borderRadius: 20, borderWidth: 2, borderColor: game.is_goty ? 'transparent' : '#ffffff30' }}>
+        <View style={{
+          width: size, height: size * COVER_RATIO, borderRadius: 20, borderWidth: 2, borderColor: game.is_goty ? 'transparent' : '#ffffff30',
+          backgroundColor: '#0d1030',
+          boxShadow: coverShadow(game.accent_color),
+        }}>
           <GameArt game={game} radius={18} />
           {players > 0 && (
             <View className="absolute left-2 top-2 flex-row items-center gap-1.5 rounded-full bg-black/75 px-2.5 py-1">
@@ -93,11 +98,11 @@ export default function Home() {
   const size = Math.min(width * 0.46, 220);
 
   // Los amigos salen de la copia local
-  const friends = friendships
+  const { sortFriends } = usePinnedFriends();
+  const friends = sortFriends(friendships
     .filter((f) => f.status === 'accepted')
     .flatMap((f) => people.get(f.requester_id === me ? f.addressee_id : f.requester_id) ?? [])
-    .filter((p) => p.is_online)
-    .sort(byPresence);
+    .filter((p) => p.is_online));
 
   const { data, error, reload } = useCached('home', async () => {
     const [playing, counts] = await Promise.all([
@@ -188,7 +193,7 @@ export default function Home() {
                 const i = Math.round(e.nativeEvent.contentOffset.x / (size + GAP));
                 setFocusedId(i > 0 ? (shelf[i]?.id ?? null) : null);
               }}
-              contentContainerStyle={{ gap: GAP, paddingLeft: 20, paddingRight: width - size - 20, paddingVertical: 4 }}>
+              contentContainerStyle={{ gap: GAP, paddingLeft: 20, paddingRight: width - size - 20, paddingTop: 12, paddingBottom: 16 }}>
               {shelf.map((g, i) => (
                 <Animated.View key={g.id} layout={LinearTransition.duration(300)}>
                   <Tile game={g} index={i} size={size} scrollX={scrollX} players={players.get(g.id) ?? 0} />

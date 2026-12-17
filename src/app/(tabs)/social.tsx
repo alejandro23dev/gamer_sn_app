@@ -3,18 +3,20 @@ import { Check, ChevronDown, Search, UserPlus, Users, Wifi, X } from 'lucide-rea
 import { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import { PinButton } from '@/components/PinButton';
 import { PlatformPicker } from '@/components/platforms';
 import { PlayerRow } from '@/components/PlayerRow';
 import { RowsSkeleton } from '@/components/Skeleton';
 import { PickerSheet } from '@/components/Sheet';
 import { useOnline } from '@/hooks/useNetwork';
+import { usePinnedFriends } from '@/hooks/usePinnedFriends';
 import { friendlyError } from '@/lib/errors';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
 import { isPro } from '@/lib/pro';
 import { Background, Empty, ErrorNote, Field, Header, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
-import { byPresence, friendAction, unwrap } from '@/lib/api';
+import { friendAction, unwrap } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import type { Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
@@ -72,6 +74,8 @@ export default function Social() {
     f.requester_id === me ? f.addressee_id : f.requester_id;
   const friendshipWith = (id: string) => friendships.find((f) => otherId(f) === id);
 
+  const { isPinned, toggle, prune, sortFriends } = usePinnedFriends();
+
   const filters = `${term}|${country}|${language}|${platform}`;
 
   // Amigos y solicitudes salen de la copia local; en línea y la búsqueda, del servidor
@@ -128,7 +132,9 @@ export default function Social() {
   }
 
   const related = friendships.flatMap((f) => people.get(otherId(f)) ?? []);
-  const accepted = related.filter((p) => friendshipWith(p.id)?.status === 'accepted').sort(byPresence);
+  const accepted = sortFriends(related.filter((p) => friendshipWith(p.id)?.status === 'accepted'));
+  const pinnedFriends = accepted.filter((p) => isPinned(p.id));
+  const otherFriends = accepted.filter((p) => !isPinned(p.id));
   const incoming = related.filter((p) => {
     const f = friendshipWith(p.id);
     return f?.status === 'pending' && f.addressee_id === me;
@@ -137,6 +143,17 @@ export default function Social() {
     const f = friendshipWith(p.id);
     return f?.status === 'pending' && f.requester_id === me;
   });
+
+  // un anclado que ya no es amigo deja libre su sitio (solo cuando ya están cargados los amigos)
+  // (se comparan las amistades, no los perfiles: un perfil que aún no ha llegado no debe borrar su ancla)
+  const friendKey = ready ? friendships.filter((f) => f.status === 'accepted').map(otherId).join(',') : null;
+  useEffect(() => {
+    if (friendKey !== null) prune(friendKey ? friendKey.split(',') : []);
+  }, [friendKey, prune]);
+
+  const pinButton = (p: Player) => (
+    <PinButton kind="friends" pinned={isPinned(p.id)} name={p.alias} toggle={() => toggle(p.id)} />
+  );
 
   const addButton = (p: Player) =>
     friendshipWith(p.id) ? null : (
@@ -169,7 +186,14 @@ export default function Social() {
         {!data && !error && tab === 'En línea' && <RowsSkeleton count={6} />}
 
         {ready && tab === 'Amigos' &&
-          (accepted.length ? list(accepted) : <Empty icon={Users} text={tr('Aún no tienes amigos. Usa Buscar para encontrarlos.')} />)}
+          (accepted.length ? (
+            <>
+              {pinnedFriends.length > 0 && <Section title={tr('Anclados')} />}
+              {list(pinnedFriends, pinButton)}
+              {pinnedFriends.length > 0 && otherFriends.length > 0 && <Section title={tr('Otros amigos')} />}
+              {list(otherFriends, pinButton)}
+            </>
+          ) : <Empty icon={Users} text={tr('Aún no tienes amigos. Usa Buscar para encontrarlos.')} />)}
 
         {data && tab === 'En línea' &&
           (data.online.length ? list(data.online, addButton) : <Empty icon={Wifi} text={tr('No hay otros jugadores conectados.')} />)}

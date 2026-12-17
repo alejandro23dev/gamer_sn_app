@@ -104,6 +104,14 @@ escribe el código: conocer la contraseña no basta para sacar al dueño.
   ```
 
 - Las invitaciones a jugar también usan `rate_limits`.
+- **Alias y correo libres al registrarse.** La acción `check_availability` de `nexo-auth` dice si un alias o un
+  correo están libres. La pantalla de registro la llama solo cuando el valor tiene el formato correcto y el jugador
+  sale del campo (barra de progreso con «Validando disponibilidad…», borde verde si está libre y rojo si no), y el botón *Registrarme* queda
+  desactivado hasta que todo está lleno y ambos comprobados como libres. Límites por IP: 30 comprobaciones cada
+  10 minutos y, de ellas, 10 de correo (`availIp` y `availEmail` en `LIMITS`); al pasarse devuelve
+  `rate_limited` con los segundos de espera y la app reintenta sola cuando pasan. Un registro sin verificar cuenta
+  como correo libre (el registro lo sustituye). La función SQL `alias_available` sigue existiendo para las
+  versiones antiguas de la app, pero la actual ya no la usa; **requiere redesplegar `nexo-auth`**.
 
 ## Privacidad
 
@@ -166,7 +174,6 @@ renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 | Ventaja de PRO | Dónde se aplica |
 |---|---|
 | 10 avatares exclusivos (`pro-…`) | `db.sql` rechaza que los elija quien no es PRO |
-| Insignia del mando de oro en el avatar | App |
 | Alias cada 15 días en lugar de 30 | `db.sql` |
 | Primero en las búsquedas | Social > Buscar y En línea |
 | Pestaña Ranking (la del centro) | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
@@ -231,7 +238,7 @@ Cuando alguien pida por correo eliminar su cuenta (comprueba que escribe desde e
 SQL Editor, cambiando la dirección en las cuatro líneas:
 
 ```sql
-update public.ads set user_views = array_remove(user_views, u.id) from auth.users u where lower(u.email) = 'correo@ejemplo.com';
+delete from public.ad_views using auth.users u where ad_views.user_id = u.id and lower(u.email) = 'correo@ejemplo.com';
 delete from public.email_requests where lower(email) = 'correo@ejemplo.com';
 delete from public.rate_limits where key like '%:correo@ejemplo.com';
 delete from auth.users where lower(email) = 'correo@ejemplo.com';
@@ -293,12 +300,14 @@ El icono de la app y el splash nativo también se ven solo en una compilación p
 
 ## Cómo funciona "en línea" y "jugando"
 
-- **En línea:** solo con la app abierta. Al salir de ella o cerrar sesión se quita al momento; si el
+- **En línea:** se ve con unos auriculares puestos alrededor del avatar, del color de su fondo, igual para
+  todos (PRO o no); desconectado no los lleva, y el aro de luz pasa a gris. Solo con la app abierta. Al salir de ella o cerrar sesión se quita al momento; si el
   teléfono no llega a avisar (sin batería, sin red), caduca a los 90 segundos.
 - **Última vez:** a quien está desconectado se le muestra «Visto hace…», salvo que tenga desactivado
   *Mostrar en línea*.
 - **Aviso a los amigos:** al empezar a jugar les llega una notificación con el nombre del juego. No se envía
-  con *Mostrar en línea* desactivado, y como mucho una por hora del mismo juego (6 por hora en total).
+  con *Mostrar en línea* desactivado, y cada amigo recibe como mucho **uno cada 5 horas** de ese jugador, sea
+  el juego que sea (6 por hora en total). El intervalo está en `notify_playing` (`db.sql`).
 - **Jugando:** se activa con *Estoy jugando* y caduca a las 4 horas o al cerrar sesión. No cuenta
   como estar en línea.
 
@@ -346,12 +355,33 @@ En Inicio, con conexión, se reclama una vez al día: 10 GP el primer día, 20 e
 70 el séptimo. Tras el día 7 la racha vuelve a empezar en 10 GP, igual que si se salta un día. El paso se
 cambia en `gp_rules`, fila `daily`. El día lo calcula el servidor con la zona horaria del teléfono.
 
+## Amigos y conversaciones: orden y anclados
+
+En Social > Amigos (y en el resto de listas de amigos), primero salen los que están en línea y, después, quien se
+conectó más recientemente; el nombre solo desempata. Con el botón de la chincheta puedes **anclar hasta 3 amigos**:
+salen siempre arriba, en una sección «Anclados», estén o no en línea. Los anclados se guardan en el teléfono, por
+cuenta (no viajan al servidor), y si dejas de ser amigo de alguien su sitio queda libre.
+Lo mismo en la pestaña Mensajes: puedes **anclar hasta 3 conversaciones**, que salen arriba en «Anclados»; el resto
+va de la más reciente a la más antigua.
+
 ## Anuncios
 
-Solo los crea el administrador. Los PRO Player no los ven. A los demás se les muestran cada vez que se
-abre la app, entre
-`date_start` y `date_end`. Ocupan la pantalla completa y el usuario no puede cerrarlos: se van al
-terminar su tiempo, de 15 segundos como máximo. Si hay varios vigentes, salen uno tras otro.
+Solo los crea el administrador. Los PRO Player no los ven. Ocupan la pantalla completa y el usuario no
+puede cerrarlos: se van al terminar su tiempo, de 15 segundos como máximo.
+
+**Duran por visualizaciones, no por días.** Cada anuncio lleva un plan (`target_views`, 100 por defecto): no
+se retira hasta que lo han visto ese número de jugadores **distintos**, ya sea en un día o en un mes. Solo el
+administrador puede borrarlo antes. Al cumplirse, `completed_at` se rellena y deja de entregarse.
+
+**Rotación.** Cada vez que se abre la app se enseña **un** anuncio (`active_video_ads`, `limit 1`). Se elige
+primero uno que ese jugador aún no haya visto (los que hacen avanzar el plan) y, si ya los vio todos, el que
+lleva más tiempo sin verse. Así, con varios activos, se van turnando.
+**Un anuncio que el jugador acaba de ver no se le repite hasta pasada 1 hora**, para que los demás tengan
+su oportunidad y no se le agobie con el mismo (con un solo anuncio activo, esa hora no ve ninguno).
+
+**Quién ha visto qué.** La tabla `ad_views` guarda una fila por jugador y anuncio con las veces que lo ha
+visto (`views`). La vista `ad_user_stats` resume por jugador cuántos anuncios distintos ha visto
+(`ads_seen`) y cuántas veces en total (`total_views`); el panel lo muestra en la ficha de cada usuario.
 
 Son **solo video, sin texto**. Se crean desde el panel de administración pegando el enlace del video, o en
 *Table Editor > ads > Insert row*. Pueden llevar un enlace para iPhone y
@@ -363,8 +393,9 @@ sigue ahí hasta terminar su tiempo.
 | `video` | Enlace `https://` de un `.mp4` o `.m3u8`, mejor vertical de 1080×1920 |
 | `link_ios` / `link_android` | Opcionales: dirección `https://` que se abre en cada sistema (p. ej. su tienda). Vacía, en ese sistema no hay botón |
 | `time` | Segundos en pantalla, de 1 a 15. Si el video dura más, se corta |
-| `date_start` / `date_end` | Cuándo empieza y cuándo deja de mostrarse |
-| `user_views` | No tocar: la app anota ahí quién lo ha visto |
+| `target_views` | Jugadores distintos que tienen que verlo para que se retire (100 por defecto) |
+| `date_start` | Cuándo empieza a mostrarse (déjalo como está para publicarlo ya) |
+| `completed_at` | No tocar: se rellena solo al cumplir `target_views`. Vacío = sigue activo |
 
 Los videos propios van en `legal/videos/` y se publican junto a las páginas legales (ver
 [Política de privacidad](#política-de-privacidad-y-eliminación-de-cuenta)); quedan en

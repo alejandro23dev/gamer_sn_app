@@ -6,7 +6,7 @@ import { Text, View } from 'react-native';
 import { AuthScreen } from '@/components/AuthScreen';
 import { CodeInput } from '@/components/CodeInput';
 import { showDialog } from '@/components/Dialog';
-import { Button, ErrorNote, Field, TextLink } from '@/components/ui';
+import { Button, ErrorNote, Field, PasswordField, TextLink } from '@/components/ui';
 import { useCountdown } from '@/hooks/useCountdown';
 import { AuthCodeError, friendlyError } from '@/lib/errors';
 import { checkNewPassword } from '@/lib/password';
@@ -74,9 +74,9 @@ export default function Forgot() {
             <Text className="text-center text-xs text-slate-400">{tr('Caduca en 10 minutos. Revisa también el spam.')}</Text>
           </View>
           <CodeInput value={code} onChange={setCode} />
-          <Field icon={KeyRound} placeholder={tr('Nueva (mínimo 8)')} secureTextEntry autoComplete="new-password"
+          <PasswordField icon={KeyRound} placeholder={tr('Nueva (mínimo 8)')} autoComplete="new-password"
             value={password} onChangeText={setPassword} />
-          <Field icon={KeyRound} placeholder={tr('Repite la nueva')} secureTextEntry autoComplete="new-password"
+          <PasswordField icon={KeyRound} placeholder={tr('Repite la nueva')} autoComplete="new-password"
             value={repeated} onChangeText={setRepeated} onSubmitEditing={save} />
         </>
       ) : (

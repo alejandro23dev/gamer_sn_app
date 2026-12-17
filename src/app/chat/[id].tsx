@@ -17,6 +17,7 @@ import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
+import { useChatSounds } from '@/lib/chatSounds';
 import { enqueue, getMessages, getOutbox, markChatRead } from '@/lib/local';
 import { newId } from '@/lib/id';
 import { dismissFrom, isActiveChat, setActiveChat } from '@/lib/notifications';
@@ -29,6 +30,8 @@ import { localizeContent } from '@/lib/serverText';
 const EDIT_WINDOW = 60 * 60 * 1000;
 /** Mensajes que se pintan de golpe; al subir se cargan más de la copia local */
 const PAGE = 40;
+/** Un mensaje más viejo que esto no suena al aparecer: llegó mientras no mirabas el chat */
+const FRESH = 2 * 60 * 1000;
 
 export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -56,6 +59,19 @@ export default function Chat() {
   const chosen = bubbles.find((b) => b.key === selected?.key) ?? null;
 
   const [focused, setFocused] = useState(false);
+  const { playReceived, playSent } = useChatSounds();
+
+  // Suena al llegar un mensaje nuevo del otro con el chat a la vista. Lo que ya había al abrir
+  // (y lo que llegó hace rato, como lo traído al volver a la app) no suena.
+  const lastIncoming = useRef<{ chat: string; key: string | null } | null>(null);
+  useEffect(() => {
+    const latest = bubbles.find((b) => !b.mine && !b.deleted); // del más nuevo al más antiguo
+    const key = latest?.key ?? null;
+    const before = lastIncoming.current;
+    lastIncoming.current = { chat: id, key };
+    if (!before || before.chat !== id || !latest || key === before.key) return;
+    if (focused && AppState.currentState === 'active' && Date.now() - latest.at < FRESH) playReceived();
+  }, [bubbles, id, focused, playReceived]);
 
   const markRead = useCallback(() => {
     // Solo cuenta como leído si el chat está a la vista
@@ -103,6 +119,7 @@ export default function Chat() {
     }
     // Se guarda en el teléfono y sale ahora o cuando vuelva la conexión
     enqueue(me, { type: 'message', payload: { to: id, content, clientId: newId() } });
+    playSent();
     syncNow(me);
   }
 

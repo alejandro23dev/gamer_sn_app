@@ -1,5 +1,5 @@
 // Perfil > Suscripción: el plan Player (gratis) y PRO Player (se paga con GP, 30 días).
-import { Check, Crown, Hexagon } from 'lucide-react-native';
+import { Check, Headphones, Hexagon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
@@ -30,7 +30,6 @@ const FREE = [
 const PRO = [
   tr('Sin anuncios'),
   tr('10 avatares exclusivos'),
-  tr('Insignia del mando de oro en tu avatar'),
   tr('Cambiar el alias cada {n} días', { n: PRO_ALIAS_DAYS }),
   tr('Sales el primero en las búsquedas'),
   tr('Apareces en el ranking de jugadores y puedes verlo'),
@@ -51,7 +50,7 @@ function Plan({ name, price, current, gold, features, children }: {
       {/* el recorrido guiado ilumina el nombre y el precio del plan PRO */}
       <View className="gap-3">
         <View className="flex-row items-center gap-2">
-          {gold && <Crown size={20} color={GOLD} />}
+          {gold && <Headphones size={20} color={GOLD} />}
           <Text className={`flex-1 text-xl font-black ${gold ? 'text-amber-200' : 'text-white'}`}>{name}</Text>
           {current && (
             <Text className="overflow-hidden rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
@@ -92,7 +91,7 @@ export function Subscription({ profile }: { profile: Player }) {
       message: tr('Se descontarán {price} GP de tu saldo. Dura {days} días y no se renueva solo.', { price: price ?? 0, days: PRO_DAYS }),
       confirmText: tr('Pagar {price} GP', { price: price ?? 0 }),
       cancelText: tr('Cancelar'),
-      icon: Crown,
+      icon: Headphones,
     });
     if (!accepted) return;
 
@@ -107,8 +106,8 @@ export function Subscription({ profile }: { profile: Player }) {
       if (result === 'ok') {
         showDialog({
           title: tr('¡Ya eres PRO Player!'),
-          message: tr('Ya tienes tu insignia, los avatares exclusivos, el ranking y la app sin anuncios.'),
-          icon: Crown,
+          message: tr('Ya tienes los avatares exclusivos, el ranking y la app sin anuncios.'),
+          icon: Headphones,
         });
       }
     } catch (e) {
@@ -140,7 +139,7 @@ export function Subscription({ profile }: { profile: Player }) {
         )}>
         <View className="flex-row justify-center gap-4 py-2">
           {['pro-phoenix', 'pro-mecha', 'pro-kitsune', 'pro-lion'].map((icon) => (
-            // muestra: se ven con la insignia que tendrás
+            // muestra: se ven tal como los tendrás
             <Avatar key={icon} icon={icon} color="#7c3aed" size={52} player={{ pro_until: '9999-01-01' }} />
           ))}
         </View>
@@ -152,7 +151,7 @@ export function Subscription({ profile }: { profile: Player }) {
         <ErrorNote message={error} />
         {canBuy && (
           <Button title={price === null ? tr('Hacerme PRO') : tr(pro ? 'Renovar por {price} GP' : 'Hacerme PRO por {price} GP', { price })}
-            icon={Crown} loading={busy} disabled={!online || price === null || missing > 0} onPress={buy} />
+            icon={Headphones} loading={busy} disabled={!online || price === null || missing > 0} onPress={buy} />
         )}
         {note && <Text className="text-center text-xs leading-4 text-slate-400">{note}</Text>}
         {/* aclara que no hay cobros: los GP solo se ganan usando la app */}

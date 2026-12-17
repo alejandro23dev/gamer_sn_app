@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router, type Href } from 'expo-router';
-import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react-native';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -164,33 +164,63 @@ const inputStyle = {
   textAlignVertical: 'center' as const,
 };
 
-export function Field({ icon: Icon, error, right, ...props }: TextInputProps & {
+export function Field({ icon: Icon, error, valid, right, manual, onFocus, onBlur, onChangeText, ...props }: TextInputProps & {
   icon: LucideIcon;
   error?: string;
+  /** el valor está comprobado y es correcto: borde verde */
+  valid?: boolean;
   /** dentro del campo, a la derecha */
   right?: ReactNode;
+  /** solo se escribe a mano: sin autocompletar, sin menú de pegar y se descarta lo que entra de golpe */
+  manual?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  // Pegar, el autorrelleno del teclado o de un gestor de contraseñas meten varios caracteres a la vez;
+  // al teclear llega uno por cambio. Si entra más de uno, el cambio se descarta y el campo conserva su valor
+  const typed = manual && onChangeText
+    ? (text: string) => { if (text.length - (props.value?.length ?? 0) <= 1) onChangeText(text); }
+    : onChangeText;
   return (
     <View>
       <View
-        className={`h-14 flex-row items-center gap-3 rounded-2xl border bg-white/5 px-4 ${
-          error ? 'border-red-400' : focused ? 'border-cyan-400' : 'border-white/10'
-        }`}>
+        className="h-14 flex-row items-center gap-3 rounded-2xl bg-white/5 px-4"
+        // el color va en el estilo y no en la clase: cambiar de clase de borde en caliente le quitaba el borde
+        style={{ borderWidth: 1, borderColor: error ? '#f87171' : valid ? '#4ade80' : focused ? '#22d3ee' : 'rgba(255,255,255,0.1)' }}>
         <Icon size={18} color={focused ? colors.cyan : colors.muted} />
         <TextInput
           style={inputStyle}
           placeholderTextColor={colors.muted}
           autoCapitalize="none"
           autoCorrect={false}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
           {...props}
+          {...(manual ? {
+            autoComplete: 'off', importantForAutofill: 'no', textContentType: 'none',
+            contextMenuHidden: true, spellCheck: false,
+          } as const : {})}
+          onChangeText={typed}
+          onFocus={(e) => { setFocused(true); onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); onBlur?.(e); }}
         />
         {right}
       </View>
       {error ? <Text className="ml-2 mt-1 text-xs text-red-300">{error}</Text> : null}
     </View>
+  );
+}
+
+/** Campo de contraseña con el ojo para verla (abierto) u ocultarla (cerrado) */
+export function PasswordField({ icon, ...props }: Omit<React.ComponentProps<typeof Field>, 'icon' | 'right' | 'secureTextEntry'> & {
+  icon: LucideIcon;
+}) {
+  const [shown, setShown] = useState(false);
+  return (
+    <Field icon={icon} {...props} secureTextEntry={!shown}
+      right={(
+        <Pressable onPress={() => setShown((v) => !v)} hitSlop={10} accessibilityRole="button"
+          accessibilityLabel={shown ? tr('Ocultar contraseña') : tr('Mostrar contraseña')}>
+          {shown ? <Eye size={20} color="#94a3b8" /> : <EyeOff size={20} color="#94a3b8" />}
+        </Pressable>
+      )} />
   );
 }
 

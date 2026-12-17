@@ -13,7 +13,7 @@ import { useAppData } from '@/context/AppData';
 import { useFavorites } from '@/hooks/useFavorites';
 import { unwrap } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
-import { COVER_RATIO } from '@/lib/theme';
+import { COVER_RATIO, coverShadow } from '@/lib/theme';
 import { useCached } from '@/hooks/useCached';
 import { tr, trKnown } from '@/lib/i18n';
 
@@ -54,7 +54,7 @@ export default function Games() {
         windowSize={7}
         keyExtractor={(g) => g.id}
         columnWrapperStyle={{ gap: 10 }}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: tabSpace, gap: 14 }}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: tabSpace, gap: 14 }}
         ListEmptyComponent={
           !games.length && !syncError
             ? <View style={{ marginHorizontal: -20 }}><GridSkeleton columns={columns} cell={cell} /></View>
@@ -63,7 +63,10 @@ export default function Games() {
         renderItem={({ item, index }) => (
           <Animated.View entering={FadeInDown.delay(Math.min(index, 11) * 40)} style={{ width: cell }}>
             <Pressy label={item.title} onPress={() => router.push(`/game/${item.id}`)}>
-              <View style={{ width: cell, height: cell * COVER_RATIO }}>
+              <View style={{
+                width: cell, height: cell * COVER_RATIO, borderRadius: 14, backgroundColor: '#0d1030',
+                boxShadow: coverShadow(item.accent_color),
+              }}>
                 <GameArt game={item} radius={14} />
                 {!!counts.get(item.id) && (
                   <View className="absolute left-1.5 top-1.5 flex-row items-center gap-1 rounded-full bg-black/75 px-2 py-0.5">

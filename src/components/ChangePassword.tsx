@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { showDialog } from './Dialog';
-import { Button, ErrorNote, Field } from './ui';
+import { Button, ErrorNote, PasswordField } from './ui';
 import { useOnline } from '@/hooks/useNetwork';
 import { friendlyError } from '@/lib/errors';
 import { changePassword, checkNewPassword } from '@/lib/password';
@@ -44,11 +44,11 @@ export function ChangePassword({ email }: { email: string }) {
   return (
     <View className="gap-3">
       <View className="gap-3 px-5">
-        <Field icon={Lock} placeholder={tr('Contraseña actual')} secureTextEntry autoComplete="current-password"
+        <PasswordField icon={Lock} placeholder={tr('Contraseña actual')} autoComplete="current-password"
           value={current} onChangeText={setCurrent} />
-        <Field icon={KeyRound} placeholder={tr('Nueva (mínimo 8)')} secureTextEntry autoComplete="new-password"
+        <PasswordField icon={KeyRound} placeholder={tr('Nueva (mínimo 8)')} autoComplete="new-password"
           value={next} onChangeText={setNext} />
-        <Field icon={KeyRound} placeholder={tr('Repite la nueva')} secureTextEntry autoComplete="new-password"
+        <PasswordField icon={KeyRound} placeholder={tr('Repite la nueva')} autoComplete="new-password"
           value={repeated} onChangeText={setRepeated} onSubmitEditing={submit} />
       </View>
       <ErrorNote message={error} />

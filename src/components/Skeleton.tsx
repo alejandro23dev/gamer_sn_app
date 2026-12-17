@@ -39,7 +39,7 @@ export function RowsSkeleton({ count = 5 }: { count?: number }) {
     <Loader>
       {range(count).map((i) => (
         <View key={i} className="mx-5 mb-2 flex-row items-center gap-3 rounded-2xl bg-white/5 p-3">
-          <Bone w={48} h={48} r={14} />
+          <Bone w={48} h={48} r={24} />
           <View className="flex-1 gap-2">
             <Bone w={`${55 - (i % 3) * 8}%`} h={14} />
             <Bone w={`${75 - (i % 2) * 20}%`} h={10} />
@@ -55,7 +55,7 @@ export function FriendsSkeleton() {
     <Loader style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 20, overflow: 'hidden' }}>
       {range(5).map((i) => (
         <View key={i} className="w-16 items-center gap-2">
-          <Bone w={56} h={56} r={17} />
+          <Bone w={56} h={56} r={28} />
           <Bone w={44} h={9} />
         </View>
       ))}
@@ -116,7 +116,7 @@ export function GameSkeleton() {
 export function PlayerSkeleton() {
   return (
     <Loader style={{ alignItems: 'center', gap: 12, paddingHorizontal: 20 }}>
-      <Bone w={110} h={110} r={33} />
+      <Bone w={110} h={110} r={55} />
       <Bone w={160} h={28} />
       <Bone w={90} h={12} />
       <Bone w={110} h={30} r={15} />
@@ -130,7 +130,7 @@ export function PlayerSkeleton() {
 export function ProfileSkeleton() {
   return (
     <Loader style={{ alignItems: 'center', gap: 12, paddingHorizontal: 20 }}>
-      <Bone w={112} h={112} r={34} />
+      <Bone w={112} h={112} r={56} />
       <Bone w={140} h={24} />
       <Bone w={180} h={10} />
       <Bone h={44} r={22} style={{ marginTop: 10 }} />

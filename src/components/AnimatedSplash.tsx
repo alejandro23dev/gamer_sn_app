@@ -1,4 +1,6 @@
 // Arranque animado: se "pulsa" el play de la P, aparece el nombre y se carga la barra
+import * as Application from 'expo-application';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState } from 'react';
@@ -28,6 +30,12 @@ const DURATION = 2800;
 const PRESS_AT = 500;
 const SEGMENTS = 14;
 const ORIGIN = `${PLAY_CENTER.x}px ${PLAY_CENTER.y}px`;
+// En Expo Go, nativeApplicationVersion es la de Expo Go (58.x), no la de esta app: ahí manda app.json.
+// Lo mismo en la compilación de desarrollo, que se reconoce igual. En una compilada (tiendas, preview)
+// es la instalada en el teléfono; en la web no existe y también se toma la de app.json.
+const VERSION = Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+  ? (Constants.expoConfig?.version ?? Application.nativeApplicationVersion)
+  : (Application.nativeApplicationVersion ?? Constants.expoConfig?.version);
 
 const leave = new Keyframe({
   0: { opacity: 1, transform: [{ scale: 1 }] },
@@ -137,6 +145,7 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
           <View style={styles.bar}>
             {Array.from({ length: SEGMENTS }, (_, i) => <Segment key={i} index={i} bar={bar} />)}
           </View>
+          {VERSION && <Text style={styles.version}>v{VERSION}</Text>}
         </Animated.View>
       </View>
     </Animated.View>
@@ -154,4 +163,5 @@ const styles = StyleSheet.create({
   subtitle: { color: '#94a3b8', fontSize: 10, letterSpacing: 4 },
   bar: { flexDirection: 'row', gap: 3, marginTop: 18 },
   segment: { width: 10, height: 6, borderRadius: 1.5 },
+  version: { color: '#64748b', fontSize: 11, letterSpacing: 1, marginTop: 10 },
 });

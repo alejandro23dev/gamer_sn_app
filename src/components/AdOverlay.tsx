@@ -1,6 +1,7 @@
 // Anuncios internos a pantalla completa, solo video: los crea el administrador (tabla ads).
 // El usuario no puede cerrarlos: se van solos al terminar su tiempo (15 s como máximo).
 // Si sale de la app, el video, el contador y la barra se paran hasta que vuelva.
+// El servidor entrega uno por cada apertura de la app (rotan; ver active_video_ads en db.sql).
 // Se preparan durante el splash y aparecen fundiéndose sobre él, sin pasar por el inicio.
 // Si el anuncio tiene enlace para este teléfono (iOS o Android), tocar en cualquier parte
 // (o en «Visitar») lo abre.

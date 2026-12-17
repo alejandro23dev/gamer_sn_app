@@ -18,7 +18,7 @@ const STEAM = 'M12,2A10,10 0 0,1 22,12A10,10 0 0,1 12,22C7.4,22 3.55,18.92 2.36,
 function AccountLogo({ provider }: { provider: LinkedAccount['provider'] }) {
   if (provider !== 'steam') return <PlatformBadge platform={provider === 'psn' ? 'playstation' : 'xbox'} size={42} />;
   return (
-    <View className="h-[42px] w-[42px] items-center justify-center rounded-[13px]" style={{ backgroundColor: '#1b2838' }}>
+    <View className="h-[42px] w-[42px] items-center justify-center rounded-full" style={{ backgroundColor: '#1b2838' }}>
       <Svg width={30} height={30} viewBox="0 0 24 24">
         <Path d={STEAM} fill="#fff" />
       </Svg>

@@ -9,7 +9,8 @@ import { Empty, ErrorNote, Pressy } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';
-import { byPresence, unwrap } from '@/lib/api';
+import { usePinnedFriends } from '@/hooks/usePinnedFriends';
+import { unwrap } from '@/lib/api';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -25,10 +26,10 @@ export function InviteSheet({ game, visible, onClose }: { game: Game; visible: b
   const [invited, setInvited] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
 
-  const friends: Player[] = friendships
+  const { sortFriends } = usePinnedFriends();
+  const friends: Player[] = sortFriends(friendships
     .filter((f) => f.status === 'accepted')
-    .flatMap((f) => people.get(f.requester_id === me ? f.addressee_id : f.requester_id) ?? [])
-    .sort(byPresence);
+    .flatMap((f) => people.get(f.requester_id === me ? f.addressee_id : f.requester_id) ?? []));
 
   async function invite(friend: Player) {
     if (!online) return setError(OFFLINE_ERROR);

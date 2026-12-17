@@ -3,15 +3,16 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
+import { AvailabilityNote } from '@/components/AvailabilityNote';
 import { PlatformPicker } from '@/components/platforms';
 import { PrivacyCheck } from '@/components/PrivacyLink';
-import { Button, ErrorNote, Field, TextLink } from '@/components/ui';
+import { Button, ErrorNote, Field, PasswordField, TextLink } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
+import { useAvailability } from '@/hooks/useAvailability';
 import { ALIAS, ALIAS_RULE, cleanAlias } from '@/lib/alias';
 import { rememberCredentials } from '@/lib/authStep';
-import { AFFILIATE_NOT_FOUND, ALIAS_TAKEN, friendlyError } from '@/lib/errors';
-import { RESEND_WAIT, registerAccount } from '@/lib/security';
-import { supabase } from '@/lib/supabase';
+import { AFFILIATE_NOT_FOUND, ALIAS_TAKEN, EMAIL_TAKEN, friendlyError } from '@/lib/errors';
+import { RESEND_WAIT, checkAvailability, registerAccount } from '@/lib/security';
 import { tr } from '@/lib/i18n';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
@@ -24,21 +25,23 @@ export default function Register() {
   const [platform, setPlatform] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [taken, setTaken] = useState(false);
+  const [emailTaken, setEmailTaken] = useState(false);
   const [affiliate, setAffiliate] = useState('');
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  async function isAvailable(name = alias) {
-    const { data, error } = await supabase.rpc('alias_available', { p_alias: name });
-    if (error) throw error;
-    return data as boolean;
-  }
+  const mail = email.trim().toLowerCase();
+  // Al salir del campo con el formato correcto, el servidor dice si el alias y el correo están libres
+  const aliasCheck = useAvailability(alias, ALIAS.test(alias), async (v) => (await checkAvailability({ alias: v })).alias);
+  const emailCheck = useAvailability(mail, EMAIL.test(mail), async (v) => (await checkAvailability({ email: v })).email);
 
   /** El afiliado tiene que ser otro jugador que ya exista: un alias libre no es de nadie */
   async function affiliateExists() {
     if (!ALIAS.test(affiliate) || affiliate.toLowerCase() === alias.toLowerCase()) return false;
-    return !(await isAvailable(affiliate));
+    const free = (await checkAvailability({ alias: affiliate })).alias;
+    if (free === undefined) throw new Error('server');
+    return !free;
   }
 
   async function submit() {
@@ -51,10 +54,6 @@ export default function Register() {
 
     setLoading(true);
     try {
-      if (!(await isAvailable())) {
-        setTaken(true);
-        return;
-      }
       if (affiliate && !(await affiliateExists())) {
         setMissing(true);
         return;
@@ -69,6 +68,7 @@ export default function Register() {
     } catch (e) {
       const { code } = e as { code?: string };
       if (code === 'alias_taken') setTaken(true);
+      else if (code === 'email_taken') setEmailTaken(true);
       else if (code === 'affiliate_not_found') setMissing(true);
       else setError(friendlyError(e));
     } finally {
@@ -76,31 +76,41 @@ export default function Register() {
     }
   }
 
+  // Solo se puede registrar con todo lleno y el alias y el correo comprobados como libres
+  const ready = aliasCheck.status === 'available' && emailCheck.status === 'available'
+    && !taken && !emailTaken && !missing && password.length >= 8 && !!platform && accepted;
+
   return (
     <AuthScreen title={tr('Crea tu jugador')}>
-      <Field icon={AtSign} placeholder={tr('Alias: letras, números, _ y .')} maxLength={20} value={alias}
-        error={taken ? ALIAS_TAKEN : undefined}
-        onChangeText={(v) => { setAlias(cleanAlias(v)); setTaken(false); }}
-        onEndEditing={() => { if (ALIAS.test(alias)) isAvailable().then((ok) => setTaken(!ok)).catch(() => {}); }} />
+      <Field manual icon={AtSign} placeholder={tr('Alias: letras, números, _ y .')} maxLength={20} value={alias}
+        error={taken || aliasCheck.status === 'taken' ? ALIAS_TAKEN : undefined}
+        valid={aliasCheck.status === 'available'} onBlur={aliasCheck.onBlur}
+        onChangeText={(v) => { setAlias(cleanAlias(v)); setTaken(false); }} />
+      <AvailabilityNote availability={aliasCheck} checking={tr('Validando disponibilidad del alias…')}
+        available={tr('Su alias está disponible.')} />
       <Field icon={Mail} placeholder={tr('Correo electrónico')} keyboardType="email-address"
-        autoComplete="email" value={email} onChangeText={setEmail} />
-      <Field icon={Lock} placeholder={tr('Contraseña (mínimo 8)')} secureTextEntry autoComplete="new-password"
-        value={password} onChangeText={setPassword} onSubmitEditing={submit} />
-      <Text className="text-center text-sm text-slate-300">{tr('¿Dónde juegas principalmente?')}</Text>
-      <PlatformPicker value={platform} onChange={setPlatform} />
-      <Field icon={Users} placeholder={tr('Alias de tu afiliado (opcional)')} maxLength={20} value={affiliate}
+        error={emailTaken || emailCheck.status === 'taken' ? EMAIL_TAKEN : undefined}
+        valid={emailCheck.status === 'available'} onBlur={emailCheck.onBlur}
+        manual value={email} onChangeText={(v) => { setEmail(v); setEmailTaken(false); }} />
+      <AvailabilityNote availability={emailCheck} checking={tr('Validando disponibilidad del correo electrónico…')}
+        available={tr('Su correo está disponible.')} />
+      <Text className="text-center text-xs text-slate-500">
+        {tr('Te enviaremos un código por correo para verificar tu cuenta.')}
+      </Text>
+      <PasswordField icon={Lock} placeholder={tr('Contraseña (mínimo 8)')} manual
+        value={password} onChangeText={setPassword} />
+      <Field manual icon={Users} placeholder={tr('Alias de tu afiliado (opcional)')} maxLength={20} value={affiliate}
         error={missing ? AFFILIATE_NOT_FOUND : undefined}
         onChangeText={(v) => { setAffiliate(cleanAlias(v)); setMissing(false); }}
         onEndEditing={() => { if (affiliate) affiliateExists().then((ok) => setMissing(!ok)).catch(() => {}); }} />
       <Text className="text-center text-xs text-slate-500">
         {tr('Si alguien te invitó, escribe su alias. Cuando lo confirme desde su perfil, los dos ganáis GP.')}
       </Text>
+      <Text className="text-center text-sm text-slate-300">{tr('¿Dónde juegas principalmente?')}</Text>
+      <PlatformPicker value={platform} onChange={setPlatform} />
       <ErrorNote message={error} />
-      <Text className="text-center text-xs text-slate-500">
-        {tr('Te enviaremos un código por correo para verificar tu cuenta.')}
-      </Text>
       <PrivacyCheck checked={accepted} onChange={(value) => { setAccepted(value); setError(null); }} />
-      <Button title={tr('Registrarme')} icon={UserPlus} onPress={submit} loading={loading} />
+      <Button title={tr('Registrarme')} icon={UserPlus} onPress={submit} loading={loading} disabled={!ready} />
       <TextLink href="/login">
         <Text className="text-slate-400">{tr('¿Ya tienes cuenta?')} <Text className="font-bold text-cyan-300">{tr('Entra')}</Text></Text>
       </TextLink>

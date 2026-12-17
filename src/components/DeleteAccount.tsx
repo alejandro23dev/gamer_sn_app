@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 
 import { showDialog } from './Dialog';
 import { Sheet } from './Sheet';
-import { ActionRow, Button, ErrorNote, Field } from './ui';
+import { ActionRow, Button, ErrorNote, PasswordField } from './ui';
 import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
@@ -56,7 +56,7 @@ export function DeleteAccount() {
           <Text className="text-base leading-6 text-slate-300">
             {tr('Se borrarán tu perfil, tus amigos, tus chats (también para quienes hablaron contigo), tus GP y tus cuentas enlazadas. No se puede recuperar.')}
           </Text>
-          <Field icon={Lock} placeholder={tr('Tu contraseña')} secureTextEntry autoComplete="current-password"
+          <PasswordField icon={Lock} placeholder={tr('Tu contraseña')} autoComplete="current-password"
             value={password} onChangeText={setPassword} onSubmitEditing={confirm} />
           <ErrorNote message={error} />
           <Button title={tr('Eliminar definitivamente')} icon={Trash2} variant="danger" loading={busy} onPress={confirm} />

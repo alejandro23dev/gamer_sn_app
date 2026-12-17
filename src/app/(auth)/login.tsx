@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Text } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
-import { Button, ErrorNote, Field, TextLink } from '@/components/ui';
+import { Button, ErrorNote, Field, PasswordField, TextLink } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { rememberCredentials } from '@/lib/authStep';
 import { friendlyError } from '@/lib/errors';
@@ -42,7 +42,7 @@ export default function Login() {
     <AuthScreen title={tr('Inicia sesión')}>
       <Field icon={Mail} placeholder={tr('Correo electrónico')} keyboardType="email-address"
         autoComplete="email" value={email} onChangeText={setEmail} />
-      <Field icon={Lock} placeholder={tr('Contraseña')} secureTextEntry autoComplete="current-password"
+      <PasswordField icon={Lock} placeholder={tr('Contraseña')} autoComplete="current-password"
         value={password} onChangeText={setPassword} onSubmitEditing={submit} />
       <TextLink href="/forgot">
         <Text className="text-sm font-bold text-cyan-300">{tr('¿Olvidaste tu contraseña?')}</Text>
