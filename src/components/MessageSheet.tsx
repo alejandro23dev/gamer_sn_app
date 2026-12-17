@@ -6,6 +6,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { Sheet } from './Sheet';
 import { Button } from './ui';
 import type { Bubble } from '@/lib/overlay';
+import { clock } from '@/lib/dates';
 import { locale, tr } from '@/lib/i18n';
 import { localizeContent } from '@/lib/serverText';
 
@@ -20,7 +21,7 @@ export function Ticks({ message, size = 14 }: { message: Bubble; size?: number }
 
 function when(value: string | number) {
   const date = new Date(value);
-  const time = date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
+  const time = clock(value);
   return date.toDateString() === new Date().toDateString()
     ? tr('Hoy, {time}', { time })
     : `${date.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}, ${time}`;

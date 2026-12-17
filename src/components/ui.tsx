@@ -224,8 +224,13 @@ export function PasswordField({ icon, ...props }: Omit<React.ComponentProps<type
   );
 }
 
-export function Section({ title }: { title: string }) {
-  return <Text className="mb-3 mt-5 px-5 text-xs font-bold uppercase tracking-widest text-slate-400">{title}</Text>;
+export function Section({ title, note }: { title: string; /** al lado del título, en otro color */ note?: string }) {
+  return (
+    <Text className="mb-3 mt-5 px-5 text-xs font-bold uppercase tracking-widest text-slate-400">
+      {title}
+      {!!note && <Text className="text-amber-400">{'   '}{note}</Text>}
+    </Text>
+  );
 }
 
 /** Fila que se toca para hacer algo: icono, título, explicación y flecha */

@@ -1,0 +1,92 @@
+// Una fila del chat. Está memorizada: solo se vuelve a pintar si cambia su mensaje, su cita o su juego
+import { Ban } from 'lucide-react-native';
+import { memo } from 'react';
+import { Text, View } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+
+import { InviteCard } from './InviteCard';
+import { Ticks } from './MessageSheet';
+import { ReplyQuote, type Quote } from './ReplyQuote';
+import { SwipeToReply } from './SwipeToReply';
+import { Pressy } from './ui';
+import { clock } from '@/lib/dates';
+import { tr } from '@/lib/i18n';
+import type { Bubble } from '@/lib/overlay';
+import { localizeContent } from '@/lib/serverText';
+import type { Game } from '@/lib/types';
+
+type Props = {
+  item: Bubble;
+  quote: Quote | null;
+  /** el juego de una invitación a jugar, si el mensaje lo es */
+  game: Game | undefined;
+  canReply: boolean;
+  /** el mensaje más nuevo aparece con una animación */
+  newest: boolean;
+  onReply: (message: Bubble) => void;
+  onSelect: (message: Bubble) => void;
+  onJump: (key: string | null) => void;
+};
+
+function Row({ item, quote, game, canReply, newest, onReply, onSelect, onJump }: Props) {
+  const bubble = (
+    <View className={`rounded-3xl px-4 py-2.5 ${item.mine ? 'rounded-br-md bg-indigo-500' : 'rounded-bl-md bg-white/10'} ${item.pending ? 'opacity-60' : ''}`}>
+      {item.deleted ? (
+        <View className="flex-row items-center gap-2">
+          <Ban size={14} color={item.mine ? '#c7d2fe' : '#94a3b8'} />
+          <Text className={`text-base italic ${item.mine ? 'text-indigo-200' : 'text-slate-400'}`}>
+            {item.mine ? tr('Eliminaste este mensaje') : tr('Se eliminó este mensaje')}
+          </Text>
+        </View>
+      ) : (
+        <>
+          {quote && <ReplyQuote quote={quote} onPress={() => onJump(quote.key)} />}
+          {game ? (
+            <InviteCard game={game} mine={item.mine} />
+          ) : (
+            <Text className="text-base text-white">{localizeContent(item.content)}</Text>
+          )}
+        </>
+      )}
+      <View className="flex-row items-center gap-1 self-end">
+        <Text className={`text-[10px] ${item.mine ? 'text-indigo-200' : 'text-slate-400'}`}>
+          {item.edited ? tr('Editado · ') : ''}
+          {clock(item.at)}
+        </Text>
+        {item.mine && !item.deleted && <Ticks message={item} />}
+      </View>
+    </View>
+  );
+
+  return (
+    <Animated.View entering={newest ? FadeInUp.duration(220) : undefined}>
+      {/* deslizar para responder: los del otro hacia la derecha, los tuyos hacia la izquierda */}
+      <SwipeToReply direction={item.mine ? 'left' : 'right'} enabled={canReply && !item.deleted} onReply={() => onReply(item)}>
+        <View style={{ alignItems: item.mine ? 'flex-end' : 'flex-start' }}>
+          {item.mine ? (
+            <Pressy style={{ maxWidth: '80%' }} label={tr('Ver estado: {text}', { text: localizeContent(item.content) || tr('mensaje eliminado') })}
+              onPress={() => onSelect(item)}>
+              {bubble}
+            </Pressy>
+          ) : (
+            <View style={{ maxWidth: '80%' }}>{bubble}</View>
+          )}
+        </View>
+      </SwipeToReply>
+    </Animated.View>
+  );
+}
+
+const sameBubble = (a: Bubble, b: Bubble) =>
+  a === b || (a.key === b.key && a.id === b.id && a.queueId === b.queueId && a.mine === b.mine
+    && a.content === b.content && a.at === b.at && a.pending === b.pending && a.deleted === b.deleted
+    && a.edited === b.edited && a.deliveredAt === b.deliveredAt && a.readAt === b.readAt
+    && a.replyTo === b.replyTo && a.replyToClient === b.replyToClient);
+
+const sameQuote = (a: Quote | null, b: Quote | null) =>
+  a === b || (!!a && !!b && a.name === b.name && a.content === b.content && a.deleted === b.deleted
+    && a.key === b.key && a.mine === b.mine);
+
+export const ChatRow = memo(Row, (a, b) =>
+  sameBubble(a.item, b.item) && sameQuote(a.quote, b.quote) && a.game === b.game && a.canReply === b.canReply
+  && a.newest === b.newest && a.onReply === b.onReply && a.onSelect === b.onSelect && a.onJump === b.onJump);

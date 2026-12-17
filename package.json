@@ -1,6 +1,6 @@
 {
   "name": "gamer_sn_app",
-  "version": "1.0.8",
+  "version": "1.0.9",
   "main": "expo-router/entry",
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

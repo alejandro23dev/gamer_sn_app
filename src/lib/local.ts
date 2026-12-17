@@ -151,6 +151,19 @@ export function getMessages(owner: string, partner: string, limit: number): Mess
     .map((r) => JSON.parse(r.data) as Message);
 }
 
+/** Un mensaje por su id (para citarlo aunque no esté en la página que se ve) */
+export function getMessage(owner: string, id: number): Message | null {
+  const row = sqlite.getFirstSync<{ data: string }>('SELECT data FROM messages WHERE owner = ? AND id = ?', [owner, id]);
+  return row ? (JSON.parse(row.data) as Message) : null;
+}
+
+/** El id del servidor de un mensaje propio que se envió con ese `clientId` */
+export function messageIdByClient(owner: string, clientId: string): number | null {
+  return sqlite.getFirstSync<{ id: number }>(
+    "SELECT id FROM messages WHERE owner = ? AND json_extract(data, '$.client_id') = ? AND json_extract(data, '$.sender_id') = ?",
+    [owner, clientId, owner])?.id ?? null;
+}
+
 /** Último mensaje y no leídos de cada chat */
 export function getChats(owner: string): Chat[] {
   return sqlite
@@ -229,7 +242,8 @@ export function dropPending(owner: string, sent: Pending[]) {
 
 // --- acciones pendientes ---
 export type Action =
-  | { type: 'message'; payload: { to: string; content: string; clientId: string } }
+  // replyTo: id del mensaje citado; replyToClient: el mismo, si aún no ha salido (se resuelve al enviar)
+  | { type: 'message'; payload: { to: string; content: string; clientId: string; replyTo?: number; replyToClient?: string } }
   | { type: 'message-edit'; payload: { to: string; content: string; clientId?: string; id?: number } }
   | { type: 'message-delete'; payload: { to: string; clientId?: string; id?: number } }
   | { type: 'read'; payload: { to: string; upTo: number } }

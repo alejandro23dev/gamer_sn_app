@@ -1,14 +1,20 @@
 // Textos que llegan de la base de datos (en español) y la app muestra en el idioma del teléfono
 import { lang, tr } from './i18n';
+import { parseInvite } from './invite';
 import type { AppNotification, Game } from './types';
 
 /** La descripción en inglés está en games.description_en (db.sql); si falta, se muestra la española */
 export const gameDescription = (game: Game) => (lang === 'en' && game.description_en) || game.description;
 
+/** El texto con que el servidor avisa de un mensaje eliminado (en español o ya traducido) */
+export const isDeletedContent = (content: string) =>
+  content === '🚫 Mensaje eliminado' || content === tr('🚫 Mensaje eliminado');
+
 /** Mensajes que escribe el servidor: el de «Invitar a jugar» y el de un mensaje borrado */
 export function localizeContent(content: string) {
-  const invite = /^🎮 ¡Te invito a jugar a (.+)!$/.exec(content);
-  if (invite) return tr('🎮 ¡Te invito a jugar a {game}!', { game: invite[1] });
+  // la invitación lleva debajo el enlace al juego: en vistas previas y avisos solo va el texto
+  const invite = parseInvite(content);
+  if (invite) return tr('¡Te invito a jugar a {game}!', { game: invite.title });
   // cualquier otro texto lo escribió una persona: se deja como está
   return content === '🚫 Mensaje eliminado' ? tr('🚫 Mensaje eliminado') : content;
 }

@@ -143,7 +143,9 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
   revisarlos **en 24 horas** (Apple lo espera): el panel avisa de los que llevan más.
 - **Filtro de lenguaje ofensivo**: la tabla `blocked_words` (palabras en minúscula y sin acentos) rechaza
   mensajes, ediciones, alias, frases de perfil y cuentas de juego enlazadas que las contengan, y la app
-  le dice al usuario qué palabras fueron (`blocked_words_in` en `db.sql`). Se amplía desde *Table Editor >
+  le dice al usuario qué palabras fueron (`blocked_words_in` en `db.sql`). También las detecta escondidas:
+  `M a r i c o n`, `m.a.r.i.c.o.n`, `m4r1c0n`, `f**k`, `p#ta`, `g*y` (símbolos por letras), mayúsculas, acentos y
+  letras repetidas. Se amplía desde *Table Editor >
   blocked_words*. Ojo: `db.sql` vuelve a insertar la lista inicial cada vez que se ejecuta, así que
   si quitas una de esas palabras, bórrala también del `insert` de `db.sql`. Tras cambiar `db.sql`, redespliega
   `nexo-auth` (el registro también comprueba el alias).
@@ -315,8 +317,17 @@ El icono de la app y el splash nativo también se ven solo en una compilación p
 
 En la pantalla de un juego, tras pulsar *Estoy jugando* aparece *Invitar a un amigo*. Muestra tus amigos
 (los conectados primero) y al tocar *Invitar* les llega un mensaje —con su notificación push— del tipo
-«🎮 ¡Te invito a jugar a Elden Ring!». Lo comprueba el servidor (`invite_to_game`): solo amigos, solo mientras
+«¡Te invito a jugar a Elden Ring!». En el chat se ve como una tarjeta con la portada del juego y un botón
+*Unirme a jugar* que abre el juego (el mensaje lleva debajo el enlace directo `playersapp://game/<id>`). Lo comprueba el servidor (`invite_to_game`): solo amigos, solo mientras
 juegas a ese juego, y con límite de 1 invitación por amigo cada 10 minutos y 20 por hora. Necesita conexión.
+
+## Responder mensajes
+
+En el chat, desliza un mensaje del otro hacia la derecha (o uno tuyo hacia la izquierda): aparece *Respondiendo a…* sobre la caja
+de texto y el mensaje nuevo lleva la cita (`messages.reply_to` en `db.sql`). Tocar la cita lleva al mensaje original. En el chat está desactivado el gesto de volver atrás (`gestureEnabled: false`
+en `_layout.tsx`): se sale con el botón de atrás.
+Funciona sin conexión: si el mensaje citado aún no había salido, se cita por su `clientId` y se resuelve al enviar.
+El servidor solo admite citas de la misma conversación (`check_reply_to`).
 
 ## Juegos favoritos
 

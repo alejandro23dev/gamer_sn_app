@@ -1,13 +1,15 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Ban, MessageCircle, Pencil, ShieldCheck, X } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { MessageCircle, Pencil, Reply, X } from 'lucide-react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, FlatList, KeyboardAvoidingView, Text, TextInput, View } from 'react-native';
-import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
+import { ChatNotice } from '@/components/ChatNotice';
+import { ChatRow } from '@/components/ChatRow';
 import { MessageInput } from '@/components/MessageInput';
-import { MessageSheet, Ticks } from '@/components/MessageSheet';
+import { MessageSheet } from '@/components/MessageSheet';
+import type { Quote } from '@/components/ReplyQuote';
 import { PlatformBadge } from '@/components/platforms';
 import { SafetyActions } from '@/components/SafetyActions';
 import { usePlayerStatus } from '@/components/PlayerRow';
@@ -18,18 +20,21 @@ import { useAuth } from '@/context/Auth';
 import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { useChatSounds } from '@/lib/chatSounds';
-import { enqueue, getMessages, getOutbox, markChatRead } from '@/lib/local';
+import { enqueue, getMessage, getMessages, getOutbox, markChatRead } from '@/lib/local';
 import { newId } from '@/lib/id';
 import { dismissFrom, isActiveChat, setActiveChat } from '@/lib/notifications';
 import { overlayMessages, type Bubble } from '@/lib/overlay';
 import { deleteMessage, editMessage, syncNow } from '@/lib/sync';
-import { locale, tr } from '@/lib/i18n';
+import { tr } from '@/lib/i18n';
+import { inviteGame, parseInvite } from '@/lib/invite';
 import { localizeContent } from '@/lib/serverText';
 
 /** Plazo para editar o eliminar (lo comprueba también el servidor) */
 const EDIT_WINDOW = 60 * 60 * 1000;
 /** Mensajes que se pintan de golpe; al subir se cargan más de la copia local */
 const PAGE = 40;
+/** Lo que dura la animación de abrir el chat: hasta entonces no se descarga ni se escribe nada */
+const OPEN_MS = 350;
 /** Un mensaje más viejo que esto no suena al aparecer: llegó mientras no mirabas el chat */
 const FRESH = 2 * 60 * 1000;
 
@@ -37,7 +42,7 @@ export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const { friendships, people, ready, syncError, refresh } = useAppData();
+  const { friendships, people, games, gameById, ready, syncError, refresh } = useAppData();
   const statusOf = usePlayerStatus();
   const online = useOnline();
   const me = session!.user.id;
@@ -55,6 +60,9 @@ export default function Chat() {
   }, `${me}|${id}|${limit}`);
   const [selected, setSelected] = useState<{ key: string; editable: boolean } | null>(null);
   const [editing, setEditing] = useState<Bubble | null>(null);
+  // el mensaje al que se está respondiendo
+  const [replying, setReplying] = useState<Bubble | null>(null);
+  const list = useRef<FlatList<Bubble>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   const chosen = bubbles.find((b) => b.key === selected?.key) ?? null;
 
@@ -88,13 +96,17 @@ export default function Chat() {
   useFocusEffect(
     useCallback(() => {
       setActiveChat(id);
-      setFocused(true);
-      dismissFrom(id, 'message');
-      refresh();
+      // la descarga y las escrituras esperan a que acabe la animación de abrir: así el chat aparece antes
+      const opened = setTimeout(() => {
+        setFocused(true);
+        dismissFrom(id, 'message');
+        refresh();
+      }, OPEN_MS);
       const appState = AppState.addEventListener('change', (state) => {
         if (state === 'active') markRead();
       });
       return () => {
+        clearTimeout(opened);
         appState.remove();
         setActiveChat(null);
         setFocused(false);
@@ -111,16 +123,31 @@ export default function Chat() {
   function send() {
     const content = text.trim();
     if (!content) return;
+    // la caja se vacía siempre al enviar (también en el campo nativo, no solo en el estado)
     setText('');
+    input.current?.clear();
     if (editing) {
       setEditing(null);
       if (content !== editing.content) editMessage(me, id, editing, content);
       return;
     }
     // Se guarda en el teléfono y sale ahora o cuando vuelva la conexión
-    enqueue(me, { type: 'message', payload: { to: id, content, clientId: newId() } });
+    // (si el mensaje citado aún no salió, se cita por su clientId y se resuelve al enviar)
+    const reply = replying
+      ? (replying.id ? { replyTo: replying.id } : replying.clientId ? { replyToClient: replying.clientId } : {})
+      : {};
+    setReplying(null);
+    enqueue(me, { type: 'message', payload: { to: id, content, clientId: newId(), ...reply } });
     playSent();
     syncNow(me);
+    scrollToEnd();
+  }
+
+  /** Lleva el chat hasta lo más nuevo (la lista va del revés: lo último está en el desplazamiento 0) */
+  function scrollToEnd() {
+    list.current?.scrollToOffset({ offset: 0, animated: true });
+    // el mensaje nuevo aparece en la lista un instante después
+    setTimeout(() => list.current?.scrollToOffset({ offset: 0, animated: true }), 120);
   }
 
   function cancelEdit() {
@@ -128,8 +155,49 @@ export default function Chat() {
     setText('');
   }
 
+  function startReply(message: Bubble) {
+    if (editing) cancelEdit();
+    setReplying(message);
+    setTimeout(() => input.current?.focus(), 50);
+  }
+
+  /** Lo que se cita de cada respuesta: de quién era y qué decía, aunque ya no esté en la página que se ve */
+  const quotes = useMemo(() => {
+    const found = new Map<string, Quote>();
+    for (const item of bubbles) {
+      if (item.deleted || (!item.replyTo && !item.replyToClient)) continue;
+      const live = bubbles.find((b) => (item.replyTo ? b.id === item.replyTo : b.clientId === item.replyToClient));
+      let target: { mine: boolean; content: string; deleted: boolean; key: string } | null = live
+        ? { mine: live.mine, content: live.content, deleted: live.deleted, key: live.key }
+        : null;
+      if (!target && item.replyTo) {
+        const saved = getMessage(me, item.replyTo);
+        if (saved) {
+          target = {
+            mine: saved.sender_id === me, content: saved.content, deleted: !!saved.deleted_at,
+            key: saved.client_id ?? String(saved.id),
+          };
+        }
+      }
+      found.set(item.key, target
+        ? {
+          name: target.mine ? tr('Tú') : (partner?.alias ?? tr('Chat')),
+          content: localizeContent(target.content), deleted: target.deleted, key: target.key, mine: target.mine,
+        }
+        : { name: '', content: tr('Mensaje no disponible'), deleted: false, key: null, mine: false });
+    }
+    return found;
+  }, [bubbles, me, partner?.alias]);
+
+  /** Lleva la lista hasta el mensaje citado */
+  function jumpTo(key: string | null) {
+    const index = bubbles.findIndex((b) => b.key === key);
+    if (index >= 0) list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
+  }
+
   function startEdit() {
     if (!chosen) return;
+    setReplying(null);
     setEditing(chosen);
     setText(chosen.content);
     setSelected(null);
@@ -143,27 +211,18 @@ export default function Chat() {
     deleteMessage(me, id, chosen);
   }
 
-  const bubble = (item: Bubble) => (
-    <View className={`rounded-3xl px-4 py-2.5 ${item.mine ? 'rounded-br-md bg-indigo-500' : 'rounded-bl-md bg-white/10'} ${item.pending ? 'opacity-60' : ''}`}>
-      {item.deleted ? (
-        <View className="flex-row items-center gap-2">
-          <Ban size={14} color={item.mine ? '#c7d2fe' : '#94a3b8'} />
-          <Text className={`text-base italic ${item.mine ? 'text-indigo-200' : 'text-slate-400'}`}>
-            {item.mine ? tr('Eliminaste este mensaje') : tr('Se eliminó este mensaje')}
-          </Text>
-        </View>
-      ) : (
-        <Text className="text-base text-white">{localizeContent(item.content)}</Text>
-      )}
-      <View className="flex-row items-center gap-1 self-end">
-        <Text className={`text-[10px] ${item.mine ? 'text-indigo-200' : 'text-slate-400'}`}>
-          {item.edited ? tr('Editado · ') : ''}
-          {new Date(item.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}
-        </Text>
-        {item.mine && !item.deleted && <Ticks message={item} />}
-      </View>
-    </View>
-  );
+  // Las filas están memorizadas: sus manejadores no pueden cambiar en cada pintado
+  const actions = useRef({ reply: (_: Bubble) => {}, select: (_: Bubble) => {}, jump: (_: string | null) => {} });
+  useEffect(() => {
+    actions.current = {
+      reply: startReply,
+      select: (b) => setSelected({ key: b.key, editable: b.pending || Date.now() - b.at < EDIT_WINDOW }),
+      jump: jumpTo,
+    };
+  });
+  const onReply = useCallback((b: Bubble) => actions.current.reply(b), []);
+  const onSelect = useCallback((b: Bubble) => actions.current.select(b), []);
+  const onJump = useCallback((key: string | null) => actions.current.jump(key), []);
 
   return (
     <Background tint="#2a1649">
@@ -179,17 +238,7 @@ export default function Chat() {
           </View>
         ) : null} />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View className="mx-4 mb-1 flex-row items-start gap-2 rounded-2xl bg-amber-500/10 px-3 py-2">
-          <ShieldCheck size={16} color="#fcd34d" />
-          <View className="flex-1 gap-1">
-            <Text className="text-xs leading-4 text-amber-100">
-              {tr('Usa un lenguaje moderado y trata con respeto a los demás usuarios.')}
-            </Text>
-            <Text className="text-xs leading-4 text-amber-100">
-              {tr('La app no permite enviar fotos, videos ni audio, solo texto, para evitar contenido inapropiado. Si recibes un archivo así, no lo abras y reporta la cuenta inmediatamente.')}
-            </Text>
-          </View>
-        </View>
+        <ChatNotice />
         <ErrorNote message={syncError} />
         {bubbles.length === 0 && !ready && !syncError ? (
           <ChatSkeleton />
@@ -198,27 +247,26 @@ export default function Chat() {
             <Empty icon={MessageCircle} text={tr('Rompe el hielo: envía el primer mensaje.')} />
           </View>
         ) : (
-          <FlatList showsVerticalScrollIndicator={false}
+          <FlatList ref={list} showsVerticalScrollIndicator={false}
             inverted
+            onScrollToIndexFailed={(info) =>
+              list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true })}
             data={bubbles}
             keyExtractor={(m) => m.key}
-            initialNumToRender={20}
+            initialNumToRender={10}
+            maxToRenderPerBatch={10}
+            windowSize={9}
             onEndReached={() => hasMore && setLimit((n) => n + PAGE)}
             onEndReachedThreshold={0.4}
             contentContainerStyle={{ padding: 16, gap: 6 }}
-            renderItem={({ item, index }) => (
-              <Animated.View entering={index === 0 ? FadeInUp.duration(220) : undefined}
-                style={{ alignItems: item.mine ? 'flex-end' : 'flex-start' }}>
-                {item.mine ? (
-                  <Pressy style={{ maxWidth: '80%' }} label={tr('Ver estado: {text}', { text: localizeContent(item.content) || tr('mensaje eliminado') })}
-                    onPress={() => setSelected({ key: item.key, editable: item.pending || Date.now() - item.at < EDIT_WINDOW })}>
-                    {bubble(item)}
-                  </Pressy>
-                ) : (
-                  <View style={{ maxWidth: '80%' }}>{bubble(item)}</View>
-                )}
-              </Animated.View>
-            )}
+            renderItem={({ item, index }) => {
+              const invite = item.deleted ? null : parseInvite(item.content);
+              return (
+                <ChatRow item={item} quote={quotes.get(item.key) ?? null} newest={index === 0}
+                  game={invite ? inviteGame(invite, games, gameById) : undefined}
+                  canReply={isFriend} onReply={onReply} onSelect={onSelect} onJump={onJump} />
+              );
+            }}
           />
         )}
         {editing && (
@@ -229,6 +277,21 @@ export default function Chat() {
               <Text className="text-sm text-slate-400" numberOfLines={1}>{localizeContent(editing.content)}</Text>
             </View>
             <Pressy label={tr('Cancelar edición')} onPress={cancelEdit}
+              className="h-8 w-8 items-center justify-center rounded-full bg-white/10">
+              <X size={16} color="#fff" />
+            </Pressy>
+          </View>
+        )}
+        {replying && (
+          <View className="flex-row items-center gap-3 border-t border-white/10 px-4 py-2">
+            <Reply size={16} color="#22d3ee" />
+            <View className="flex-1">
+              <Text className="text-xs font-bold text-cyan-300" numberOfLines={1}>
+                {tr('Respondiendo a {name}', { name: replying.mine ? tr('ti mismo') : (partner?.alias ?? tr('Chat')) })}
+              </Text>
+              <Text className="text-sm text-slate-400" numberOfLines={1}>{localizeContent(replying.content)}</Text>
+            </View>
+            <Pressy label={tr('Cancelar respuesta')} onPress={() => setReplying(null)}
               className="h-8 w-8 items-center justify-center rounded-full bg-white/10">
               <X size={16} color="#fff" />
             </Pressy>

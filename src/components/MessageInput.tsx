@@ -1,16 +1,17 @@
 // Caja para escribir en el chat, con el botón de enviar dentro
 import { LinearGradient } from 'expo-linear-gradient';
-import { Check, Send } from 'lucide-react-native';
+import { Check, SendHorizontal } from 'lucide-react-native';
 import { useState, type ComponentRef, type Ref } from 'react';
-import { TextInput, View } from 'react-native';
-import Animated, { ZoomIn, ZoomOut } from 'react-native-reanimated';
+import { Pressable, TextInput, View } from 'react-native';
 
-import { Pressy } from './ui';
+import { tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 
 /** Caracteres, sin contar espacios, a partir de los cuales aparece el botón */
 const MIN_CHARS = 2;
+/** Cuánto se inclina hacia arriba la flecha de enviar */
+const SEND_TILT = '-25deg';
 /** El mismo degradado del icono de la app, de abajo a la izquierda hacia arriba a la derecha */
 const ICON_GRADIENT = ['#22d3ee', '#6366f1', '#e879f9'] as const;
 
@@ -24,7 +25,6 @@ export function MessageInput({ ref, value, onChangeText, onSend, editing }: {
 }) {
   // por puntos de código: un emoji cuenta como uno, no como dos
   const ready = [...value.replace(/\s/g, '')].length >= MIN_CHARS;
-  const Icon = editing ? Check : Send;
   // el botón mide lo mismo que la caja, también cuando crece con varias líneas
   const [height, setHeight] = useState(48);
 
@@ -40,16 +40,22 @@ export function MessageInput({ ref, value, onChangeText, onSend, editing }: {
         }}
         placeholder={tr('Escribe un mensaje')} placeholderTextColor={colors.muted}
         value={value} onChangeText={onChangeText} multiline maxLength={2000} />
+      {/* aparece y desaparece sin animación */}
       {ready && (
-        <Animated.View entering={ZoomIn.springify().damping(14).stiffness(220)} exiting={ZoomOut.duration(160)}
-          style={{ position: 'absolute', right: 0, bottom: 0 }}>
-          <Pressy label={editing ? tr('Guardar cambios') : tr('Enviar')} onPress={onSend}>
-            <LinearGradient colors={ICON_GRADIENT} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }}
-              style={{ width: 48, height, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon color="#fff" size={editing ? 23 : 21} />
-            </LinearGradient>
-          </Pressy>
-        </Animated.View>
+        <Pressable accessibilityRole="button" accessibilityLabel={editing ? tr('Guardar cambios') : tr('Enviar')}
+          onPress={() => { tap(); onSend(); }} style={{ position: 'absolute', right: 0, bottom: 0 }}>
+          <LinearGradient colors={ICON_GRADIENT} start={{ x: 0, y: 1 }} end={{ x: 1, y: 0 }}
+            style={{ width: 48, height, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
+            {editing ? (
+              <Check color="#fff" size={23} />
+            ) : (
+              // la flecha apunta a la derecha, algo inclinada hacia arriba
+              <View style={{ transform: [{ rotate: SEND_TILT }] }}>
+                <SendHorizontal color="#fff" size={23} />
+              </View>
+            )}
+          </LinearGradient>
+        </Pressable>
       )}
     </View>
   );

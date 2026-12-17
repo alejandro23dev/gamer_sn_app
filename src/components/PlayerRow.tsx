@@ -29,11 +29,13 @@ export function usePlayerStatus() {
   };
 }
 
-export function PlayerRow({ player, index = 0, right, detail, onPress }: {
+export function PlayerRow({ player, index = 0, right, detail, preview, onPress }: {
   player: Player;
   index?: number;
   right?: ReactNode;
   detail?: string;
+  /** en lugar de `detail`, para un texto con formato (el último mensaje) */
+  preview?: ReactNode;
   onPress?: () => void;
 }) {
   const statusOf = usePlayerStatus();
@@ -51,9 +53,11 @@ export function PlayerRow({ player, index = 0, right, detail, onPress }: {
               <PlatformBadge platform={player.platform} />
               {!!player.country && <Text className="text-base">{flag(player.country)}</Text>}
             </View>
-            <Text className={`text-xs ${detail ? 'text-slate-400' : status.className}`} numberOfLines={1}>
-              {detail ?? status.text}
-            </Text>
+            {preview ?? (
+              <Text className={`text-xs ${detail ? 'text-slate-400' : status.className}`} numberOfLines={1}>
+                {detail ?? status.text}
+              </Text>
+            )}
           </View>
         </Pressy>
         {right}

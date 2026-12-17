@@ -6,12 +6,14 @@ import { Pressy } from './ui';
 import { MAX_PINNED, type PinKind } from '@/lib/pins';
 import { tr } from '@/lib/i18n';
 
-export function PinButton({ kind, pinned, name, toggle }: {
+export function PinButton({ kind, pinned, name, toggle, small }: {
   kind: PinKind;
   pinned: boolean;
   /** alias del amigo o de con quien es la conversación */
   name: string;
   toggle: () => 'pinned' | 'unpinned' | 'full';
+  /** más pequeña, para la esquina de una fila */
+  small?: boolean;
 }) {
   async function press() {
     if (toggle() !== 'full') return;
@@ -26,8 +28,8 @@ export function PinButton({ kind, pinned, name, toggle }: {
   }
   return (
     <Pressy label={tr(pinned ? 'Desanclar a {name}' : 'Anclar a {name}', { name })} onPress={press}
-      className={`h-10 w-10 items-center justify-center rounded-full ${pinned ? 'bg-amber-500/30' : 'bg-white/10'}`}>
-      {pinned ? <PinOff size={18} color="#fbbf24" /> : <Pin size={18} color="#fff" />}
+      className={`items-center justify-center rounded-full ${small ? 'h-7 w-7' : 'h-10 w-10'} ${pinned ? 'bg-amber-500/30' : 'bg-white/10'}`}>
+      {pinned ? <PinOff size={small ? 14 : 18} color="#fbbf24" /> : <Pin size={small ? 14 : 18} color="#fff" />}
     </Pressy>
   );
 }

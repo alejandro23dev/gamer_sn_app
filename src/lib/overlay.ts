@@ -50,6 +50,9 @@ export type Bubble = {
   edited: boolean;
   deliveredAt: string | null;
   readAt: string | null;
+  /** id del mensaje al que responde (o, si ese aún no ha salido, su `clientId`) */
+  replyTo?: number | null;
+  replyToClient?: string;
 };
 
 /** Un chat tal como se ve (del más nuevo al más antiguo), con envíos, ediciones y borrados pendientes */
@@ -66,6 +69,7 @@ export function overlayMessages(me: string, partner: string, saved: Message[], o
     edited: !!m.edited_at && !m.deleted_at,
     deliveredAt: m.delivered_at,
     readAt: m.read_at,
+    replyTo: m.reply_to,
   }));
 
   const waiting: Bubble[] = outbox
@@ -75,6 +79,7 @@ export function overlayMessages(me: string, partner: string, saved: Message[], o
             key: a.payload.clientId, clientId: a.payload.clientId, queueId: a.id, mine: true,
             content: a.payload.content, at: a.created_at, pending: true, deleted: false, edited: false,
             deliveredAt: null, readAt: null,
+            replyTo: a.payload.replyTo ?? null, replyToClient: a.payload.replyToClient,
           }]
         : [])
     .reverse();

@@ -21,6 +21,7 @@ import { supabase } from '@/lib/supabase';
 import type { Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
 import { tr } from '@/lib/i18n';
+import { MAX_PINNED } from '@/lib/pins';
 
 const TABS = ['Amigos', 'En línea', 'Solicitudes', 'Buscar'] as const;
 type Tab = (typeof TABS)[number];
@@ -74,7 +75,7 @@ export default function Social() {
     f.requester_id === me ? f.addressee_id : f.requester_id;
   const friendshipWith = (id: string) => friendships.find((f) => otherId(f) === id);
 
-  const { isPinned, toggle, prune, sortFriends } = usePinnedFriends();
+  const { pinned, isPinned, toggle, prune, sortFriends } = usePinnedFriends();
 
   const filters = `${term}|${country}|${language}|${platform}`;
 
@@ -151,9 +152,11 @@ export default function Social() {
     if (friendKey !== null) prune(friendKey ? friendKey.split(',') : []);
   }, [friendKey, prune]);
 
-  const pinButton = (p: Player) => (
+  // con todos los sitios ocupados, solo los anclados conservan la chincheta (para soltarlos)
+  const pinsFull = pinned.length >= MAX_PINNED;
+  const pinButton = (p: Player) => (!pinsFull || isPinned(p.id) ? (
     <PinButton kind="friends" pinned={isPinned(p.id)} name={p.alias} toggle={() => toggle(p.id)} />
-  );
+  ) : null);
 
   const addButton = (p: Player) =>
     friendshipWith(p.id) ? null : (
@@ -188,7 +191,7 @@ export default function Social() {
         {ready && tab === 'Amigos' &&
           (accepted.length ? (
             <>
-              {pinnedFriends.length > 0 && <Section title={tr('Anclados')} />}
+              {pinnedFriends.length > 0 && <Section title={tr('Anclados')} note={pinsFull ? tr('Máx. {n}', { n: MAX_PINNED }) : undefined} />}
               {list(pinnedFriends, pinButton)}
               {pinnedFriends.length > 0 && otherFriends.length > 0 && <Section title={tr('Otros amigos')} />}
               {list(otherFriends, pinButton)}

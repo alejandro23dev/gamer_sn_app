@@ -26,6 +26,13 @@ export function ago(value: string, now = Date.now()) {
   return date.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 }
 
+/** La hora de un mensaje en formato de 12 horas: «3:05 PM» */
+export function clock(value: string | number) {
+  const date = new Date(value);
+  const hours = date.getHours();
+  return `${hours % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
 /** Días que faltan para una fecha, contando el que está empezado. 0 si ya pasó */
 export function daysUntil(value: string | null | undefined, now = Date.now()) {
   return value ? Math.max(0, Math.ceil((Date.parse(value) - now) / DAY)) : 0;

@@ -2,7 +2,8 @@
 import { ALIAS_TAKEN, SERVER_ERROR, friendlyError, isSessionError } from './errors';
 import { dropNotifications, type Deletion } from './inbox';
 import {
-  dequeue, dropPending, enqueue, getOutbox, getPending, readCache, saveMessages, updateOutbox, writeCache,
+  dequeue, dropPending, enqueue, getOutbox, getPending, messageIdByClient, readCache, saveMessages, updateOutbox,
+  writeCache,
   type Queued,
 } from './local';
 import { overlayFriendships } from './overlay';
@@ -61,10 +62,12 @@ async function send(owner: string, action: Queued): Promise<DbError | null> {
   const to = action.payload.to;
   switch (action.type) {
     case 'message': {
-      const { content, clientId } = action.payload;
+      const { content, clientId, replyTo, replyToClient } = action.payload;
+      // si respondía a un mensaje que aún no había salido, ya ha salido (la cola va en orden)
+      const reply = replyTo ?? (replyToClient ? messageIdByClient(owner, replyToClient) : null);
       const { data, error } = await supabase
         .from('messages')
-        .insert({ sender_id: owner, receiver_id: to, content, client_id: clientId })
+        .insert({ sender_id: owner, receiver_id: to, content, client_id: clientId, ...(reply ? { reply_to: reply } : {}) })
         .select()
         .single();
       if (data) saveMessages(owner, [data as Message]);
@@ -158,12 +161,20 @@ function keepFriendship(owner: string, action: Queued) {
   if (saved) writeCache(owner, 'friendships', overlayFriendships(owner, saved, [action]));
 }
 
-type Target = { id?: number; clientId?: string; queueId?: number };
+type Target = {
+  id?: number; clientId?: string; queueId?: number; replyTo?: number | null; replyToClient?: string;
+};
 
 /** Edita un mensaje propio, haya salido ya o no */
 export function editMessage(owner: string, to: string, target: Target, content: string) {
-  const { id, clientId, queueId } = target;
-  if (queueId && clientId) updateOutbox(queueId, { type: 'message', payload: { to, content, clientId } });
+  const { id, clientId, queueId, replyTo, replyToClient } = target;
+  if (queueId && clientId) {
+    // al corregir un mensaje que aún no salió, sigue siendo una respuesta al mismo mensaje
+    updateOutbox(queueId, {
+      type: 'message',
+      payload: { to, content, clientId, ...(replyTo ? { replyTo } : {}), ...(replyToClient ? { replyToClient } : {}) },
+    });
+  }
   enqueue(owner, { type: 'message-edit', payload: { to, content, id, clientId } });
   return syncNow(owner);
 }

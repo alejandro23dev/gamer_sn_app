@@ -150,8 +150,12 @@ async function register({ ask = true, device }: RegisterOptions) {
 
   const { data } = await Notifications.getExpoPushTokenAsync({ projectId, devicePushToken: device });
   localStorage.setItem(TOKEN_KEY, data);
-  let { error } = await supabase.rpc('register_push_token', { p_token: data, p_sound: sound, p_lang: lang });
-  // la base de datos aún no admite el idioma (falta ejecutar db.sql): se registra sin él
+  // el sistema va con el token (informativo)
+  const platform = Platform.OS === 'ios' ? 'ios' : 'android';
+  let { error } = await supabase.rpc('register_push_token', { p_token: data, p_sound: sound, p_lang: lang, p_platform: platform });
+  // la base de datos aún no admite el sistema (falta ejecutar db.sql): se registra sin él
+  if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('register_push_token', { p_token: data, p_sound: sound, p_lang: lang }));
+  // ...ni el idioma: se registra sin él
   if (error?.code === 'PGRST202') ({ error } = await supabase.rpc('register_push_token', { p_token: data, p_sound: sound }));
   if (error) throw error;
   // solo cuando el servidor ya envía por los canales nuevos

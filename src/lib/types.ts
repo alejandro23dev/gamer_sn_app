@@ -103,6 +103,8 @@ export type Message = {
   created_at: string;
   read_at: string | null;
   client_id: string | null;
+  /** el mensaje al que responde, si es una respuesta */
+  reply_to: number | null;
   delivered_at: string | null;
   edited_at: string | null;
   deleted_at: string | null;

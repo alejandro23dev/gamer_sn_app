@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Avatar } from '@/components/Avatar';
+import { DeletedMessage } from '@/components/DeletedMessage';
 import { showDialog } from '@/components/Dialog';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { RowsSkeleton } from '@/components/Skeleton';
@@ -18,7 +19,7 @@ import { markSeen, seenUntil, type Deletion } from '@/lib/inbox';
 import { deleteNotifications } from '@/lib/sync';
 import type { AppNotification } from '@/lib/types';
 import { tr } from '@/lib/i18n';
-import { localizeNotification } from '@/lib/serverText';
+import { isDeletedContent, localizeNotification } from '@/lib/serverText';
 
 /** Adónde lleva tocar cada una */
 const target = ({ type, from }: AppNotification) =>
@@ -77,7 +78,11 @@ export default function Notifications() {
                     <Text className="flex-1 text-base font-bold text-white" numberOfLines={1}>{n.title}</Text>
                     <Text className="text-xs text-slate-500">{ago(n.created_at)}</Text>
                   </View>
-                  <Text className="text-sm leading-5 text-slate-300" numberOfLines={2}>{n.body}</Text>
+                  {n.type === 'message' && isDeletedContent(n.body) ? (
+                    <DeletedMessage mine={false} size={15} textClassName="text-sm leading-5 text-slate-300" />
+                  ) : (
+                    <Text className="text-sm leading-5 text-slate-300" numberOfLines={2}>{n.body}</Text>
+                  )}
                 </View>
               </View>
             </Pressy>
