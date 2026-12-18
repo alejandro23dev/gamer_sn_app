@@ -1,5 +1,5 @@
-// Tarjeta vertical de una sala, con cuántos hay en línea y lo que conviene saber de ella
-import { Crown, Lock } from 'lucide-react-native';
+// Tarjeta vertical de una sala, con cuántos jugadores tiene, cuántos hay en línea y lo que conviene saber de ella
+import { Crown, Lock, Users } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
 import { RoomArt } from './RoomArt';
@@ -26,12 +26,19 @@ export function RoomCard({ room, width, radius = 14 }: { room: Room; width: numb
           <Text className="text-[11px] font-bold text-white">{unread > 99 ? '99+' : unread}</Text>
         </View>
       )}
-      {room.online > 0 && (
-        <View className="absolute left-1.5 top-1.5 flex-row items-center gap-1 rounded-full bg-black/75 px-2 py-0.5">
-          <View className="h-2 w-2 rounded-full bg-emerald-400" />
+      {/* jugadores en total y en línea: uno bajo otro, para dejar sitio a la estrella de favorita */}
+      <View className="absolute left-1.5 top-1.5 items-start gap-1">
+        <View accessible accessibilityLabel={tr(room.members === 1 ? '1 miembro' : '{n} miembros', { n: room.members })}
+          className="flex-row items-center gap-1 rounded-full bg-black/75 px-2 py-0.5">
+          <Users size={10} color="#fff" />
+          <Text className="text-[11px] font-bold text-white">{room.members}</Text>
+        </View>
+        <View accessible accessibilityLabel={tr('{n} en línea', { n: room.online })}
+          className="flex-row items-center gap-1 rounded-full bg-black/75 px-2 py-0.5">
+          <View className={`h-2 w-2 rounded-full ${room.online > 0 ? 'bg-emerald-400' : 'bg-slate-500'}`} />
           <Text className="text-[11px] font-bold text-white">{room.online}</Text>
         </View>
-      )}
+      </View>
       <View className="absolute bottom-1.5 left-1.5 right-1.5 flex-row items-center gap-1">
         {mine && (
           <View accessible accessibilityLabel={tr('Eres el administrador')} className="rounded-full bg-black/70 p-1">
