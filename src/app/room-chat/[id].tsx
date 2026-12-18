@@ -27,9 +27,9 @@ import { enqueue } from '@/lib/local';
 import { dismissRoom, isActiveChat, setActiveChat } from '@/lib/notifications';
 import type { Bubble } from '@/lib/overlay';
 import {
-  ROOM_MAX, ROOM_PAGE, fetchRoomChat, markRoomRead, muteRoom, overlayRoomMessages, roomChatKey, savedMessages,
-  type SavedRoomChat,
+  ROOM_MAX, ROOM_PAGE, fetchRoomChat, markRoomRead, muteRoom, overlayRoomMessages,
 } from '@/lib/roomChat';
+import { roomChatKey, savedMessages, type SavedRoomChat } from '@/lib/roomStore';
 import { getRoom } from '@/lib/rooms';
 import { localizeContent } from '@/lib/serverText';
 import { supabase } from '@/lib/supabase';

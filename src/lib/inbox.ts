@@ -1,6 +1,6 @@
 // Historial de notificaciones guardado en el teléfono y cuáles no se han visto aún
 import { getChats, getOutbox, readCache, writeCache } from './local';
-import { readRoomUnread } from './roomChat';
+import { readRoomUnread } from './roomStore';
 import type { AppNotification } from './types';
 
 /** Qué se ha pedido borrar: una (id) o todas, hasta la fecha de lo que se veía */

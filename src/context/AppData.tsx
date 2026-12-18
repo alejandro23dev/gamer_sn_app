@@ -11,7 +11,8 @@ import { countUnread, getOutbox, getRows, readCache, saveMessages } from '@/lib/
 import { overlayFriendships } from '@/lib/overlay';
 import { beat, goOffline } from '@/lib/presence';
 import { pull, pullPresence } from '@/lib/pull';
-import { pullRoomUnread, readRoomUnread, type RoomUnread } from '@/lib/roomChat';
+import { pullRoomUnread } from '@/lib/roomChat';
+import { readRoomUnread, type RoomUnread } from '@/lib/roomStore';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { syncNow } from '@/lib/sync';

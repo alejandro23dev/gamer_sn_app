@@ -6,6 +6,9 @@ import { dismissRoom } from './notifications';
 import { withPending, type Bubble } from './overlay';
 import { RETENTION_DAYS } from './retention';
 import { setRoomMuted } from './rooms';
+import {
+  ROOM_UNREAD_KEY, readRoomUnread, savedMessages, type RoomUnread, type SavedRoomChat,
+} from './roomStore';
 import { supabase } from './supabase';
 import type { RoomChat, RoomMessage } from './types';
 
@@ -13,32 +16,8 @@ import type { RoomChat, RoomMessage } from './types';
 export const ROOM_PAGE = 40;
 export const ROOM_MAX = 500;
 
-export const roomChatKey = (room: string) => `room-chat:${room}`;
-const UNREAD = 'room-unread';
-
-/** { sala: mensajes sin leer } */
-export type RoomUnread = Record<string, number>;
-
-/** `chat` null: no eres miembro o la sala ya no existe */
-export type SavedRoomChat = { chat: RoomChat | null };
-
 export const fetchRoomChat = async (room: string, limit: number): Promise<SavedRoomChat> =>
   ({ chat: unwrap(await supabase.rpc('room_chat', { p_room: room, p_limit: limit })) as RoomChat | null });
-
-export const savedMessages = (owner: string, room: string) =>
-  readCache<SavedRoomChat>(owner, roomChatKey(room))?.chat?.messages ?? [];
-
-/** Lo que el servidor devuelve al enviar, editar o borrar pasa a la copia del teléfono */
-export function saveRoomMessage(owner: string, message: RoomMessage) {
-  const chat = readCache<SavedRoomChat>(owner, roomChatKey(message.room_id))?.chat;
-  if (!chat) return;
-  const messages = [message, ...chat.messages.filter((m) => m.id !== message.id)].sort((a, b) => b.id - a.id);
-  writeCache(owner, roomChatKey(message.room_id), { chat: { ...chat, messages } });
-}
-
-/** El id del servidor de un mensaje propio que se envió con ese `clientId` */
-export const roomMessageId = (owner: string, room: string, clientId: string) =>
-  savedMessages(owner, room).find((m) => m.sender_id === owner && m.client_id === clientId)?.id ?? null;
 
 /** El chat tal como se ve (del más nuevo al más antiguo), con lo que aún no ha salido */
 export function overlayRoomMessages(me: string, room: string, saved: RoomMessage[]): Bubble[] {
@@ -77,10 +56,8 @@ export async function pullRoomUnread(owner: string) {
   for (const action of getOutbox(owner)) {
     if (action.type === 'room-read') delete counts[action.payload.to];
   }
-  writeCache(owner, UNREAD, counts);
+  writeCache(owner, ROOM_UNREAD_KEY, counts);
 }
-
-export const readRoomUnread = (owner: string) => readCache<RoomUnread>(owner, UNREAD) ?? {};
 
 /** Silencia o vuelve a activar el chat de una sala: sus avisos y contadores desaparecen al momento */
 export async function muteRoom(owner: string, room: string, muted: boolean) {
@@ -95,7 +72,7 @@ export function markRoomRead(owner: string, room: string) {
   if (counts[room]) {
     const rest = { ...counts };
     delete rest[room];
-    writeCache(owner, UNREAD, rest);
+    writeCache(owner, ROOM_UNREAD_KEY, rest);
   }
   const newest = savedMessages(owner, room).find((m) => m.sender_id !== owner)?.id ?? 0;
   if (newest <= (readCache<number>(owner, `room-read:${room}`) ?? 0)) return false;

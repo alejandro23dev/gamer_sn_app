@@ -7,7 +7,7 @@ import {
   type Queued,
 } from './local';
 import { overlayFriendships } from './overlay';
-import { roomMessageId, saveRoomMessage } from './roomChat';
+import { roomMessageId, saveRoomMessage } from './roomStore';
 import { checkSessionError, isDeleted } from './session';
 import { supabase } from './supabase';
 import type { Friendship, LinkedAccount, Message, Player, RoomMessage } from './types';
