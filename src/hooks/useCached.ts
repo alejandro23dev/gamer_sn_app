@@ -10,7 +10,7 @@ import { readCache, writeCache } from '@/lib/local';
 /**
  * Muestra al instante lo guardado en SQLite y lo actualiza desde el servidor
  * al enfocar la pantalla y cada `every` ms. Sin conexión no hace peticiones.
- * Solo para lo que cambia a cada momento: juegos, amigos y chats van en pull.ts.
+ * Solo para lo que cambia a cada momento (salas, jugadores...): amigos y chats van en pull.ts.
  */
 export function useCached<T>(
   key: string,

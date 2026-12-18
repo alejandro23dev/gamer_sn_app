@@ -59,7 +59,12 @@ export function clearCache(owner: string) {
   emit();
 }
 
-// --- juegos y jugadores ---
+// restos del catálogo de juegos, que ya no existe
+Object.keys(localStorage)
+  .filter((k) => k.startsWith(`${PREFIX}records:`) && k.endsWith(':game'))
+  .forEach((k) => localStorage.removeItem(k));
+
+// --- jugadores ---
 const readRows = (owner: string, kind: Kind) => read<Record<string, unknown>>(`records:${owner}:${kind}`, {});
 
 export function getRows<T>(owner: string, kind: Kind): T[] {

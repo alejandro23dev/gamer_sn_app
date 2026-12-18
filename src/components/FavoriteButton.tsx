@@ -3,16 +3,16 @@ import { View } from 'react-native';
 
 import { Pressy } from './ui';
 import { useFavorites } from '@/hooks/useFavorites';
-import type { Game } from '@/lib/types';
+import type { Room } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
-/** Estrella para marcar o quitar un favorito. Se coloca encima de la portada */
-export function FavoriteButton({ game, size = 30 }: { game: Game; size?: number }) {
+/** Estrella para marcar o quitar una favorita. Se coloca encima de la tarjeta */
+export function FavoriteButton({ room, size = 30 }: { room: Room; size?: number }) {
   const { isFavorite, toggle } = useFavorites();
-  const on = isFavorite(game.id);
+  const on = isFavorite(room.id);
   return (
-    <Pressy label={tr(on ? 'Quitar {game} de favoritos' : 'Marcar {game} como favorito', { game: game.title })}
-      onPress={() => toggle(game.id)}>
+    <Pressy label={tr(on ? 'Quitar {room} de favoritas' : 'Marcar {room} como favorita', { room: room.title })}
+      onPress={() => toggle(room.id)}>
       <View className="items-center justify-center rounded-full bg-black/60" style={{ width: size, height: size }}>
         <Star size={size * 0.55} color={on ? '#fbbf24' : '#fff'} fill={on ? '#fbbf24' : 'transparent'} />
       </View>

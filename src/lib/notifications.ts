@@ -18,12 +18,12 @@ const Notifications: typeof NotificationsType | null = unsupported
   : // eslint-disable-next-line @typescript-eslint/no-require-imports -- carga condicional
     require('expo-notifications');
 
-const TYPES = ['message', 'friend_request', 'friend_accept', 'friend_playing'] as const;
+const TYPES = ['message', 'friend_request', 'friend_accept', 'room_message'] as const;
 const ACTIONS = ['reply', 'accept', 'reject'] as const;
 const TOKEN_KEY = 'push-token';
 
 /** Datos que añade db.sql a cada aviso: quién lo provoca y para qué cuenta es */
-export type PushData = { type: (typeof TYPES)[number]; from: string; to: string };
+export type PushData = { type: (typeof TYPES)[number]; from: string; to: string; room?: string };
 
 export type PushResponse = {
   data: PushData;
@@ -38,7 +38,7 @@ export function setPushUser(userId: string | null) {
   currentUser = userId;
 }
 
-/** Chat que está en pantalla: sus mensajes no generan aviso */
+/** Chat que está en pantalla (el amigo o la sala): sus mensajes no generan aviso */
 export function setActiveChat(partnerId: string | null) {
   activeChat = partnerId;
 }
@@ -50,7 +50,8 @@ export function isActiveChat(partnerId: string) {
 function readData(notification: NotificationsType.Notification): PushData | null {
   const data = notification.request.content.data;
   const isId = (value: unknown) => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);
-  const valid = !!data && TYPES.includes(data.type as PushData['type']) && isId(data.from) && isId(data.to);
+  const valid = !!data && TYPES.includes(data.type as PushData['type']) && isId(data.from) && isId(data.to)
+    && (data.type !== 'room_message' || isId(data.room));
   return valid ? (data as PushData) : null;
 }
 
@@ -58,7 +59,9 @@ function readData(notification: NotificationsType.Notification): PushData | null
 Notifications?.setNotificationHandler({
   handleNotification: async (notification) => {
     const data = readData(notification);
-    const show = !data || (data.to === currentUser && !(data.type === 'message' && data.from === activeChat));
+    const onScreen = (data?.type === 'message' && data.from === activeChat)
+      || (data?.type === 'room_message' && data.room === activeChat);
+    const show = !data || (data.to === currentUser && !onScreen);
     return {
       shouldPlaySound: show,
       shouldSetBadge: false,
@@ -196,21 +199,25 @@ export function setBadge(count: number) {
   Notifications?.setBadgeCountAsync(count).catch(() => {});
 }
 
-/** Quita de la bandeja los avisos que el usuario ya ha atendido dentro de la app */
-export async function dismissFrom(from: string, type: PushData['type']) {
+async function dismiss(matches: (data: PushData) => boolean) {
   if (!Notifications) return;
   try {
     const shown = await Notifications.getPresentedNotificationsAsync();
     for (const notification of shown) {
       const data = readData(notification);
-      if (data?.from === from && data.type === type) {
-        await Notifications.dismissNotificationAsync(notification.request.identifier);
-      }
+      if (data && matches(data)) await Notifications.dismissNotificationAsync(notification.request.identifier);
     }
   } catch (e) {
     console.log('Push:', e);
   }
 }
+
+/** Quita de la bandeja los avisos que el usuario ya ha atendido dentro de la app */
+export const dismissFrom = (from: string, type: PushData['type']) =>
+  dismiss((data) => data.from === from && data.type === type);
+
+/** Los del chat de una sala, al abrirlo */
+export const dismissRoom = (room: string) => dismiss((data) => data.type === 'room_message' && data.room === room);
 
 export function clearNotifications() {
   Notifications?.dismissAllNotificationsAsync().catch(() => {});

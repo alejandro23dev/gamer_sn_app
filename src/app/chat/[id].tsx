@@ -26,7 +26,6 @@ import { dismissFrom, isActiveChat, setActiveChat } from '@/lib/notifications';
 import { overlayMessages, type Bubble } from '@/lib/overlay';
 import { deleteMessage, editMessage, syncNow } from '@/lib/sync';
 import { tr } from '@/lib/i18n';
-import { inviteGame, parseInvite } from '@/lib/invite';
 import { localizeContent } from '@/lib/serverText';
 
 /** Plazo para editar o eliminar (lo comprueba también el servidor) */
@@ -42,7 +41,7 @@ export default function Chat() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const { session } = useAuth();
-  const { friendships, people, games, gameById, ready, syncError, refresh } = useAppData();
+  const { friendships, people, ready, syncError, refresh } = useAppData();
   const statusOf = usePlayerStatus();
   const online = useOnline();
   const me = session!.user.id;
@@ -259,14 +258,10 @@ export default function Chat() {
             onEndReached={() => hasMore && setLimit((n) => n + PAGE)}
             onEndReachedThreshold={0.4}
             contentContainerStyle={{ padding: 16, gap: 6 }}
-            renderItem={({ item, index }) => {
-              const invite = item.deleted ? null : parseInvite(item.content);
-              return (
-                <ChatRow item={item} quote={quotes.get(item.key) ?? null} newest={index === 0}
-                  game={invite ? inviteGame(invite, games, gameById) : undefined}
-                  canReply={isFriend} onReply={onReply} onSelect={onSelect} onJump={onJump} />
-              );
-            }}
+            renderItem={({ item, index }) => (
+              <ChatRow item={item} quote={quotes.get(item.key) ?? null} newest={index === 0}
+                canReply={isFriend} onReply={onReply} onSelect={onSelect} onJump={onJump} />
+            )}
           />
         )}
         {editing && (

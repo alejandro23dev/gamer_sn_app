@@ -68,7 +68,7 @@ const CODE_ERRORS: Record<string, string> = {
 };
 
 export function friendlyError(error: unknown): string {
-  const detail = (error ?? {}) as { message?: string; code?: string; retryAfter?: number; words?: string[] };
+  const detail = (error ?? {}) as { message?: string; code?: string; retryAfter?: number; words?: string[]; details?: string };
   const code = detail.code ?? '';
   const message = String(typeof error === 'string' ? error : (detail.message ?? '')).toLowerCase();
   if (__DEV__) console.log('[error]', code, message);
@@ -83,7 +83,15 @@ export function friendlyError(error: unknown): string {
   if (CODE_ERRORS[code]) return CODE_ERRORS[code];
   if (code === SESSION_REPLACED_CODE) return tr('Tu sesión se ha cerrado.');
   if (code === 'NX003') return tr('Ya enviaste una invitación hace poco. Espera unos minutos.');
+  if (code === 'NX007') return tr('Esta sala no está disponible.');
+  if (code === 'NX008') return tr('Ya está en la sala.');
+  if (message === 'content_not_allowed') {
+    return detail.details
+      ? tr('Ese texto contiene lenguaje no permitido ("{words}").', { words: detail.details })
+      : tr('Ese texto contiene lenguaje no permitido.');
+  }
   if (code === '23505' && message.includes('alias')) return ALIAS_TAKEN;
+  if (code === '23505' && message.includes('rooms_title_key')) return tr('Ya existe una sala con ese nombre.');
   if (code === 'user_already_exists' || code === 'email_exists' || message.includes('already registered')) {
     return EMAIL_TAKEN;
   }

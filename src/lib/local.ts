@@ -1,9 +1,11 @@
 // Copia local en SQLite. Todo se separa por usuario (owner).
-//  records  -> juegos y jugadores conocidos, una fila por cada uno
+//  records  -> jugadores conocidos, una fila por cada uno
 //  messages -> todo el historial de chats
 //  cache    -> el resto del contenido descargado (perfil, amistades...)
 //  pending  -> cambios de perfil aún sin subir (uno por dato, con su hora)
 //  outbox   -> acciones aún sin enviar (mensajes y amistades), en orden
+import { Directory, Paths } from 'expo-file-system';
+
 import { sqlite } from './sqlite';
 import type { Message } from './types';
 
@@ -31,10 +33,19 @@ sqlite.execSync(`
     id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, type TEXT NOT NULL,
     payload TEXT NOT NULL, created_at INTEGER NOT NULL
   );
-  -- restos del formato anterior
-  DELETE FROM cache WHERE key IN ('games', 'social', 'conversations')
-    OR key LIKE 'messages:%' OR key LIKE 'since:%' OR key LIKE 'chat-partner:%';
+  -- restos del formato anterior y del catálogo de juegos, que ya no existe
+  DELETE FROM cache WHERE key IN ('games', 'social', 'conversations', 'cursor:games', 'game-counts', 'home')
+    OR key LIKE 'messages:%' OR key LIKE 'since:%' OR key LIKE 'chat-partner:%' OR key LIKE 'game:%';
+  DELETE FROM records WHERE kind = 'game';
 `);
+
+// las portadas de juegos que descargaban las versiones anteriores
+try {
+  const covers = new Directory(Paths.document, 'covers');
+  if (covers.exists) covers.delete();
+} catch (e) {
+  console.log('Portadas antiguas:', e instanceof Error ? e.message : e);
+}
 
 // --- Avisar a la interfaz cuando algo cambia ---
 let version = 0;
@@ -76,8 +87,8 @@ export function clearCache(owner: string) {
   emit();
 }
 
-// --- juegos y jugadores ---
-export type Kind = 'game' | 'player';
+// --- jugadores ---
+export type Kind = 'player';
 
 export function getRows<T>(owner: string, kind: Kind): T[] {
   return sqlite
@@ -247,6 +258,11 @@ export type Action =
   | { type: 'message-edit'; payload: { to: string; content: string; clientId?: string; id?: number } }
   | { type: 'message-delete'; payload: { to: string; clientId?: string; id?: number } }
   | { type: 'read'; payload: { to: string; upTo: number } }
+  // chat de sala: `to` es la sala
+  | { type: 'room-message'; payload: { to: string; content: string; clientId: string; replyTo?: number; replyToClient?: string } }
+  | { type: 'room-message-edit'; payload: { to: string; content: string; clientId?: string; id?: number } }
+  | { type: 'room-message-delete'; payload: { to: string; clientId?: string; id?: number } }
+  | { type: 'room-read'; payload: { to: string; upTo: number } }
   // sin id se borran todas; en ambos casos, solo lo que se veía: hasta createdAt
   | { type: 'notification-delete'; payload: { to: string; id?: number; createdAt: string } }
   | { type: 'friend-request' | 'friend-accept' | 'friend-reject' | 'friend-remove'; payload: { to: string } };

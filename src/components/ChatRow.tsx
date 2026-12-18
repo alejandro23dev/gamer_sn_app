@@ -1,4 +1,5 @@
-// Una fila del chat. Está memorizada: solo se vuelve a pintar si cambia su mensaje, su cita o su juego
+// Una fila del chat. Está memorizada: solo se vuelve a pintar si cambia su mensaje o su cita
+import { router } from 'expo-router';
 import { Ban } from 'lucide-react-native';
 import { memo } from 'react';
 import { Text, View } from 'react-native';
@@ -11,26 +12,35 @@ import { SwipeToReply } from './SwipeToReply';
 import { Pressy } from './ui';
 import { clock } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
+import { parseInvite } from '@/lib/invite';
 import type { Bubble } from '@/lib/overlay';
 import { localizeContent } from '@/lib/serverText';
-import type { Game } from '@/lib/types';
 
 type Props = {
   item: Bubble;
   quote: Quote | null;
-  /** el juego de una invitación a jugar, si el mensaje lo es */
-  game: Game | undefined;
   canReply: boolean;
   /** el mensaje más nuevo aparece con una animación */
   newest: boolean;
+  /** en el chat de sala: poner el nombre de quien escribe */
+  showAuthor?: boolean;
   onReply: (message: Bubble) => void;
   onSelect: (message: Bubble) => void;
   onJump: (key: string | null) => void;
 };
 
-function Row({ item, quote, game, canReply, newest, onReply, onSelect, onJump }: Props) {
+function Row({ item, quote, canReply, newest, showAuthor, onReply, onSelect, onJump }: Props) {
+  const invite = item.deleted ? null : parseInvite(item.content);
   const bubble = (
     <View className={`rounded-3xl px-4 py-2.5 ${item.mine ? 'rounded-br-md bg-indigo-500' : 'rounded-bl-md bg-white/10'} ${item.pending ? 'opacity-60' : ''}`}>
+      {showAuthor && item.author && (
+        <Pressy label={tr('Ver perfil')} onPress={() => router.push(`/player/${item.author!.id}`)}>
+          <View className="mb-0.5 flex-row items-center gap-1.5">
+            <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.author.avatar_color }} />
+            <Text className="text-xs font-bold text-cyan-300" numberOfLines={1}>{item.author.alias}</Text>
+          </View>
+        </Pressy>
+      )}
       {item.deleted ? (
         <View className="flex-row items-center gap-2">
           <Ban size={14} color={item.mine ? '#c7d2fe' : '#94a3b8'} />
@@ -41,8 +51,8 @@ function Row({ item, quote, game, canReply, newest, onReply, onSelect, onJump }:
       ) : (
         <>
           {quote && <ReplyQuote quote={quote} onPress={() => onJump(quote.key)} />}
-          {game ? (
-            <InviteCard game={game} mine={item.mine} />
+          {invite ? (
+            <InviteCard roomId={invite.roomId} title={invite.title} mine={item.mine} />
           ) : (
             <Text className="text-base text-white">{localizeContent(item.content)}</Text>
           )}
@@ -81,12 +91,12 @@ const sameBubble = (a: Bubble, b: Bubble) =>
   a === b || (a.key === b.key && a.id === b.id && a.queueId === b.queueId && a.mine === b.mine
     && a.content === b.content && a.at === b.at && a.pending === b.pending && a.deleted === b.deleted
     && a.edited === b.edited && a.deliveredAt === b.deliveredAt && a.readAt === b.readAt
-    && a.replyTo === b.replyTo && a.replyToClient === b.replyToClient);
+    && a.replyTo === b.replyTo && a.replyToClient === b.replyToClient && a.author?.alias === b.author?.alias);
 
 const sameQuote = (a: Quote | null, b: Quote | null) =>
   a === b || (!!a && !!b && a.name === b.name && a.content === b.content && a.deleted === b.deleted
     && a.key === b.key && a.mine === b.mine);
 
 export const ChatRow = memo(Row, (a, b) =>
-  sameBubble(a.item, b.item) && sameQuote(a.quote, b.quote) && a.game === b.game && a.canReply === b.canReply
-  && a.newest === b.newest && a.onReply === b.onReply && a.onSelect === b.onSelect && a.onJump === b.onJump);
+  sameBubble(a.item, b.item) && sameQuote(a.quote, b.quote) && a.canReply === b.canReply
+  && a.newest === b.newest && a.showAuthor === b.showAuthor && a.onReply === b.onReply && a.onSelect === b.onSelect && a.onJump === b.onJump);

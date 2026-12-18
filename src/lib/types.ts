@@ -1,28 +1,72 @@
-export type Game = {
+/** Una sala tal como llega de db.sql (room_json) */
+export type Room = {
   id: string;
-  slug: string;
+  /** su administrador */
+  owner_id: string;
   title: string;
-  genre: string;
-  platforms: string[];
   description: string;
-  /** la misma en inglés; vacía o ausente si no se ha escrito */
-  description_en?: string;
-  release_year: number | null;
-  cover_url: string | null;
-  banner_url: string | null;
-  /** trailer oficial: video directo (.m3u8 o .mp4) */
-  trailer_url?: string | null;
-  accent_color: string;
-  steam_app_id: number | null;
-  is_featured: boolean;
-  // opcionales: las copias guardadas en el teléfono antes de existir no los traen
-  /** compañía que lo creó */
-  developer?: string;
-  play_mode?: '' | 'solo' | 'coop' | 'both' | 'versus';
-  /** null: sin confirmar */
-  crossplay?: boolean | null;
-  is_goty?: boolean;
+  /** tipos de juegos (ver ROOM_GENRES en lib/rooms.ts) */
+  genres: string[];
+  is_public: boolean;
+  /** fondo: colores de arriba y de abajo */
+  color: string;
+  color_end: string;
+  icon: string;
+  /** pasada esta fecha queda suspendida */
+  paid_until: string;
+  suspended: boolean;
+  /** cuándo se elimina si no se renueva */
+  delete_at: string;
+  is_member: boolean;
+  invited: boolean;
+  /** tienes silenciado su chat */
+  muted?: boolean;
+  members: number;
+  online: number;
 };
+
+export type RoomInput = Pick<Room, 'title' | 'description' | 'genres' | 'is_public' | 'color' | 'color_end' | 'icon'>;
+
+/** La promoción, tal como la ve quien administra una sala */
+export type RoomRanking = {
+  /** GP que ha puesto la suya */
+  promo_gp: number;
+  /** puesto de la suya; null si aún no ha puesto nada */
+  place: number | null;
+  /** las 5 primeras */
+  top: { id: string; title: string; color: string; promo_gp: number; place: number }[];
+};
+
+export type RoomMessage = {
+  id: number;
+  room_id: string;
+  sender_id: string;
+  content: string;
+  client_id: string | null;
+  reply_to: number | null;
+  created_at: string;
+  edited_at: string | null;
+  deleted_at: string | null;
+  alias: string;
+  avatar_icon: string;
+  avatar_color: string;
+  /** en las respuestas, lo citado (si aún puedes verlo) */
+  quote?: { sender_id: string; alias: string; content: string; deleted: boolean; key: string };
+  /** solo en los tuyos: a cuántos iba, a cuántos ha llegado y cuántos lo han leído */
+  total?: number;
+  delivered?: number;
+  read?: number;
+};
+
+export type RoomChat = {
+  /** false: la sala está suspendida */
+  can_write: boolean;
+  /** del más nuevo al más antiguo */
+  messages: RoomMessage[];
+};
+
+/** Con sus miembros y lo que cuesta renovarla */
+export type RoomDetail = Room & { price: number; people: Player[] };
 
 export type Player = {
   id: string;
@@ -30,7 +74,6 @@ export type Player = {
   avatar_icon: string;
   avatar_color: string;
   bio: string;
-  current_game_id: string | null;
   is_online: boolean;
   gp: number;
   country: string;
@@ -40,8 +83,8 @@ export type Player = {
   platform?: string;
   /** solo llega en tu propio perfil */
   show_online?: boolean | null;
-  /** juegos favoritos; solo llega en tu propio perfil */
-  favorite_games?: string[] | null;
+  /** salas favoritas; solo llega en tu propio perfil */
+  favorite_rooms?: string[] | null;
   /** última vez en línea; vacía si no quiere mostrarse */
   last_online_at?: string | null;
   /** hasta cuándo no puedes volver a cambiar el alias; solo llega en tu propio perfil */
@@ -62,7 +105,6 @@ export type KnownPlayer = Player & {
 /** Lo que cambia a cada momento, aparte del perfil guardado */
 export type Presence = Record<string, {
   is_online: boolean;
-  current_game_id: string | null;
   last_online_at?: string | null;
 }>;
 
@@ -81,7 +123,9 @@ export type Affiliates = { reward: number; referrer: Affiliate | null; affiliate
 /** Un aviso del historial (pestaña Notificaciones), con quién lo provocó */
 export type AppNotification = {
   id: number;
-  type: 'message' | 'friend_request' | 'friend_accept' | 'friend_playing';
+  type: 'message' | 'friend_request' | 'friend_accept' | 'room_message';
+  /** en los avisos del chat de una sala, cuál es */
+  room?: string | null;
   title: string;
   body: string;
   created_at: string;

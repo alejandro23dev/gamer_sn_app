@@ -21,10 +21,11 @@ const RETRY_MS = [5_000, 20_000, 60_000];
 /** Conecta las notificaciones con la sesión y la navegación. Se usa una sola vez */
 export function useNotifications() {
   const { session } = useAuth();
-  const { unread, friendships, refresh } = useAppData();
+  const { unread, roomUnread, friendships, refresh } = useAppData();
   const online = useOnline();
   const userId = session?.user.id;
   const requests = friendships.filter((f) => f.status === 'pending' && f.addressee_id === userId).length;
+  const rooms = Object.values(roomUnread).reduce((total, n) => total + n, 0);
 
   useEffect(() => {
     setPushUser(userId ?? null);
@@ -63,11 +64,11 @@ export function useNotifications() {
 
   useEffect(() => {
     if (!userId) return;
-    const update = () => setBadge(unread + requests);
+    const update = () => setBadge(unread + requests + rooms);
     update();
     const appState = AppState.addEventListener('change', update);
     return () => appState.remove();
-  }, [userId, unread, requests]);
+  }, [userId, unread, requests, rooms]);
 
   useEffect(() => {
     if (!userId) return;
@@ -82,6 +83,12 @@ export function useNotifications() {
           syncNow(userId).then(refresh);
         }
         router.navigate(`/chat/${data.from}`);
+      } else if (data.type === 'room_message') {
+        if (action === 'reply' && text) {
+          enqueue(userId, { type: 'room-message', payload: { to: data.room!, content: text.slice(0, 2000), clientId: newId() } });
+          syncNow(userId).then(refresh);
+        }
+        router.navigate(`/room-chat/${data.room}`);
       } else {
         if (action === 'accept' || action === 'reject') {
           friendAction(userId, action === 'accept' ? 'friend-accept' : 'friend-reject', data.from).then(refresh);

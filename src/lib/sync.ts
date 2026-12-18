@@ -7,9 +7,10 @@ import {
   type Queued,
 } from './local';
 import { overlayFriendships } from './overlay';
+import { roomMessageId, saveRoomMessage } from './roomChat';
 import { checkSessionError, isDeleted } from './session';
 import { supabase } from './supabase';
-import type { Friendship, LinkedAccount, Message, Player } from './types';
+import type { Friendship, LinkedAccount, Message, Player, RoomMessage } from './types';
 import { tr } from './i18n';
 
 type ServerState = {
@@ -93,6 +94,26 @@ async function send(owner: string, action: Queued): Promise<DbError | null> {
       if (data) saveMessages(owner, data as Message[]);
       return error;
     }
+    case 'room-message': {
+      const { content, clientId, replyTo, replyToClient } = action.payload;
+      const reply = replyTo ?? (replyToClient ? roomMessageId(owner, to, replyToClient) : null);
+      // con el mismo clientId no se duplica: el servidor devuelve el que ya tenía
+      const { data, error } = await supabase.rpc('send_room_message',
+        { p_room: to, p_content: content, p_client_id: clientId, p_reply_to: reply });
+      if (data) saveRoomMessage(owner, data as RoomMessage);
+      return error;
+    }
+    case 'room-message-edit':
+    case 'room-message-delete': {
+      const target = { p_client_id: action.payload.clientId ?? null, p_id: action.payload.id ?? null };
+      const { data, error } = action.type === 'room-message-edit'
+        ? await supabase.rpc('edit_room_message', { ...target, p_content: action.payload.content })
+        : await supabase.rpc('delete_room_message', target);
+      if (data) saveRoomMessage(owner, data as RoomMessage);
+      return error;
+    }
+    case 'room-read':
+      return (await supabase.rpc('read_room', { p_room: to, p_up_to: action.payload.upTo })).error;
     case 'notification-delete': {
       const { id, createdAt } = action.payload;
       let query = supabase.from('notifications').delete().eq('user_id', owner).lte('created_at', createdAt);
@@ -132,15 +153,18 @@ async function flush(owner: string, notices: string[]) {
   for (let [action] = getOutbox(owner); action; [action] = getOutbox(owner)) {
     const error = await send(owner, action);
     if (error && !isPermanent(error)) throw error; // sin red: se reintenta luego, en el mismo orden
-    if (error && action.type !== 'read') { // un "leído" que no entra no es cosa del usuario
+    // un "leído" que no entra no es cosa del usuario
+    if (error && action.type !== 'read' && action.type !== 'room-read') {
       notices.push(
         error.message === 'content_not_allowed'
-          ? blockedNotice(action.type === 'message-edit', error.details)
-          : action.type === 'message'
+          ? blockedNotice(action.type === 'message-edit' || action.type === 'room-message-edit', error.details)
+          : action.type === 'message' || action.type === 'room-message'
           ? tr('No se pudo entregar: "{text}"', { text: action.payload.content.slice(0, 40) })
           : action.type === 'message-edit'
             ? tr('No se pudo editar el mensaje: solo es posible durante la primera hora y entre amigos.')
-            : action.type === 'message-delete'
+            : action.type === 'room-message-edit'
+              ? tr('No se pudo editar el mensaje: solo es posible durante la primera hora.')
+              : action.type === 'message-delete' || action.type === 'room-message-delete'
               ? tr('No se pudo eliminar el mensaje: solo es posible durante la primera hora.')
               : action.type === 'notification-delete'
                 ? tr('No se pudo eliminar la notificación.')
@@ -184,6 +208,26 @@ export function deleteMessage(owner: string, to: string, target: Target) {
   const { id, clientId, queueId } = target;
   if (queueId) dequeue(queueId);
   enqueue(owner, { type: 'message-delete', payload: { to, id, clientId } });
+  return syncNow(owner);
+}
+
+/** Lo mismo en el chat de una sala */
+export function editRoomMessage(owner: string, room: string, target: Target, content: string) {
+  const { id, clientId, queueId, replyTo, replyToClient } = target;
+  if (queueId && clientId) {
+    updateOutbox(queueId, {
+      type: 'room-message',
+      payload: { to: room, content, clientId, ...(replyTo ? { replyTo } : {}), ...(replyToClient ? { replyToClient } : {}) },
+    });
+  }
+  enqueue(owner, { type: 'room-message-edit', payload: { to: room, content, id, clientId } });
+  return syncNow(owner);
+}
+
+export function deleteRoomMessage(owner: string, room: string, target: Target) {
+  const { id, clientId, queueId } = target;
+  if (queueId) dequeue(queueId);
+  enqueue(owner, { type: 'room-message-delete', payload: { to: room, id, clientId } });
   return syncNow(owner);
 }
 

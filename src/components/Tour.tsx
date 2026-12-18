@@ -21,7 +21,7 @@ import { readTour, saveTour, tourTargets } from '@/lib/tour';
 import { tr } from '@/lib/i18n';
 
 type Step = {
-  route: '/' | '/games' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
+  route: '/' | '/rooms' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
   /** nombre de la pestaña cuyo icono se ilumina */
   tab: string;
   title: string;
@@ -31,11 +31,11 @@ type Step = {
 const STEPS: Step[] = [
   {
     route: '/', tab: 'index', title: tr('¡Bienvenido a Players!'),
-    text: tr('En Inicio tienes tus GP, la recompensa diaria, tus juegos y los amigos en línea.'),
+    text: tr('En Inicio tienes tus GP, la recompensa diaria, las salas y los amigos en línea.'),
   },
   {
-    route: '/games', tab: 'games', title: tr('Juegos'),
-    text: tr('Entra en uno y pulsa «Estoy jugando»: tus amigos reciben un aviso y puedes invitarlos.'),
+    route: '/rooms', tab: 'rooms', title: tr('Salas'),
+    text: tr('Únete a una sala pública o crea la tuya con GP e invita a tus amigos. Cada sala tiene su propio chat, y puedes silenciarlo.'),
   },
   {
     route: '/social', tab: 'social', title: 'Social',
@@ -51,7 +51,7 @@ const STEPS: Step[] = [
   },
   {
     route: '/notifications', tab: 'notifications', title: tr('Notificaciones'),
-    text: tr('Mensajes, solicitudes y cuándo se ponen a jugar tus amigos.'),
+    text: tr('Aquí ves tus mensajes y solicitudes.'),
   },
   {
     route: '/profile', tab: 'profile', title: tr('Tu perfil'),

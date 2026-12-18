@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } fr
 
 import { Empty } from './ui';
 import { useOnline } from '@/hooks/useNetwork';
-import { COVER_RATIO } from '@/lib/theme';
+import { CARD_RATIO } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
 /** Bloque que "respira" */
@@ -63,29 +63,12 @@ export function FriendsSkeleton() {
   );
 }
 
-export function ShelfSkeleton({ size }: { size: number }) {
-  return (
-    <Loader>
-      <View style={{ flexDirection: 'row', gap: 14, paddingLeft: 20, paddingVertical: 4, overflow: 'hidden' }}>
-        {range(3).map((i) => (
-          <Bone key={i} w={size} h={size * COVER_RATIO} r={20} style={{ transform: [{ scale: i ? 0.84 : 1 }] }} />
-        ))}
-      </View>
-      <View className="gap-3 px-5 pt-4">
-        <Bone w="65%" h={28} />
-        <Bone w="45%" h={12} />
-        <Bone h={48} r={24} />
-      </View>
-    </Loader>
-  );
-}
-
 export function GridSkeleton({ columns, cell }: { columns: number; cell: number }) {
   return (
     <Loader style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 20 }}>
       {range(columns * 4).map((i) => (
         <View key={i} style={{ width: cell, marginBottom: 4 }}>
-          <Bone w={cell} h={cell * COVER_RATIO} r={14} />
+          <Bone w={cell} h={cell * CARD_RATIO} r={14} />
           <Bone w="80%" h={10} style={{ marginTop: 8 }} />
         </View>
       ))}
@@ -93,12 +76,12 @@ export function GridSkeleton({ columns, cell }: { columns: number; cell: number 
   );
 }
 
-export function GameSkeleton() {
+export function RoomSkeleton() {
   return (
     <Loader>
       <Bone h={270} r={0} />
       <View className="-mt-16 flex-row items-end gap-4 px-5">
-        <Bone w={100} h={100 * COVER_RATIO} r={16} />
+        <Bone w={100} h={100 * CARD_RATIO} r={16} />
         <View className="flex-1 gap-2 pb-1">
           <Bone w="80%" h={22} />
           <Bone w="50%" h={11} />

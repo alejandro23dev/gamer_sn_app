@@ -1,5 +1,6 @@
 // Historial de notificaciones guardado en el teléfono y cuáles no se han visto aún
 import { getChats, getOutbox, readCache, writeCache } from './local';
+import { readRoomUnread } from './roomChat';
 import type { AppNotification } from './types';
 
 /** Qué se ha pedido borrar: una (id) o todas, hasta la fecha de lo que se veía */
@@ -30,7 +31,9 @@ export const markSeen = (owner: string, newest: string) => writeCache(owner, 'no
 export function countUnseen(owner: string) {
   const seen = seenUntil(owner);
   const unread = new Set(getChats(owner).filter((c) => c.unread > 0).map((c) => c.partner));
+  const rooms = readRoomUnread(owner);
   return getNotifications(owner).filter(
-    (n) => Date.parse(n.created_at) > seen && (n.type !== 'message' || unread.has(n.from.id)),
+    (n) => Date.parse(n.created_at) > seen && (n.type !== 'message' || unread.has(n.from.id))
+      && (n.type !== 'room_message' || !!rooms[n.room ?? '']),
   ).length;
 }

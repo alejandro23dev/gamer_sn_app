@@ -37,10 +37,14 @@ function Row({ icon: Icon, color, label, value }: { icon: LucideIcon; color: str
   );
 }
 
-export function MessageSheet({ message, editable, onEdit, onDelete, onClose }: {
+export function MessageSheet({ message, editable, canEdit = true, group, onEdit, onDelete, onClose }: {
   message: Bubble | null;
   /** dentro de la primera hora */
   editable: boolean;
+  /** false: solo se puede eliminar (sala suspendida) */
+  canEdit?: boolean;
+  /** chat de sala: lo ven todos sus miembros */
+  group?: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onClose: () => void;
@@ -64,7 +68,9 @@ export function MessageSheet({ message, editable, onEdit, onDelete, onClose }: {
           {confirming ? (
             <>
               <Text className="text-base text-slate-300">
-                {tr('Se eliminará para los dos. En el chat quedará indicado que borraste un mensaje.')}
+                {group
+                  ? tr('Se eliminará para todos. En el chat quedará indicado que borraste un mensaje.')
+                  : tr('Se eliminará para los dos. En el chat quedará indicado que borraste un mensaje.')}
               </Text>
               <Button title={tr('Eliminar')} icon={Trash2} variant="danger"
                 onPress={() => { setConfirming(false); onDelete(); }} />
@@ -74,15 +80,17 @@ export function MessageSheet({ message, editable, onEdit, onDelete, onClose }: {
             <>
               <View className="rounded-2xl bg-white/5 px-4">
                 <Row icon={CheckCheck} color={TICK.read} label={tr('Leído')}
-                  value={message.readAt ? when(message.readAt) : tr('Aún no')} />
+                  value={message.counts ? tr('{n} de {total}', { n: message.counts.read, total: message.counts.total })
+                    : message.readAt ? when(message.readAt) : tr('Aún no')} />
                 <Row icon={CheckCheck} color={TICK.sent} label={tr('Recibido')}
-                  value={message.deliveredAt ? when(message.deliveredAt) : tr('Aún no')} />
+                  value={message.counts ? tr('{n} de {total}', { n: message.counts.delivered, total: message.counts.total })
+                    : message.deliveredAt ? when(message.deliveredAt) : tr('Aún no')} />
                 <Row icon={message.pending ? Clock : Check} color={TICK.sent} label={tr('Enviado')}
                   value={message.pending ? tr('Esperando conexión') : when(message.at)} />
               </View>
               {!message.deleted && editable && (
                 <>
-                  <Button title={tr('Editar')} icon={Pencil} variant="ghost" onPress={onEdit} />
+                  {canEdit && <Button title={tr('Editar')} icon={Pencil} variant="ghost" onPress={onEdit} />}
                   <Button title={tr('Eliminar')} icon={Trash2} variant="danger" onPress={() => setConfirming(true)} />
                 </>
               )}

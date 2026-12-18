@@ -22,8 +22,9 @@ import { tr } from '@/lib/i18n';
 import { isDeletedContent, localizeNotification } from '@/lib/serverText';
 
 /** Adónde lleva tocar cada una */
-const target = ({ type, from }: AppNotification) =>
-  (type === 'message' || type === 'friend_accept' ? `/chat/${from.id}` : `/player/${from.id}`) as Href;
+const target = ({ type, from, room }: AppNotification) =>
+  (type === 'room_message' ? `/room-chat/${room}`
+    : type === 'message' || type === 'friend_accept' ? `/chat/${from.id}` : `/player/${from.id}`) as Href;
 
 export default function Notifications() {
   const me = useAuth().session!.user.id;
@@ -78,7 +79,7 @@ export default function Notifications() {
                     <Text className="flex-1 text-base font-bold text-white" numberOfLines={1}>{n.title}</Text>
                     <Text className="text-xs text-slate-500">{ago(n.created_at)}</Text>
                   </View>
-                  {n.type === 'message' && isDeletedContent(n.body) ? (
+                  {(n.type === 'message' || n.type === 'room_message') && isDeletedContent(n.body) ? (
                     <DeletedMessage mine={false} size={15} textClassName="text-sm leading-5 text-slate-300" />
                   ) : (
                     <Text className="text-sm leading-5 text-slate-300" numberOfLines={2}>{n.body}</Text>

@@ -11,18 +11,19 @@ import { countUnread, getOutbox, getRows, readCache, saveMessages } from '@/lib/
 import { overlayFriendships } from '@/lib/overlay';
 import { beat, goOffline } from '@/lib/presence';
 import { pull, pullPresence } from '@/lib/pull';
+import { pullRoomUnread, readRoomUnread, type RoomUnread } from '@/lib/roomChat';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { syncNow } from '@/lib/sync';
-import type { AppNotification, Friendship, Game, KnownPlayer, Message, Presence } from '@/lib/types';
+import type { AppNotification, Friendship, KnownPlayer, Message, Presence } from '@/lib/types';
 
 type AppDataValue = {
-  games: Game[];
-  gameById: Map<string, Game>;
   friendships: Friendship[];
   /** amigos, solicitudes y contactos guardados en el teléfono */
   people: Map<string, KnownPlayer>;
   unread: number;
+  /** mensajes sin leer del chat de cada sala */
+  roomUnread: RoomUnread;
   /** las 25 últimas, de la más nueva a la más antigua */
   notifications: AppNotification[];
   /** notificaciones que aún no se han visto */
@@ -44,13 +45,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   useSync(userId);
   const [syncError, setSyncError] = useState<string | null>(null);
 
-  const games = useLocal(
-    () => getRows<Game>(owner, 'game').sort((a, b) => a.title.localeCompare(b.title)),
-    owner,
-  );
   const saved = useLocal(() => getRows<KnownPlayer>(owner, 'player'), owner);
   const presence = useLocal(() => readCache<Presence>(owner, 'presence') ?? {}, owner);
   const unread = useLocal(() => countUnread(owner), owner);
+  const roomUnread = useLocal(() => readRoomUnread(owner), owner);
   const notifications = useLocal(() => getNotifications(owner), owner);
   const unseen = useLocal(() => countUnseen(owner), owner);
   const ready = useLocal(() => readCache(owner, 'friendships') != null, owner);
@@ -59,13 +57,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     owner,
   );
 
-  const gameById = useMemo(() => new Map(games.map((g) => [g.id, g])), [games]);
   // Sin conexión no se puede saber quién está en línea
   const people = useMemo(
     () => new Map(saved.map((p) => [p.id, {
       ...p,
       is_online: online && !!presence[p.id]?.is_online,
-      current_game_id: (online && presence[p.id]?.current_game_id) || null,
       last_online_at: presence[p.id]?.last_online_at ?? null,
     }])),
     [saved, presence, online],
@@ -74,7 +70,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const refresh = useCallback(async () => {
     if (!userId) return;
     try {
-      await pull(userId);
+      await Promise.all([pull(userId), pullRoomUnread(userId)]);
       setSyncError(null);
     } catch (e) {
       checkSessionError(e); // otro dispositivo tomó la cuenta
@@ -96,7 +92,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       // si el sistema la despierta en segundo plano, el jugador no está en línea
       if (AppState.currentState === 'background') return;
       beat();
-      timers = [setInterval(beat, 30000), setInterval(() => pullPresence(userId), 20000)];
+      timers = [
+        setInterval(beat, 30000),
+        setInterval(() => {
+          pullPresence(userId);
+          pullRoomUnread(userId);
+        }, 20000),
+      ];
     };
     start();
 
@@ -150,18 +152,29 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       )
       .subscribe();
 
+    // Chats de sala (la base de datos solo avisa de las tuyas)
+    const rooms = supabase
+      .channel(`rooms-${userId}-${Date.now()}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'room_messages' }, ({ new: row }) => {
+        if ((row as { sender_id: string }).sender_id === userId) return;
+        pullRoomUnread(userId);
+        supabase.rpc('mark_delivered').then(() => {});
+      })
+      .subscribe();
+
     return () => {
       stop();
       appState.remove();
       supabase.removeChannel(channel);
       supabase.removeChannel(inbox);
+      supabase.removeChannel(rooms);
     };
   }, [userId, online, refresh]);
 
   return (
     <AppDataContext.Provider
       value={{
-        games, gameById, friendships, people, unread, notifications, unseen, ready,
+        friendships, people, unread, roomUnread, notifications, unseen, ready,
         syncError: online ? syncError : null,
         refresh,
       }}>

@@ -113,10 +113,11 @@ function Navigator() {
           <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right', contentStyle: { backgroundColor: '#05060f' } }}>
             <Stack.Protected guard={!!session}>
               <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-              <Stack.Screen name="game/[id]" options={{ animation: 'fade_from_bottom' }} />
+              <Stack.Screen name="room/[id]" options={{ animation: 'fade_from_bottom' }} />
               <Stack.Screen name="player/[id]" />
               {/* sin el gesto de volver: deslizar un mensaje para responderle no debe sacar del chat; se sale con el botón de atrás */}
               <Stack.Screen name="chat/[id]" options={{ gestureEnabled: false }} />
+              <Stack.Screen name="room-chat/[id]" options={{ gestureEnabled: false }} />
             </Stack.Protected>
             <Stack.Protected guard={!session}>
               <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />

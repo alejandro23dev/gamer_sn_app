@@ -42,18 +42,6 @@ export function PlatformBadge({ platform, size = 18, label }: { platform?: strin
   );
 }
 
-/** Iconos de las plataformas en las que está un juego. El catálogo las guarda por su nombre */
-export function GamePlatforms({ names }: { names: string[] }) {
-  return (
-    <View className="flex-row flex-wrap gap-2">
-      {names.map((name) => {
-        const info = PLATFORMS.find((p) => p.name === name);
-        return info ? <PlatformBadge key={name} platform={info.key} size={32} label={tr('Disponible en {name}', { name })} /> : null;
-      })}
-    </View>
-  );
-}
-
 /** Selector con los iconos. `mine` señala la plataforma del propio jugador */
 export function PlatformPicker({ value, onChange, mine }: {
   value: string;

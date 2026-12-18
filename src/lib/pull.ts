@@ -1,12 +1,11 @@
-// Descarga a la copia local los juegos, amigos y chats. La primera vez se trae todo;
+// Descarga a la copia local los amigos y chats. La primera vez se trae todo;
 // después solo lo que haya cambiado. Las pantallas leen siempre de la copia local.
 import { unwrap } from './api';
-import { downloadCovers } from './covers';
 import { deleteChats, getOutbox, getRows, readCache, saveMessages, saveRows, writeCache } from './local';
 import { purgeOld } from './retention';
 import { isDeleted } from './session';
 import { supabase } from './supabase';
-import type { AppNotification, BlockedUser, Friendship, Game, KnownPlayer, Message, Presence } from './types';
+import type { AppNotification, BlockedUser, Friendship, KnownPlayer, Message, Presence } from './types';
 
 const PAGE = 500; // el mismo tope que pull_changes en db.sql
 const OVERLAP = 30000; // solape por si dos cambios se guardaron desordenados
@@ -14,11 +13,9 @@ const OVERLAP = 30000; // solape por si dos cambios se guardaron desordenados
 type PresenceRow = Presence[string] & { id: string };
 
 type Changes = {
-  games: (Game & { updated_at: string })[];
-  game_ids: string[];
   friendships: Friendship[];
   related: string[];
-  players: Omit<KnownPlayer, 'current_game_id' | 'is_online'>[];
+  players: Omit<KnownPlayer, 'is_online'>[];
   presence: PresenceRow[];
   messages: Message[];
   // ajustes de la cuenta: sin ellos si db.sql no está actualizado
@@ -37,7 +34,6 @@ function savePresence(owner: string, rows: PresenceRow[]) {
   writeCache(owner, 'presence', Object.fromEntries(
     sorted.map((p) => [p.id, {
       is_online: p.is_online,
-      current_game_id: p.current_game_id,
       // mientras está en línea cambia a cada latido y no se muestra: así no se repinta
       last_online_at: p.is_online ? null : p.last_online_at,
     }])));
@@ -49,13 +45,13 @@ export function cancelPulls() {
   sessionNumber++;
 }
 
-/** Quién está en línea y a qué juega: lo único que se consulta a menudo */
+/** Quién está en línea: lo único que se consulta a menudo */
 export async function pullPresence(owner: string) {
   const session = sessionNumber;
   const ids = getRows<KnownPlayer>(owner, 'player').map((p) => p.id);
   if (!ids.length) return;
   const { data } = await supabase.from('player_status')
-    .select('id,is_online,current_game_id,last_online_at').in('id', ids);
+    .select('id,is_online,last_online_at').in('id', ids);
   if (data && session === sessionNumber) savePresence(owner, data as PresenceRow[]);
 }
 
@@ -66,19 +62,13 @@ async function run(owner: string) {
   let after = newest ? { at: new Date(Date.parse(newest) - OVERLAP).toISOString(), id: 0 } : null;
 
   for (;;) {
-    const gamesSince = readCache<string>(owner, 'cursor:games');
     const versions = Object.fromEntries(getRows<KnownPlayer>(owner, 'player').map((p) => [p.id, p.version]));
     const changes = unwrap(await supabase.rpc('pull_changes', {
-      p_games_since: gamesSince,
       p_players: versions,
       p_after_at: after?.at ?? null,
       p_after_id: after?.id ?? 0,
     })) as Changes;
     if (session !== sessionNumber) return;
-
-    saveRows(owner, 'game', changes.games, changes.game_ids);
-    const gamesAt = latest(changes.games.map((g) => g.updated_at), gamesSince);
-    if (gamesAt) writeCache(owner, 'cursor:games', gamesAt);
 
     // se conserva también a quien tiene una solicitud aún sin enviar
     const waiting = getOutbox(owner).map((a) => a.payload.to);
@@ -102,9 +92,6 @@ async function run(owner: string) {
   }
 
   purgeOld(owner); // por si ha llegado algo caducado que el servidor aún no había borrado
-
-  const covers = getRows<Game>(owner, 'game').flatMap((g) => [g.cover_url, g.banner_url]);
-  downloadCovers(covers.filter((url): url is string => !!url)); // sin esperar
 }
 
 let tail: Promise<void> = Promise.resolve();

@@ -1,6 +1,6 @@
 # Players
 
-Red social de jugadores: amigos, chat en tiempo real, jugadores en línea y quién juega a qué.
+Red social de jugadores: amigos, chat en tiempo real, jugadores en línea y salas creadas por ellos.
 Expo SDK 58 · TypeScript · NativeWind · Supabase.
 
 ## Puesta en marcha
@@ -103,7 +103,7 @@ escribe el código: conocer la contraseña no basta para sacar al dueño.
   where created_at > now() - interval '1 day' group by 1, 2 order by 3 desc;
   ```
 
-- Las invitaciones a jugar también usan `rate_limits`.
+- Las invitaciones a salas también usan `rate_limits`.
 - **Alias y correo libres al registrarse.** La acción `check_availability` de `nexo-auth` dice si un alias o un
   correo están libres. La pantalla de registro la llama solo cuando el valor tiene el formato correcto y el jugador
   sale del campo (barra de progreso con «Validando disponibilidad…», borde verde si está libre y rojo si no), y el botón *Registrarme* queda
@@ -115,8 +115,7 @@ escribe el código: conocer la contraseña no basta para sacar al dueño.
 
 ## Privacidad
 
-En *Perfil > Seguridad* se puede desactivar *Mostrar en línea*: los demás te ven desconectado y no ven
-a qué juegas. Lo aplica la base de datos, que no permite leer los perfiles saltándose ese ajuste.
+En *Perfil > Seguridad* se puede desactivar *Mostrar en línea*: los demás te ven desconectado. Lo aplica la base de datos, que no permite leer los perfiles saltándose ese ajuste.
 Supabase puede señalar la vista `player_status` como "security definer": es intencionado.
 
 ## Mensajes
@@ -137,9 +136,14 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
 - **Bloquear** (perfil del jugador o botón de la bandera en el chat): dejan de ser amigos, no se ven en
   búsquedas ni listas y no pueden escribirse. A quien bloquea se le oculta el chat; al desbloquear
   (*Perfil > Seguridad*) lo recupera.
-- **Reportar** (perfil del jugador o botón de la bandera en el chat): se guarda en la tabla `reports` con el
-  motivo y los últimos 30 mensajes entre ambos. No hay aviso automático: revísalos en el panel de
-  administración o en *Table Editor > reports*. Los [términos de uso](legal/terminos.html) prometen
+- **Reportar** hay de dos tipos, cada uno por su lado. No hay aviso automático: revísalos en el panel de
+  administración, **Reportes** (*Jugadores* o *Salas*).
+  - **A un jugador** (su perfil o la bandera del chat con un amigo): tabla `reports`, con el motivo y los últimos
+    30 mensajes entre ambos.
+  - **A una sala** (su pantalla o la bandera de su chat): tabla `room_reports`, con el motivo y los últimos 30
+    mensajes del chat de la sala. Va contra la sala, no contra quien la administra.
+
+  Los [términos de uso](legal/terminos.html) prometen
   revisarlos **en 24 horas** (Apple lo espera): el panel avisa de los que llevan más.
 - **Filtro de lenguaje ofensivo**: la tabla `blocked_words` (palabras en minúscula y sin acentos) rechaza
   mensajes, ediciones, alias, frases de perfil y cuentas de juego enlazadas que las contengan, y la app
@@ -158,13 +162,13 @@ Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `
 ## Notificaciones
 
 La pestaña de la campana muestra las 25 últimas: mensajes, solicitudes de amistad (recibidas y
-aceptadas) y amigos que se ponen a jugar. Las apunta `db.sql` al enviar cada aviso push, aunque el
+aceptadas). Las apunta `db.sql` al enviar cada aviso push, aunque el
 teléfono no tenga los avisos activados, y se guardan en la copia local para verlas sin conexión. Varios
 mensajes de un mismo chat ocupan una sola línea. Al mantener pulsada una se puede eliminar (o todas, con
 el icono de la papelera); sin conexión se borra al volver.
 
 Las notificaciones y los mensajes de chat **caducan a los 90 días**. `db.sql` programa con `pg_cron` un
-borrado diario en Supabase y la app borra su copia local (`src/lib/retention.ts`). Si cambias el plazo,
+borrado diario en Supabase (incluidos los mensajes de los chats de sala) y la app borra su copia local (`src/lib/retention.ts`). Si cambias el plazo,
 cámbialo en los dos sitios y en la política de privacidad. La copia del chat de un reporte se conserva.
 
 ## PRO Player
@@ -253,8 +257,7 @@ La app usa el idioma del teléfono: español si está en español y, con cualqui
 - Los textos se escriben en español dentro de `tr('…')` y su traducción va en `src/lib/en.ts`. El
   typecheck falla si a un `tr()` le falta la traducción.
 - Lo que se rellena va entre llaves: `tr('Racha de {days}', { days })`.
-- Las descripciones en inglés de los juegos están en `games.description_en`. Si añades un juego, rellena
-  también esa columna (vacía, se muestra en español). Los géneros nuevos se traducen en `en.ts`.
+- Los géneros de las salas (`ROOM_GENRES` en `src/lib/rooms.ts`) se traducen en `en.ts`.
 - Los avisos push salen en el idioma del teléfono que los recibe (`db.sql`) y los correos en el de la app
   que los pide (`nexo-auth`).
 
@@ -265,7 +268,6 @@ La app usa el idioma del teléfono: español si está en español y, con cualqui
 | Mensaje nuevo | Responder | Abre el chat |
 | Solicitud de amistad | Aceptar · Rechazar | Abre el perfil |
 | Solicitud aceptada | | Abre el perfil |
-| Un amigo empieza a jugar | | Abre su perfil |
 
 Los avisos de un mismo chat se agrupan, no suenan si ya estás en ese chat y se borran al leerlo.
 Android tiene un canal para *Mensajes* y otro para *Amistades*, que se pueden silenciar por separado.
@@ -300,26 +302,39 @@ Si no llega nada, revisa en el SQL Editor las respuestas de Expo:
 
 El icono de la app y el splash nativo también se ven solo en una compilación propia, no en Expo Go.
 
-## Cómo funciona "en línea" y "jugando"
+## Cómo funciona "en línea"
 
 - **En línea:** se ve con unos auriculares puestos alrededor del avatar, del color de su fondo, igual para
   todos (PRO o no); desconectado no los lleva, y el aro de luz pasa a gris. Solo con la app abierta. Al salir de ella o cerrar sesión se quita al momento; si el
   teléfono no llega a avisar (sin batería, sin red), caduca a los 90 segundos.
 - **Última vez:** a quien está desconectado se le muestra «Visto hace…», salvo que tenga desactivado
   *Mostrar en línea*.
-- **Aviso a los amigos:** al empezar a jugar les llega una notificación con el nombre del juego. No se envía
-  con *Mostrar en línea* desactivado, y cada amigo recibe como mucho **uno cada 5 horas** de ese jugador, sea
-  el juego que sea (6 por hora en total). El intervalo está en `notify_playing` (`db.sql`).
-- **Jugando:** se activa con *Estoy jugando* y caduca a las 4 horas o al cerrar sesión. No cuenta
-  como estar en línea.
 
-## Invitar a un amigo a jugar
+## Salas
 
-En la pantalla de un juego, tras pulsar *Estoy jugando* aparece *Invitar a un amigo*. Muestra tus amigos
-(los conectados primero) y al tocar *Invitar* les llega un mensaje —con su notificación push— del tipo
-«¡Te invito a jugar a Elden Ring!». En el chat se ve como una tarjeta con la portada del juego y un botón
-*Unirme a jugar* que abre el juego (el mensaje lleva debajo el enlace directo `playersapp://game/<id>`). Lo comprueba el servidor (`invite_to_game`): solo amigos, solo mientras
-juegas a ese juego, y con límite de 1 invitación por amigo cada 10 minutos y 20 por hora. Necesita conexión.
+Las crean los jugadores desde la pestaña **Salas**. Cada una tiene nombre, descripción, hasta 5 tipos de juegos,
+colores de fondo, icono y privacidad: **pública** (sale en Salas y entra quien quiera) o **privada** (solo con
+invitación del administrador). Quien la crea la administra: la configura, expulsa miembros y la elimina.
+
+- **Precio:** crearla cuesta 100 GP y dura 30 días. Se cambia en `gp_rules`, fila `room` (o en el panel).
+- **Renovar:** cuesta lo mismo y se puede cuando quedan 7 días o menos; los 30 días se suman a lo que quede.
+- **Suspensión:** sin renovar queda suspendida 7 días (solo la ven su administrador y sus miembros). Al renovarla
+  empieza un mes nuevo ese día; si no, se elimina sola (tarea `purge-expired-rooms` de `pg_cron`, cada hora).
+- **Nombre único:** no puede haber dos salas con el mismo nombre; no cuentan mayúsculas ni espacios
+  (`Sala 1`, `sala 1` y `sala1` son el mismo). Al ejecutar `db.sql`, si ya había repetidas, la más antigua
+  conserva el nombre y a las demás se les añade un código.
+- **Promoción:** en Inicio, *Salas* muestra las 5 salas con más GP, en orden y sin cifras; si
+  ninguna ha puesto GP, no aparece. Inicio ya no lista las tuyas: están en Salas, pestaña *Mis Salas*. Quien administra una sala pública añade GP (50, 100 o 500 por pago) desde
+  *Configurar sala > Promoción*, donde ve las 5 primeras con lo que ha puesto cada una y el puesto de la suya.
+  Los GP se acumulan, no caducan ni se devuelven; a igualdad gana la que antes llegó. Las privadas y las
+  suspendidas no salen (conservan lo acumulado).
+- **Invitar:** desde la sala, a tus amigos. En las públicas puede hacerlo cualquier miembro. Llega como un mensaje
+  de chat con la tarjeta de la sala y el enlace `playersapp://room/<id>`. Límite: 1 por amigo y sala cada 10
+  minutos y 20 por hora.
+- **Moderación:** el filtro de lenguaje se aplica al nombre, la descripción y el chat; la sala se puede reportar
+  (ver *Moderación*) y desde el panel, **Salas**, se puede eliminar cualquiera.
+
+La app no usa las tablas: todo pasa por las funciones de la sección *SALAS* de [db.sql](database/db.sql).
 
 ## Responder mensajes
 
@@ -329,29 +344,47 @@ en `_layout.tsx`): se sale con el botón de atrás.
 Funciona sin conexión: si el mensaje citado aún no había salido, se cita por su `clientId` y se resuelve al enviar.
 El servidor solo admite citas de la misma conversación (`check_reply_to`).
 
-## Juegos favoritos
+## Chat de sala
 
-La estrella de cada portada marca un favorito. Salen primero en Inicio y en Juegos, se guardan en
-la cuenta y solo los ve su dueño.
+Cada sala tiene un chat solo para sus miembros (botón en la pantalla de la sala). Funciona como el de amigos:
+respuestas, editar y borrar durante una hora, sin conexión, avisos push con *Responder* y no leídos en la pestaña
+**Salas** y en cada tarjeta.
+
+- Quien entra **no ve lo anterior**. Quien sale o es expulsado deja de verlo.
+- ✓✓ es que ha llegado a **todos** los miembros, y de color que **todos** lo han leído; al tocar el mensaje se ve
+  *n de total*.
+- Entre dos jugadores bloqueados no se ven sus mensajes.
+- Cada miembro puede **silenciar** la sala (campana en la sala o en su chat): no le llegan avisos push, ni
+  entradas en la campana, ni contadores de no leídos. El chat sigue igual al abrirlo.
+- Con la sala suspendida se puede leer, pero no escribir. Al eliminar la sala se borra su chat.
+- Cada mensaje manda un aviso push a todos los demás miembros: en salas muy grandes habrá que limitarlo
+  (`notify_room_message` en `db.sql`).
+
+Está en la sección *CHAT DE SALA* de [db.sql](database/db.sql) (`room_messages`) y en `src/app/room-chat/`.
+
+## Salas favoritas
+
+La estrella de cada sala la marca como favorita. Salen primero en Inicio y en Salas, se guardan en
+la cuenta y solo las ve su dueño.
 
 ## Modo sin conexión
 
 Las pantallas leen siempre de la copia del teléfono (SQLite), así que abren al instante.
-La primera vez se descarga todo (juegos, perfiles de amigos y el historial de chats) y las
-portadas se guardan como archivos. Después, [pull.ts](src/lib/pull.ts) pide con una sola
+La primera vez se descarga todo (perfiles de amigos y el historial de chats) y después
+[pull.ts](src/lib/pull.ts) pide con una sola
 llamada (`pull_changes`) únicamente lo que haya cambiado. Quién está en línea se consulta
 aparte, cada 20 segundos. En web se usa el almacenamiento del navegador.
 
 Los ajustes de la cuenta (privacidad, verificación en dos pasos y usuarios bloqueados) también se
 guardan en el teléfono y llegan con esa misma llamada, así que se ven igual sin conexión.
 
-Sin conexión puedes ver juegos, amigos y chats guardados, cambiar alias, avatar, frase,
-cuentas enlazadas y juego actual, escribir mensajes y gestionar amistades. Al volver la conexión
+Sin conexión puedes ver salas, amigos y chats guardados, cambiar alias, avatar, frase y
+cuentas enlazadas, escribir mensajes y gestionar amistades. Al volver la conexión
 se sube todo ([useSync](src/hooks/useSync.ts)).
 
 - Si un dato cambió en los dos lados, **gana el cambio más reciente**, dato por dato.
 - Si el alias elegido sin conexión ya está ocupado, se conserva el anterior y se avisa.
-- Registrarse, iniciar sesión, la verificación por correo y las invitaciones necesitan conexión.
+- Registrarse, iniciar sesión, la verificación por correo, las salas y sus invitaciones necesitan conexión.
 
 ## GAMER POINTS (GP)
 
@@ -421,12 +454,6 @@ video, súbelo con otro nombre: el anterior ya está guardado en los teléfonos.
 El usuario nunca ve mensajes técnicos: todo pasa por [errors.ts](src/lib/errors.ts). El detalle real
 sale en la consola de desarrollo con el prefijo `[error]`.
 
-## Añadir juegos
-
-En Supabase, *Table Editor > games*. `cover_url` es la portada vertical y `banner_url` la horizontal.
-Sin imagen, la app dibuja una portada con `accent_color`. Con `steam_app_id`, `db.sql` rellena las portadas desde Steam (`cover_url` vertical 2:3, 600x900;
-`banner_url` horizontal, 1920x620).
-
 ## Estructura
 
 | Carpeta | Contenido |
@@ -438,14 +465,6 @@ Sin imagen, la app dibuja una portada con `accent_color`. Con `steam_app_id`, `d
 | `src/lib` | Cliente de Supabase, notificaciones y datos locales |
 | `supabase/functions` | Edge Function `nexo-auth` (códigos por correo con Resend) |
 
-## Trailers de los juegos
-
-La pantalla de cada juego reproduce en bucle, con sonido y un botón para silenciarlo, el video de `games.trailer_url` (`.m3u8` o `.mp4`);
-mientras carga, o si no hay conexión, se ve la foto. En el panel de administración, **Juegos > Buscar trailers**
-los toma de la ficha de Steam; los juegos que no están en Steam usan el de la Microsoft Store / Xbox o no llevan
-trailer. Usa solo recursos de Steam o de Microsoft: son los que citan los [términos de uso](legal/terminos.html)
-y los créditos de la pantalla del juego (`src/lib/credits.ts`). Si añades otra fuente, actualízalos.
-
 ## Obligar a actualizar
 
 1. Sube `version` en `app.json`, compila y publica en la tienda.
@@ -453,3 +472,15 @@ y los créditos de la pantalla del juego (`src/lib/credits.ts`). Si añades otra
 
 Las versiones anteriores verán un aviso que no se puede cerrar, con un botón a la tienda.
 Solo avisan las compilaciones que ya incluyen esta función.
+
+## Paso de juegos a salas
+
+La app ya no tiene catálogo de juegos. Las versiones anteriores **no funcionan** con el `db.sql` nuevo, así que:
+
+1. Sube `version` en `app.json`, compila y súbela a las tiendas, con publicación manual.
+2. Justo antes de enviarla a revisión, ejecuta [db.sql](database/db.sql) (borra la tabla `games` y crea las salas):
+   el revisor prueba la versión nueva contra tu Supabase. Desde ese momento las versiones anteriores fallan.
+3. Cuando esté aprobada, publícala y pon ese número como versión mínima en el panel, **Versiones**.
+
+Para retirar antes el contenido de los juegos sin romper las versiones instaladas, ejecuta en el SQL Editor
+`delete from public.games;` (la app borra su copia en la siguiente sincronización).
