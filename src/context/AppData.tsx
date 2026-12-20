@@ -156,6 +156,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+        // también trae los regalos de PRO: pull.ts los descubre y sale la ventana (useProGift)
         () => refresh(),
       )
       .subscribe();

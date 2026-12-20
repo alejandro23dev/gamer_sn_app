@@ -400,6 +400,14 @@ export const en = {
   'Solo para PRO Players': 'PRO Players only',
   'Hazte PRO para ver la clasificación y aparecer en ella.': 'Go PRO to see the leaderboard and appear on it.',
   'Ver suscripción': 'View subscription',
+  '¡Te han regalado PRO Player!': 'You got PRO Player as a gift!',
+  'El desarrollador de Players te regala PRO Player hasta el {date}. Ya tienes todas sus ventajas.':
+    'The Players developer gives you PRO Player until {date}. You now have all its perks.',
+  'El desarrollador de Players te ha regalado PRO Player. Ya tienes todas sus ventajas.':
+    'The Players developer has given you PRO Player. You now have all its perks.',
+  'El desarrollador de Players te regala PRO Player hasta el {date}.': 'The Players developer gives you PRO Player until {date}.',
+  'Ver mis ventajas': 'See my perks',
+  'Antes {n} GP': 'Was {n} GP',
   'El ranking necesita conexión.': 'The ranking needs a connection.',
   'PRO Players ordenados por los GP que han ganado en total.': 'PRO Players sorted by total GP earned.',
   'Tu puesto': 'Your position',

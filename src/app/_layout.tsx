@@ -19,6 +19,7 @@ import { AppDataProvider } from '@/context/AppData';
 import { AuthProvider, useAuth } from '@/context/Auth';
 import { NetworkProvider } from '@/hooks/useNetwork';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useProGift } from '@/hooks/useProGift';
 import { useRequiredUpdate } from '@/hooks/useRequiredUpdate';
 import { SESSION_REPLACED, suspensionText } from '@/lib/errors';
 import { isPro } from '@/lib/pro';
@@ -54,6 +55,7 @@ function Navigator() {
   // la animación del splash ha terminado; puede seguir puesto hasta que el anuncio lo tape
   const [splashDone, setSplashDone] = useState(false);
   useNotifications();
+  useProGift();
   const storeUrl = useRequiredUpdate();
   const tour = useTour(!splash && !storeUrl);
   // versión antigua: la app se queda detrás, desenfocada y sin poder tocarla, con el aviso delante

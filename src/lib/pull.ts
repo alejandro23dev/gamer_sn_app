@@ -2,6 +2,7 @@
 // después solo lo que haya cambiado. Las pantallas leen siempre de la copia local.
 import { unwrap } from './api';
 import { deleteChats, getOutbox, getRows, readCache, saveMessages, saveRows, writeCache } from './local';
+import { announceProGift } from './proGift';
 import { purgeOld } from './retention';
 import { isDeleted } from './session';
 import { supabase } from './supabase';
@@ -22,6 +23,9 @@ type Changes = {
   blocked?: BlockedUser[];
   two_factor?: boolean;
   pro_price?: number;
+  /** el precio sin descuento y el descuento en % (con un db.sql sin actualizar no llegan) */
+  pro_base?: number;
+  pro_discount?: number;
   notifications?: AppNotification[];
 };
 
@@ -82,8 +86,14 @@ async function run(owner: string) {
     if (changes.blocked) writeCache(owner, 'blocked', changes.blocked);
     if (changes.two_factor !== undefined) writeCache(owner, 'two-factor', changes.two_factor);
     if (changes.pro_price !== undefined) writeCache(owner, 'pro-price', changes.pro_price);
+    if (changes.pro_base !== undefined) {
+      writeCache(owner, 'pro-offer', { base: changes.pro_base, discount: changes.pro_discount ?? 0 });
+    }
     // llegan siempre las 25 últimas: se guardan para verlas sin conexión
-    if (changes.notifications) writeCache(owner, 'notifications', changes.notifications);
+    if (changes.notifications) {
+      writeCache(owner, 'notifications', changes.notifications);
+      noticeProGift(owner, changes.notifications);
+    }
     savePresence(owner, changes.presence);
     writeCache(owner, 'friendships', changes.friendships);
 
@@ -97,6 +107,21 @@ async function run(owner: string) {
 
 let tail: Promise<void> = Promise.resolve();
 let queued: { owner: string; done: Promise<void> } | null = null;
+
+/**
+ * Un regalo de PRO más nuevo que el último visto: sale la ventana. La primera vez solo se apunta desde cuándo mirar
+ * (al entrar en un teléfono nuevo no salen regalos antiguos)
+ */
+function noticeProGift(owner: string, notifications: AppNotification[]) {
+  const gift = notifications.find((n) => n.type === 'pro_gift');
+  const seen = readCache<string>(owner, 'pro-gift-seen');
+  if (!seen) {
+    writeCache(owner, 'pro-gift-seen', gift?.created_at ?? notifications[0]?.created_at ?? new Date().toISOString());
+  } else if (gift && Date.parse(gift.created_at) > Date.parse(seen)) {
+    writeCache(owner, 'pro-gift-seen', gift.created_at);
+    announceProGift();
+  }
+}
 
 /** Pone al día la copia local. Las llamadas seguidas se juntan en una sola */
 export function pull(owner: string): Promise<void> {

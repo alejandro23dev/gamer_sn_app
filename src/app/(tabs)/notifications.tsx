@@ -1,6 +1,6 @@
 // Las 25 últimas notificaciones. Salen de la copia del teléfono: se ven también sin conexión.
 import { router, useFocusEffect, type Href } from 'expo-router';
-import { Bell, Trash2 } from 'lucide-react-native';
+import { Bell, Headphones, Trash2 } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
@@ -23,7 +23,8 @@ import { isDeletedContent, localizeNotification } from '@/lib/serverText';
 
 /** Adónde lleva tocar cada una */
 const target = ({ type, from, room, event }: AppNotification, playing?: string | null) =>
-  (type === 'room_message' ? `/room-chat/${room}`
+  (type === 'pro_gift' ? { pathname: '/profile', params: { tab: 'Suscripción' } }
+    : type === 'room_message' ? `/room-chat/${room}`
     : type === 'event_cancel' ? '/events'
     : type.startsWith('event_') ? `/event/${event}`
     // si ese amigo sigue jugando, a su juego; si ya lo dejó, a su perfil
@@ -77,7 +78,14 @@ export default function Notifications() {
                 { id: n.id, createdAt: n.created_at })}>
               <View className={`mx-5 mb-2 flex-row items-center gap-3 rounded-2xl border p-3 ${
                 Date.parse(n.created_at) > before ? 'border-cyan-400/40 bg-cyan-400/10' : 'border-white/5 bg-white/5'}`}>
-                <Avatar icon={n.from.avatar_icon} color={n.from.avatar_color} size={44} online={!!people.get(n.from.id)?.is_online} player={n.from} />
+                {n.type === 'pro_gift' ? (
+                  // lo regala el desarrollador de la app, no otro jugador
+                  <View className="h-11 w-11 items-center justify-center rounded-full bg-amber-400/20">
+                    <Headphones size={22} color="#fbbf24" />
+                  </View>
+                ) : (
+                  <Avatar icon={n.from.avatar_icon} color={n.from.avatar_color} size={44} online={!!people.get(n.from.id)?.is_online} player={n.from} />
+                )}
                 <View className="flex-1">
                   <View className="flex-row items-center gap-2">
                     <Text className="flex-1 text-base font-bold text-white" numberOfLines={1}>{n.title}</Text>

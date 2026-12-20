@@ -80,6 +80,9 @@ export function Subscription({ profile }: { profile: Player }) {
   const online = useOnline();
   const me = session!.user.id;
   const price = useLocal(() => readCache<number>(me, 'pro-price'), me);
+  // con descuento: el precio de antes tachado y cuánto se ahorra
+  const offer = useLocal(() => readCache<{ base: number; discount: number }>(me, 'pro-offer'), me);
+  const discount = price !== null && offer && offer.discount > 0 && offer.base > price ? offer : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,7 +140,17 @@ export function Subscription({ profile }: { profile: Player }) {
           <View className="flex-row items-center gap-2">
             <Hexagon size={18} color={GOLD} fill={GOLD} />
             <Text className="text-3xl font-black text-white">{price ?? '—'}</Text>
-            <Text className="text-sm text-slate-300">{tr('GP al mes ({n} días)', { n: PRO_DAYS })}</Text>
+            {discount && (
+              <Text className="text-lg font-bold text-slate-400 line-through" accessibilityLabel={tr('Antes {n} GP', { n: discount.base })}>
+                {discount.base}
+              </Text>
+            )}
+            <Text className="flex-1 text-sm text-slate-300">{tr('GP al mes ({n} días)', { n: PRO_DAYS })}</Text>
+            {discount && (
+              <Text className="overflow-hidden rounded-full bg-rose-500 px-2.5 py-1 text-xs font-black text-white">
+                {`-${discount.discount}%`}
+              </Text>
+            )}
           </View>
         )}>
         <View className="flex-row justify-center gap-4 py-2">

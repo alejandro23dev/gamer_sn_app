@@ -1,5 +1,5 @@
 // Textos que llegan de la base de datos (en español) y la app muestra en el idioma del teléfono
-import { lang, tr } from './i18n';
+import { lang, locale, tr } from './i18n';
 import { parseInvite } from './invite';
 import type { AppNotification } from './types';
 
@@ -65,7 +65,23 @@ export function localizeNotification(notification: AppNotification): AppNotifica
       const game = / está jugando a (.+)$/.exec(body)?.[1];
       return { ...notification, title: tr('¡A jugar!'), body: game ? tr('{name} está jugando a {game}', { name, game }) : body };
     }
+    // db.sql: admin_gift_pro. «… hasta el 20 de enero de 2027.»
+    case 'pro_gift': {
+      const match = / hasta el (\d+) de (\p{L}+) de (\d+)\.$/u.exec(body);
+      const month = match ? MONTHS.indexOf(match[2]) : -1;
+      const date = match && month >= 0
+        ? new Date(Number(match[3]), month, Number(match[1])).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
+        : null;
+      return {
+        ...notification,
+        title: tr('¡Te han regalado PRO Player!'),
+        body: date ? tr('El desarrollador de Players te regala PRO Player hasta el {date}.', { date }) : body,
+      };
+    }
     default:
       return notification;
   }
 }
+
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+  'noviembre', 'diciembre'];

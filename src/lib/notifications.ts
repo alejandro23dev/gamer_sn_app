@@ -5,6 +5,7 @@ import * as Device from 'expo-device';
 import type * as NotificationsType from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { checkProGift } from './proGift';
 import { readSound, type SoundId } from './sounds';
 import { supabase } from './supabase';
 import { lang, tr } from './i18n';
@@ -20,7 +21,7 @@ const Notifications: typeof NotificationsType | null = unsupported
 
 const TYPES = [
   'message', 'friend_request', 'friend_accept', 'friend_playing', 'room_message',
-  'event_invite', 'event_accept', 'event_reminder', 'event_cancel',
+  'event_invite', 'event_accept', 'event_reminder', 'event_cancel', 'pro_gift',
 ] as const;
 const ACTIONS = ['reply', 'accept', 'reject'] as const;
 const TOKEN_KEY = 'push-token';
@@ -67,7 +68,9 @@ Notifications?.setNotificationHandler({
     const data = readData(notification);
     const onScreen = (data?.type === 'message' && data.from === activeChat)
       || (data?.type === 'room_message' && data.room === activeChat);
-    const show = !data || (data.to === currentUser && !onScreen);
+    // el regalo de PRO con la app abierta sale en una ventana (useProGift), no como aviso
+    if (data?.type === 'pro_gift' && data.to === currentUser) checkProGift();
+    const show = !data || (data.to === currentUser && !onScreen && data.type !== 'pro_gift');
     return {
       shouldPlaySound: show,
       shouldSetBadge: false,
