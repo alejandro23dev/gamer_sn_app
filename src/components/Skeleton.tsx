@@ -4,6 +4,7 @@ import { useEffect, type ReactNode } from 'react';
 import { View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
+import { GAME_RATIO } from './GameArt';
 import { Empty } from './ui';
 import { useOnline } from '@/hooks/useNetwork';
 import { CARD_RATIO } from '@/lib/theme';
@@ -52,7 +53,7 @@ export function RowsSkeleton({ count = 5 }: { count?: number }) {
 
 export function FriendsSkeleton() {
   return (
-    <Loader style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 20, overflow: 'hidden' }}>
+    <Loader style={{ flexDirection: 'row', gap: 30, paddingHorizontal: 20, overflow: 'hidden' }}>
       {range(5).map((i) => (
         <View key={i} className="w-16 items-center gap-2">
           <Bone w={56} h={56} r={28} />
@@ -84,7 +85,7 @@ export function ShelvesSkeleton({ cell }: { cell: number }) {
         <View key={row} style={{ gap: 12 }}>
           <Bone w={120} h={12} />
           <View style={{ flexDirection: 'row', gap: 10, overflow: 'hidden' }}>
-            {range(6).map((i) => <Bone key={i} w={cell} h={cell * CARD_RATIO} r={14} style={{ flexShrink: 0 }} />)}
+            {range(6).map((i) => <Bone key={i} w={cell} h={cell * GAME_RATIO} r={8} style={{ flexShrink: 0 }} />)}
           </View>
         </View>
       ))}

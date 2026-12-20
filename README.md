@@ -315,10 +315,9 @@ El icono de la app y el splash nativo también se ven solo en una compilación p
 ## Juegos
 
 La pestaña **Juegos** enseña el catálogo (tabla `games`): nombre, género, año, plataformas, modo, crossplay y una
-descripción propia. **No hay imágenes oficiales, tráiler ni compañía**: cada juego lleva la ilustración de su género
-([assets/games](assets/games)) teñida con su color ([GameArt](src/components/GameArt.tsx)). Las 23 ilustraciones son
-propias, dibujadas con código, sin logos ni personajes de ningún juego; qué género usa cada una está en
-[games.ts](src/lib/games.ts), y los que no están en la lista llevan `otros.webp`.
+descripción propia. **No hay imágenes, tráiler ni compañía**: cada juego es una tarjeta con
+su nombre ([GameCard](src/components/GameArt.tsx)) sobre un degradado que sale de su color y su nombre
+([GameColors](src/components/GameColors.tsx)).
 
 - **Categorías:** una fila por categoría, que se desliza en horizontal. Agrupan géneros parecidos (`CATEGORIES` en
   [games.ts](src/lib/games.ts)); un género que no esté en ninguna sale en *Otros juegos*. El buscador filtra las filas.
@@ -327,8 +326,8 @@ propias, dibujadas con código, sin logos ni personajes de ningún juego; qué g
 - **Invitar a un amigo:** solo mientras juegas. Llega como un mensaje de chat con una tarjeta y el enlace
   `playersapp://game/<id>`. Límite: 1 por amigo y juego cada 10 minutos y 20 por hora, contando las de salas.
 - **Dónde se ve:** en Inicio (*Amigos jugando*), en Juegos (primero los de tus amigos, en cada fila), en el perfil y en las listas.
-- **Añadir un juego:** Table Editor > `games`. Las plataformas se escriben `PC`, `PlayStation`, `Xbox`, `Switch` o `Móvil`;
-  un género nuevo se traduce en `en.ts`. `is_goty` marca el Juego del año (solo uno), con marco dorado.
+- **Crear, editar o eliminar juegos:** en el panel de administración, página *Juegos*. `db.sql` solo carga el catálogo
+  inicial si la tabla está vacía. Un género nuevo se añade en `GAME_GENRES` (panel), `CATEGORIES` y `en.ts`. `is_goty` marca el Juego del año (solo uno), con marco dorado.
 
 Orden para publicarlo: primero ejecuta `db.sql` y después publica la app.
 
@@ -386,8 +385,9 @@ Está en la sección *CHAT DE SALA* de [db.sql](database/db.sql) (`room_messages
 
 ## Salas y juegos favoritos
 
-La estrella de cada sala o juego lo marca como favorito. Salen primero en Inicio y en Salas, se guardan en
-la cuenta y solo las ve su dueño.
+La estrella de cada sala o juego lo marca como favorito. Los juegos salen en Inicio, en **Mis juegos favoritos** (sin
+ninguno, el apartado no se enseña). Las salas favoritas salen primero en
+las listas. Se guardan en la cuenta y solo los ve su dueño.
 
 ## Modo sin conexión
 

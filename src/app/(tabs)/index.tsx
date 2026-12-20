@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/Avatar';
 import { DailyReward } from '@/components/DailyReward';
 import { FavoriteButton } from '@/components/FavoriteButton';
+import { GameCard } from '@/components/GameArt';
 import { PlatformBadge } from '@/components/platforms';
 import { PlayerRow } from '@/components/PlayerRow';
 import { RoomCard } from '@/components/RoomCard';
@@ -31,12 +32,14 @@ import { genreNames, promotedRooms } from '@/lib/rooms';
 import { CARD_RATIO, colors } from '@/lib/theme';
 import type { Room } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
+import { useFavorites } from '@/hooks/useFavorites';
 import { useFriendsPlaying } from '@/hooks/useFriendsPlaying';
 import { useOnline } from '@/hooks/useNetwork';
 import { usePinnedFriends } from '@/hooks/usePinnedFriends';
 import { tr } from '@/lib/i18n';
 
 const GAP = 14;
+const GAME = 116; // ancho de las tarjetas de los juegos favoritos
 
 /** Tarjeta del carrusel: la que está enfocada crece, como en una consola */
 function Tile({ room, index, size, scrollX }: {
@@ -68,7 +71,7 @@ export default function Home() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { profile, session } = useAuth();
-  const { friendships, people, ready, syncError, refresh } = useAppData();
+  const { friendships, gameById, people, ready, syncError, refresh } = useAppData();
   const tabSpace = useTabSpace();
   // null = el usuario está en el primero de la lista
   const [focusedId, setFocusedId] = useState<string | null>(null);
@@ -88,6 +91,9 @@ export default function Home() {
     .filter((p) => p.is_online));
 
   const playing = useFriendsPlaying();
+
+  // Los que se hayan retirado del catálogo no salen
+  const favorites = useFavorites('games').ids.flatMap((id) => gameById.get(id) ?? []);
 
   // Arriba, las salas promocionadas, ya en orden: primero la que más GP ha puesto. Si no hay ninguna, el
   // apartado no se enseña
@@ -177,6 +183,26 @@ export default function Home() {
           </>
         )}
 
+        {favorites.length > 0 && (
+          <>
+            <Section title={tr('Mis juegos favoritos')} />
+            {/* el margen interior deja sitio al resplandor de las tarjetas, que la lista recortaría */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: -10 }}
+              contentContainerStyle={{ gap: GAP, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}>
+              {favorites.map((g, i) => (
+                <Animated.View key={g.id} entering={FadeInRight.delay(Math.min(i, 5) * 60)} layout={LinearTransition.duration(300)}>
+                  <Pressy label={g.title} onPress={() => router.push(`/game/${g.id}`)}>
+                    <GameCard game={g} width={GAME} />
+                  </Pressy>
+                  <View className="absolute" style={{ top: GAME * 0.06, right: GAME * 0.06 }}>
+                    <FavoriteButton item={g} kind="games" />
+                  </View>
+                </Animated.View>
+              ))}
+            </ScrollView>
+          </>
+        )}
+
         {playing.length > 0 && (
           <>
             <Section title={tr('Amigos jugando')} />
@@ -190,7 +216,8 @@ export default function Home() {
         {!ready && !syncError ? (
           <FriendsSkeleton />
         ) : friends.length ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 16, paddingHorizontal: 20, paddingVertical: 12 }}>
+          // los auriculares sobresalen del avatar: con menos hueco se tocarían
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 30, paddingHorizontal: 20, paddingVertical: 12 }}>
             {friends.map((p, i) => (
               <Animated.View key={p.id} entering={FadeInRight.delay(i * 60)}>
                 <Pressy label={p.alias} className="w-16 items-center gap-2" onPress={() => router.push(`/player/${p.id}`)}>

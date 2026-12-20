@@ -797,6 +797,7 @@ export const en = {
   'Amigos jugando': 'Friends playing',
   'Amigos jugando: {n}': 'Friends playing: {n}',
   'Nadie más está jugando ahora.': 'Nobody else is playing right now.',
+  'Mis juegos favoritos': 'My favorite games',
   'Quitar {game} de favoritos': 'Remove {game} from favorites',
   'Marcar {game} como favorito': 'Add {game} to favorites',
   'Dejar de jugar': 'Stop playing',

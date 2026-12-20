@@ -17,6 +17,8 @@ export function useFavorites(kind: FavoriteKind = 'rooms') {
   const isFavorite = (id: string) => ids.includes(id);
 
   return {
+    /** en el orden en que se marcaron */
+    ids,
     isFavorite,
     count: ids.length,
     /** para ordenar cualquier lista: los favoritos primero */

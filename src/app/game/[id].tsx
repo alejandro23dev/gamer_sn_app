@@ -7,7 +7,7 @@ import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FavoriteButton } from '@/components/FavoriteButton';
-import { GameArt } from '@/components/GameArt';
+import { GameBanner, GameCard } from '@/components/GameArt';
 import { InviteSheet } from '@/components/InviteSheet';
 import { GamePlatforms } from '@/components/platforms';
 import { PlayerRow } from '@/components/PlayerRow';
@@ -21,11 +21,11 @@ import { byPresence, unwrap } from '@/lib/api';
 import { CATALOG, gameDescription, gameModes, inviteToGame, listGames } from '@/lib/games';
 import { setPending } from '@/lib/local';
 import { supabase } from '@/lib/supabase';
-import { CARD_RATIO, cardShadow, colors } from '@/lib/theme';
+import { colors } from '@/lib/theme';
 import type { Player } from '@/lib/types';
 import { tr, trKnown } from '@/lib/i18n';
 
-const COVER = 100;
+const BOX = 116;
 
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -67,16 +67,12 @@ export default function GameScreen() {
         {game ? (
           <>
             <View style={{ height: 270 }}>
-              <GameArt game={game} radius={0} />
+              <GameBanner game={game} radius={0} />
               <LinearGradient colors={['#05060f55', '#05060f00', colors.night]} style={StyleSheet.absoluteFill} />
             </View>
             <View className="-mt-16 flex-row items-end gap-4 px-5">
               <Animated.View entering={ZoomIn.duration(350)}>
-                <View style={{
-                  width: COVER, height: COVER * CARD_RATIO, borderRadius: 16, boxShadow: cardShadow(game.accent_color),
-                }}>
-                  <GameArt game={game} width={COVER} />
-                </View>
+                <GameCard game={game} width={BOX} />
               </Animated.View>
               <View className="flex-1 pb-1">
                 <Text className="text-2xl font-black text-white">{game.title}</Text>

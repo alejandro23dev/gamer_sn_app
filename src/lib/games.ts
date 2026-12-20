@@ -1,4 +1,4 @@
-// Catálogo de juegos (tabla games, db.sql): su descarga, sus portadas y las llamadas para jugar e invitar
+// Catálogo de juegos (tabla games, db.sql): su descarga, sus categorías y las llamadas para jugar e invitar
 import { unwrap } from './api';
 import { lang, tr } from './i18n';
 import { writeCache } from './local';
@@ -63,34 +63,3 @@ export const categoryOf = (genre: string) => CATEGORIES.find(([, pattern]) => pa
 export const byCategory = (games: Game[]) => CATEGORIES
   .map(([title]) => ({ title, games: games.filter((g) => categoryOf(g.genre) === title) }))
   .filter((c) => c.games.length > 0);
-
-// Ilustraciones propias, una por tipo de juego. Por el género tal como está en la base de datos: gana la primera que
-// coincida, así que las más concretas van antes
-const COVERS: [genre: RegExp, cover: number][] = [
-  [/rpg de acción/i, require('../../assets/games/rpg-accion.webp')],
-  [/rpg/i, require('../../assets/games/rpg.webp')],
-  [/terror/i, require('../../assets/games/terror.webp')],
-  [/battle royale/i, require('../../assets/games/battle-royale.webp')],
-  [/shooter táctico/i, require('../../assets/games/shooter-tactico.webp')],
-  [/shooter de extracción/i, require('../../assets/games/shooter-extraccion.webp')],
-  [/shooter cooperativo/i, require('../../assets/games/shooter-cooperativo.webp')],
-  [/shooter de héroes/i, require('../../assets/games/shooter-heroes.webp')],
-  [/shooter/i, require('../../assets/games/shooter.webp')],
-  [/moba|estrategia/i, require('../../assets/games/moba.webp')],
-  [/deportes/i, require('../../assets/games/deportes.webp')],
-  [/carreras/i, require('../../assets/games/carreras.webp')],
-  [/lucha/i, require('../../assets/games/lucha.webp')],
-  [/supervivencia/i, require('../../assets/games/supervivencia.webp')],
-  [/sandbox/i, require('../../assets/games/sandbox.webp')],
-  [/simulación/i, require('../../assets/games/simulacion.webp')],
-  [/fiesta/i, require('../../assets/games/fiesta.webp')],
-  [/mundo abierto/i, require('../../assets/games/mundo-abierto.webp')],
-  [/aventura/i, require('../../assets/games/aventura.webp')],
-  [/metroidvania/i, require('../../assets/games/metroidvania.webp')],
-  [/roguelike/i, require('../../assets/games/roguelike.webp')],
-  [/acción/i, require('../../assets/games/accion.webp')],
-];
-const OTHER: number = require('../../assets/games/otros.webp');
-
-/** La portada que le toca a un género; los que no conoce llevan una neutra */
-export const coverOf = (genre: string) => COVERS.find(([pattern]) => pattern.test(genre))?.[1] ?? OTHER;

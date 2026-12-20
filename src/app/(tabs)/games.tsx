@@ -6,7 +6,7 @@ import { FlatList, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { FavoriteButton } from '@/components/FavoriteButton';
-import { GameArt } from '@/components/GameArt';
+import { GameCard } from '@/components/GameArt';
 import { ShelvesSkeleton } from '@/components/Skeleton';
 import { Background, Empty, ErrorNote, Field, Header, Pressy, Section } from '@/components/ui';
 import { useCached } from '@/hooks/useCached';
@@ -15,7 +15,6 @@ import { useFriendsPlaying } from '@/hooks/useFriendsPlaying';
 import { unwrap } from '@/lib/api';
 import { byCategory, CATALOG, categoryOf, listGames } from '@/lib/games';
 import { supabase } from '@/lib/supabase';
-import { CARD_RATIO, cardShadow } from '@/lib/theme';
 import type { Game } from '@/lib/types';
 import { tr, trKnown } from '@/lib/i18n';
 
@@ -27,8 +26,8 @@ export default function Games() {
   const { width } = useWindowDimensions();
   const [query, setQuery] = useState('');
   // la última tarjeta asoma cortada: así se ve que la fila se desliza
-  const visible = width > 600 ? 5 : 3;
-  const cell = (width - 20 - visible * GAP) / (visible + 0.25);
+  const visible = width > 600 ? 4 : 2;
+  const cell = (width - 20 - visible * GAP) / (visible + 0.35);
 
   // el catálogo casi nunca cambia: con mirarlo al entrar basta
   const catalog = useCached(CATALOG, listGames, { every: 600000 });
@@ -53,29 +52,27 @@ export default function Games() {
     return (
       <View style={{ width: cell }}>
         <Pressy label={item.title} onPress={() => router.push(`/game/${item.id}`)}>
-          <View style={{
-            width: cell, height: cell * CARD_RATIO, borderRadius: 14, backgroundColor: '#0d1030',
-            boxShadow: cardShadow(item.accent_color),
-          }}>
-            <GameArt game={item} width={cell} radius={14} />
-            {players > 0 && (
-              <View accessible accessibilityLabel={tr('{n} jugando ahora', { n: players })}
-                className="absolute left-1.5 top-1.5 flex-row items-center gap-1 rounded-full bg-black/75 px-2 py-0.5">
-                <View className="h-2 w-2 rounded-full bg-emerald-400" />
-                <Text className="text-[11px] font-bold text-white">{players}</Text>
-              </View>
-            )}
-            {mates > 0 && (
-              <View accessible accessibilityLabel={tr('Amigos jugando: {n}', { n: mates })}
-                className="absolute left-1.5 top-8 flex-row items-center gap-1 rounded-full bg-cyan-500 px-2 py-0.5">
-                <Users size={10} color="#fff" />
-                <Text className="text-[11px] font-bold text-white">{mates}</Text>
-              </View>
-            )}
+          <View>
+            <GameCard game={item} width={cell} />
+            <View className="absolute items-start gap-1" style={{ top: cell * 0.06, left: cell * 0.06 }}>
+              {players > 0 && (
+                <View accessible accessibilityLabel={tr('{n} jugando ahora', { n: players })}
+                  className="flex-row items-center gap-1 rounded-full bg-black/75 px-2 py-0.5">
+                  <View className="h-2 w-2 rounded-full bg-emerald-400" />
+                  <Text className="text-[11px] font-bold text-white">{players}</Text>
+                </View>
+              )}
+              {mates > 0 && (
+                <View accessible accessibilityLabel={tr('Amigos jugando: {n}', { n: mates })}
+                  className="flex-row items-center gap-1 rounded-full bg-cyan-500 px-2 py-0.5">
+                  <Users size={10} color="#fff" />
+                  <Text className="text-[11px] font-bold text-white">{mates}</Text>
+                </View>
+              )}
+            </View>
           </View>
-          <Text className="mt-1.5 text-xs font-semibold text-slate-200" numberOfLines={1}>{item.title}</Text>
         </Pressy>
-        <View className="absolute right-1.5 top-1.5">
+        <View className="absolute" style={{ top: cell * 0.06, right: cell * 0.06 }}>
           <FavoriteButton item={item} kind="games" />
         </View>
       </View>
@@ -111,7 +108,7 @@ export default function Games() {
               windowSize={5}
               keyExtractor={(g) => g.id}
               style={{ marginTop: -10 }}
-              contentContainerStyle={{ gap: GAP, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 4 }}
+              contentContainerStyle={{ gap: GAP, paddingHorizontal: 20, paddingTop: 10, paddingBottom: 14 }}
               renderItem={renderGame}
             />
           </Animated.View>

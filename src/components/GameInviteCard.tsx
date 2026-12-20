@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Gamepad2 } from 'lucide-react-native';
 import { Text, View } from 'react-native';
 
-import { GameArt } from './GameArt';
+import { GameBanner } from './GameArt';
 import { Pressy } from './ui';
 import { useAppData } from '@/context/AppData';
 import { colors } from '@/lib/theme';
@@ -11,11 +11,11 @@ import { tr } from '@/lib/i18n';
 
 export function GameInviteCard({ gameId, title, mine }: { gameId: string; title: string; mine: boolean }) {
   // mientras no se conoce el juego (catálogo sin descargar, retirado...), uno neutro
-  const game = useAppData().gameById.get(gameId) ?? { title, genre: '', accent_color: colors.accent };
+  const game = useAppData().gameById.get(gameId) ?? { title, accent_color: colors.accent };
   return (
     <View style={{ width: 232 }} className="gap-2.5">
       <View style={{ width: 232, height: 110 }}>
-        <GameArt game={game} radius={18} />
+        <GameBanner game={game} box={76} radius={18} />
       </View>
       <Text className="text-base font-bold text-white">{tr('¡Te invito a jugar a {game}!', { game: title })}</Text>
       <Pressy label={tr('Ir a {game}', { game: title })} onPress={() => router.push(`/game/${gameId}`)}

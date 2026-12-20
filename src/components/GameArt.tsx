@@ -1,43 +1,90 @@
-// La portada de un juego: la ilustración de su género con su color y, en las tarjetas verticales, su nombre
-import { Image } from 'expo-image';
+// La tarjeta de un juego: sus colores, su nombre dentro y un resplandor de su color
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { GameColors } from './GameColors';
 import { GoldBorder } from './GoldBorder';
-import { coverOf } from '@/lib/games';
+import { cardShadow } from '@/lib/theme';
 import type { Game } from '@/lib/types';
 
-export type GameLook = Pick<Game, 'title' | 'genre' | 'accent_color' | 'is_goty'>;
+export type GameLook = Pick<Game, 'title' | 'accent_color' | 'is_goty'>;
 
-/** Que la palabra más larga quepa en una línea: partida por la mitad no se lee */
-function titleSize(title: string, width: number) {
-  const longest = Math.max(...title.split(/\s+/).map((word) => word.length));
-  return Math.min(width * 0.14, (width - 16) / (longest * 0.84));
+/** Alto de la tarjeta respecto a su ancho */
+export const GAME_RATIO = 1.3;
+
+const ROOM = 0.84; // lo que puede ocupar el nombre, respecto al ancho
+const LEADING = 1.06;
+const TALLEST = 0.56; // lo más alto que puede ser el nombre entero
+
+/** Ancho aproximado de una línea respecto al tamaño de su letra, en negrita y mayúsculas */
+const lineWidth = (line: string) => [...line.toUpperCase()].reduce(
+  (sum, c) => sum + (/[I1.,:;'’!| ]/.test(c) ? 0.4 : /[MW]/.test(c) ? 0.98 : 0.72), 0);
+
+/** Todas las formas de repartir las palabras en líneas */
+function splits(words: string[], max = 4): string[][] {
+  const all = [[words.join(' ')]];
+  if (max > 1) {
+    for (let i = 1; i < words.length; i++) {
+      for (const rest of splits(words.slice(i), max - 1)) all.push([words.slice(0, i).join(' '), ...rest]);
+    }
+  }
+  return all;
 }
 
-/** Ocupa todo su contenedor. Sin `width` es apaisado: solo la ilustración, sin el nombre */
-export function GameArt({ game, width, radius = 16 }: { game: GameLook; width?: number; radius?: number }) {
-  // el Juego del año lleva el marco dorado en sus tarjetas verticales
-  const gold = !!game.is_goty && !!width;
-  const art = (
-    <View style={[StyleSheet.absoluteFill, { borderRadius: gold ? 0 : radius, overflow: 'hidden' }]}>
-      <Image source={coverOf(game.genre)} style={StyleSheet.absoluteFill} contentFit="cover"
-        contentPosition={{ left: '50%', top: '40%' }} accessible={false} />
-      {/* el color distingue a los juegos que comparten ilustración, y oscurece el fondo del nombre */}
-      <LinearGradient colors={[`${game.accent_color}00`, `${game.accent_color}66`, '#05060fe6']}
-        locations={[0.35, 0.65, 1]} style={StyleSheet.absoluteFill} />
-      {!!width && (
-        <View className="flex-1 items-center justify-end p-2">
-          <Text className="text-center font-black uppercase text-white" allowFontScaling={false} numberOfLines={4}
+/**
+ * El nombre como un rótulo de póster. Elige el reparto que deja la letra más grande (otra línea más solo compensa si
+ * crece de verdad, y más aún si deja sola una palabra como «of» o «5») y luego ensancha las líneas cortas, para que todas llenen la carátula
+ */
+function fitTitle(title: string) {
+  let best = { lines: [title], size: 0 };
+  for (const lines of splits(title.trim().split(/\s+/)).sort((a, b) => a.length - b.length)) {
+    const size = Math.min(0.17, ROOM / Math.max(...lines.map(lineWidth)));
+    const gain = lines.length <= best.lines.length ? 1 : lines.some((line) => line.length < 3) ? 1.35 : 1.12;
+    if (size > best.size * gain) best = { lines, size };
+  }
+  const sizes = best.lines.map((line) => Math.min(0.2, best.size * 1.45, ROOM / lineWidth(line)));
+  const shrink = Math.min(1, TALLEST / sizes.reduce((sum, size) => sum + size * LEADING, 0));
+  return best.lines.map((line, i) => ({ line, size: sizes[i] * shrink }));
+}
+
+export function GameCard({ game, width }: { game: GameLook; width: number }) {
+  const height = width * GAME_RATIO;
+  const radius = width * 0.1;
+  const title = fitTitle(game.title);
+  const card = (
+    <View style={[StyleSheet.absoluteFill, { borderRadius: game.is_goty ? 0 : radius, overflow: 'hidden' }]}>
+      <GameColors title={game.title} accent={game.accent_color} />
+      {/* oscurece la parte de abajo, para que el nombre se lea con cualquier color */}
+      <LinearGradient colors={['#05060f00', '#05060f80', '#05060fcc']} locations={[0.35, 0.75, 1]} style={StyleSheet.absoluteFill} />
+      <View className="flex-1 items-center justify-end" style={{ paddingBottom: width * 0.08 }}>
+        {title.map(({ line, size }, i) => (
+          <Text key={i} className="text-center font-black uppercase text-white" allowFontScaling={false} numberOfLines={1}
             style={{
-              fontSize: titleSize(game.title, width), lineHeight: titleSize(game.title, width) * 1.2,
-              textShadowColor: '#000000cc', textShadowRadius: 6, textShadowOffset: { width: 0, height: 1 },
+              fontSize: size * width, lineHeight: size * width * LEADING,
+              textShadowColor: '#000000d9', textShadowRadius: 5, textShadowOffset: { width: 0, height: 2 },
             }}>
-            {game.title}
+            {line}
           </Text>
-        </View>
-      )}
+        ))}
+        <View style={{ width: width * 0.2, height: width * 0.018, marginTop: width * 0.035, borderRadius: 9, backgroundColor: game.accent_color }} />
+      </View>
+      <View style={[StyleSheet.absoluteFill, { borderRadius: game.is_goty ? 0 : radius, borderWidth: 1, borderColor: '#ffffff40' }]} />
     </View>
   );
-  return gold ? <GoldBorder radius={radius}>{art}</GoldBorder> : art;
+  return (
+    <View style={{ width, height, borderRadius: radius, boxShadow: cardShadow(game.accent_color) }}>
+      {game.is_goty ? <GoldBorder radius={radius}>{card}</GoldBorder> : card}
+    </View>
+  );
+}
+
+/** Fondo apaisado con los colores del juego. Ocupa todo su contenedor; con `box` lleva su tarjeta en el centro, de ese ancho */
+export function GameBanner({ game, box, radius = 16 }: { game: GameLook; box?: number; radius?: number }) {
+  return (
+    <View style={[StyleSheet.absoluteFill, { borderRadius: radius, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }]}>
+      <GameColors title={game.title} accent={game.accent_color} />
+      {!!box && <View style={[StyleSheet.absoluteFill, { backgroundColor: '#05060f80' }]} />}
+      {!!box && <GameCard game={game} width={box} />}
+    </View>
+  );
 }

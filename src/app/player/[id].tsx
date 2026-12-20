@@ -1,16 +1,15 @@
 import { useOnline } from '@/hooks/useNetwork';
 import { GpChip } from '@/components/Gp';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Check, Clock, MessageCircle, UserMinus, UserPlus, UserX } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { AccountCard } from '@/components/AccountCard';
 import { Avatar } from '@/components/Avatar';
 import { showDialog } from '@/components/Dialog';
-import { GameArt } from '@/components/GameArt';
+import { GameBanner } from '@/components/GameArt';
 import { PlatformBadge, platformOf } from '@/components/platforms';
 import { headsetReach } from '@/components/Headset';
 import { usePlayerStatus } from '@/components/PlayerRow';
@@ -134,12 +133,7 @@ export default function PlayerScreen() {
                 <Section title={tr('Jugando ahora')} />
                 <Pressy label={game.title} onPress={() => router.push(`/game/${game.id}`)}>
                   <View className="mx-5" style={{ height: 150 }}>
-                    <GameArt game={game} />
-                    <LinearGradient colors={['#05060f00', '#05060fe6']} locations={[0.4, 1]}
-                      style={[StyleSheet.absoluteFill, { borderRadius: 16 }]} />
-                    <Text className="absolute bottom-3 left-4 right-4 text-lg font-black text-white" numberOfLines={1}>
-                      {game.title}
-                    </Text>
+                    <GameBanner game={game} box={104} />
                   </View>
                 </Pressy>
               </>
