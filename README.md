@@ -173,9 +173,18 @@ cámbialo en los dos sitios y en la política de privacidad. La copia del chat d
 
 ## PRO Player
 
-Suscripción que se paga con GP desde **Perfil > Suscripción**. Cuesta lo que da la racha diaria reclamada
-30 días seguidos (con los valores actuales, **1150 GP**), dura 30 días y no se renueva sola; se puede
+Suscripción que se paga con GP desde **Perfil > Suscripción**. Dura 30 días y no se renueva sola; se puede
 renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
+
+- **Precio:** se cambia en el panel, página **PRO Player** (tabla `pro_plan`, una sola fila). El precio base es el
+  automático (lo que da la racha diaria reclamada 30 días seguidos: con los valores actuales, **1150 GP**) o uno
+  fijo, y encima un **descuento** de 0 a 95 %. El precio final se calcula solo (`pro_price()`, redondeado) y la app
+  lo recibe al sincronizar: con descuento enseña el de antes tachado y la etiqueta `-20%`.
+- **Regalar:** desde la ficha del jugador en el panel (*Usuarios*), con los días a regalar; se suman a lo que le
+  quede (`admin_gift_pro`). Le llega una notificación push: *«El desarrollador de Players te regala PRO Player hasta
+  el 19 de enero de 2027.»* (en inglés si su teléfono está en inglés). Con la app abierta no sale el push: la cuenta
+  pasa a PRO al momento (tiempo real) y aparece una ventana con la fecha y el botón *Ver mis ventajas*. Si estaba
+  fuera, la ventana sale una vez al volver a la app.
 
 | Ventaja de PRO | Dónde se aplica |
 |---|---|
@@ -188,8 +197,7 @@ renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 | Sin anuncios | `db.sql` no se los entrega y la app no los pide |
 
 El ranking ordena a los PRO por los GP ganados en total (gastarlos no baja puestos). Solo se ven los 3 primeros y,
-al fondo, tu puesto, sin quienes van entre medias (`player_ranking` no los manda). Para regalar PRO,
-escribe la fecha en `profiles.pro_until` desde Table Editor.
+al fondo, tu puesto, sin quienes van entre medias (`player_ranking` no los manda).
 
 ## Recorrido de bienvenida
 
