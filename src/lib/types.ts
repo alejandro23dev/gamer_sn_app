@@ -145,9 +145,12 @@ export type Affiliates = { reward: number; referrer: Affiliate | null; affiliate
 /** Un aviso del historial (pestaña Notificaciones), con quién lo provocó */
 export type AppNotification = {
   id: number;
-  type: 'message' | 'friend_request' | 'friend_accept' | 'friend_playing' | 'room_message';
+  type: 'message' | 'friend_request' | 'friend_accept' | 'friend_playing' | 'room_message'
+    | 'event_invite' | 'event_accept' | 'event_reminder' | 'event_cancel';
   /** en los avisos del chat de una sala, cuál es */
   room?: string | null;
+  /** en los avisos de un evento, cuál es */
+  event?: string | null;
   title: string;
   body: string;
   created_at: string;

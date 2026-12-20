@@ -24,6 +24,7 @@ const GOLD = '#fbbf24';
 
 const FREE = [
   tr('Todas las funciones para encontrar con quién jugar'),
+  tr('Tus salas y tus eventos, y aquellos a los que te invitan'),
   tr('Avatares básicos'),
   tr('Cambiar el alias cada {n} días', { n: FREE_ALIAS_DAYS }),
 ];
@@ -32,7 +33,9 @@ const PRO = [
   tr('10 avatares exclusivos'),
   tr('Cambiar el alias cada {n} días', { n: PRO_ALIAS_DAYS }),
   tr('Sales el primero en las búsquedas'),
-  tr('Apareces en el ranking de jugadores y puedes verlo'),
+  tr('Apareces en el ranking y ves el podio de los 3 primeros y tu puesto'),
+  tr('Ves y buscas las salas públicas de todos los jugadores'),
+  tr('Ves los próximos eventos de todos los jugadores'),
 ];
 
 type Result = { result: 'ok' | 'not_enough' | 'too_early'; gp: number; pro_until: string | null };
@@ -106,7 +109,7 @@ export function Subscription({ profile }: { profile: Player }) {
       if (result === 'ok') {
         showDialog({
           title: tr('¡Ya eres PRO Player!'),
-          message: tr('Ya tienes los avatares exclusivos, el ranking y la app sin anuncios.'),
+          message: tr('Ya tienes los avatares exclusivos, el ranking, las salas y los eventos de todos y la app sin anuncios.'),
           icon: Headphones,
         });
       }

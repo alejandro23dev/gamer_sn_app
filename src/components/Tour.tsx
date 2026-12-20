@@ -21,7 +21,7 @@ import { readTour, saveTour, tourTargets } from '@/lib/tour';
 import { tr } from '@/lib/i18n';
 
 type Step = {
-  route: '/' | '/games' | '/rooms' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
+  route: '/' | '/games' | '/rooms' | '/events' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
   /** nombre de la pestaña cuyo icono se ilumina */
   tab: string;
   title: string;
@@ -31,23 +31,27 @@ type Step = {
 const STEPS: Step[] = [
   {
     route: '/', tab: 'index', title: tr('¡Bienvenido a Players!'),
-    text: tr('En Inicio tienes tus GP, la recompensa diaria, las salas y a qué juegan tus amigos.'),
+    text: tr('En Inicio tienes tus GP, la recompensa diaria, las salas, tus juegos favoritos y a qué juegan tus amigos.'),
   },
   {
     route: '/games', tab: 'games', title: tr('Juegos'),
-    text: tr('Entra en uno y pulsa «Estoy jugando»: tus amigos reciben un aviso y puedes invitarlos.'),
+    text: tr('Marca con la estrella tus juegos favoritos para tenerlos en Inicio. Entra en uno y pulsa «Estoy jugando»: tus amigos reciben un aviso y puedes invitarlos.'),
   },
   {
     route: '/rooms', tab: 'rooms', title: tr('Salas'),
-    text: tr('Únete a una sala pública o crea la tuya con GP e invita a tus amigos. Cada sala tiene su propio chat, y puedes silenciarlo.'),
+    text: tr('Crea tu sala con GP e invita a tus amigos; con PRO también ves y te unes a las salas de todos. Cada sala tiene su propio chat, y puedes silenciarlo.'),
   },
   {
-    route: '/social', tab: 'social', title: 'Social',
-    text: tr('Tus amigos, las solicitudes y el buscador de jugadores.'),
+    route: '/events', tab: 'events', title: tr('Eventos'),
+    text: tr('Elige un juego, el día y la hora, e invita a tus amigos: cada uno acepta o rechaza y, el día antes, quienes vayan reciben un aviso. Con PRO ves también los eventos de los demás.'),
   },
   {
     route: '/ranking', tab: 'ranking', title: 'Ranking',
     text: tr('Los PRO Player compiten por sus GP. Puedes hacerte PRO desde tu perfil.'),
+  },
+  {
+    route: '/social', tab: 'social', title: 'Social',
+    text: tr('Tus amigos, las solicitudes y el buscador de jugadores.'),
   },
   {
     route: '/messages', tab: 'messages', title: tr('Mensajes'),
@@ -55,7 +59,7 @@ const STEPS: Step[] = [
   },
   {
     route: '/notifications', tab: 'notifications', title: tr('Notificaciones'),
-    text: tr('Mensajes, solicitudes y cuándo se ponen a jugar tus amigos.'),
+    text: tr('Mensajes, solicitudes, eventos y cuándo se ponen a jugar tus amigos.'),
   },
   {
     route: '/profile', tab: 'profile', title: tr('Tu perfil'),

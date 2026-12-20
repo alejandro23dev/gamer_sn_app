@@ -18,12 +18,17 @@ const Notifications: typeof NotificationsType | null = unsupported
   : // eslint-disable-next-line @typescript-eslint/no-require-imports -- carga condicional
     require('expo-notifications');
 
-const TYPES = ['message', 'friend_request', 'friend_accept', 'friend_playing', 'room_message'] as const;
+const TYPES = [
+  'message', 'friend_request', 'friend_accept', 'friend_playing', 'room_message',
+  'event_invite', 'event_accept', 'event_reminder', 'event_cancel',
+] as const;
 const ACTIONS = ['reply', 'accept', 'reject'] as const;
 const TOKEN_KEY = 'push-token';
 
 /** Datos que añade db.sql a cada aviso: quién lo provoca y para qué cuenta es */
-export type PushData = { type: (typeof TYPES)[number]; from: string; to: string; room?: string; game?: string };
+export type PushData = {
+  type: (typeof TYPES)[number]; from: string; to: string; room?: string; game?: string; event?: string;
+};
 
 export type PushResponse = {
   data: PushData;
@@ -51,7 +56,8 @@ function readData(notification: NotificationsType.Notification): PushData | null
   const data = notification.request.content.data;
   const isId = (value: unknown) => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);
   const valid = !!data && TYPES.includes(data.type as PushData['type']) && isId(data.from) && isId(data.to)
-    && (data.type !== 'room_message' || isId(data.room)) && (data.type !== 'friend_playing' || isId(data.game));
+    && (data.type !== 'room_message' || isId(data.room)) && (data.type !== 'friend_playing' || isId(data.game))
+    && (!String(data.type).startsWith('event_') || isId(data.event));
   return valid ? (data as PushData) : null;
 }
 
@@ -104,6 +110,11 @@ async function configure(api: typeof NotificationsType, sound: SoundId) {
     },
   ]);
   await api.setNotificationCategoryAsync('friendRequest', [
+    { identifier: 'accept', buttonTitle: tr('Aceptar'), options: { opensAppToForeground: true } },
+    { identifier: 'reject', buttonTitle: tr('Rechazar'), options: { opensAppToForeground: true, isDestructive: true } },
+  ]);
+  // invitación a un evento (db.sql, event_invite)
+  await api.setNotificationCategoryAsync('eventInvite', [
     { identifier: 'accept', buttonTitle: tr('Aceptar'), options: { opensAppToForeground: true } },
     { identifier: 'reject', buttonTitle: tr('Rechazar'), options: { opensAppToForeground: true, isDestructive: true } },
   ]);

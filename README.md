@@ -182,10 +182,13 @@ renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 | 10 avatares exclusivos (`pro-…`) | `db.sql` rechaza que los elija quien no es PRO |
 | Alias cada 15 días en lugar de 30 | `db.sql` |
 | Primero en las búsquedas | Social > Buscar y En línea |
-| Pestaña Ranking (la del centro) | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
+| Pestaña Ranking (la del centro): el podio (3 primeros) y tu puesto | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
+| Ver y buscar las salas públicas de los demás | `list_rooms` y `room_visible`; *Otras Salas* sale con candado (salvo tus invitaciones) |
+| Ver los próximos eventos de los demás | `my_events` (campo `others`, sin invitados); *Otros eventos* sale con candado |
 | Sin anuncios | `db.sql` no se los entrega y la app no los pide |
 
-El ranking ordena a los PRO por los GP ganados en total (gastarlos no baja puestos). Para regalar PRO,
+El ranking ordena a los PRO por los GP ganados en total (gastarlos no baja puestos). Solo se ven los 3 primeros y,
+al fondo, tu puesto, sin quienes van entre medias (`player_ranking` no los manda). Para regalar PRO,
 escribe la fecha en `profiles.pro_until` desde Table Editor.
 
 ## Recorrido de bienvenida
@@ -334,8 +337,13 @@ Orden para publicarlo: primero ejecuta `db.sql` y después publica la app.
 ## Salas
 
 Las crean los jugadores desde la pestaña **Salas**. Cada una tiene nombre, descripción, hasta 5 tipos de juegos,
-colores de fondo, icono y privacidad: **pública** (sale en Salas y entra quien quiera) o **privada** (solo con
-invitación del administrador). Quien la crea la administra: la configura, expulsa miembros y la elimina.
+colores de fondo, icono y privacidad: **pública** (la ven y entran los PRO, o quien llegue desde una promoción de
+Inicio) o **privada** (solo con invitación del administrador). Quien la crea la administra: la configura, expulsa
+miembros y la elimina.
+
+- **Quién las ve:** en *Mis Salas*, las tuyas y en las que estás. *Otras Salas* muestra tus invitaciones y, si eres
+  PRO, las públicas de los demás (también en la búsqueda). A quien no es PRO le sale con candado debajo de sus
+  invitaciones. Si se acaba el PRO, sigue en las salas en las que ya estaba.
 
 - **Precio:** crearla cuesta 100 GP y dura 30 días. Se cambia en `gp_rules`, fila `room` (o en el panel).
 - **Renovar:** cuesta lo mismo y se puede cuando quedan 7 días o menos; los 30 días se suman a lo que quede.
@@ -382,6 +390,30 @@ respuestas, editar y borrar durante una hora, sin conexión, avisos push con *Re
   (`notify_room_message` en `db.sql`).
 
 Está en la sección *CHAT DE SALA* de [db.sql](database/db.sql) (`room_messages`) y en `src/app/room-chat/`.
+
+## Eventos
+
+La pestaña **Eventos** (a la izquierda de la corona; Social pasó a su derecha) sirve para programar una partida a un juego:
+título, juego (obligatorio; de entrada, al que estés jugando), color, día y hora (calendario propio, sin selectores nativos) y a qué amigos invitar. Cada invitado la
+acepta o la rechaza desde la lista, desde el evento o desde los botones del aviso push, y puede cambiar de idea
+hasta que empiece. El organizador puede editarlo, invitar a más amigos, quitar invitados o cancelarlo (avisa a
+los invitados).
+
+- **Recordatorio:** la tarea `event-reminders` (cada 10 minutos) avisa el día antes a quienes van y al
+  organizador: *«En 23 horas arranca el evento «Título» de Alias»*. Una vez por persona; si cambia la fecha,
+  se vuelve a avisar.
+- **Precio:** crearlo cuesta 100 GP (regla `event` en *Reglas de GP* del panel). Editarlo es gratis; cancelarlo
+  no devuelve los GP. El cobro queda en el historial de GP.
+- **Límites:** entre 5 minutos y un año vista, 50 invitados por evento, 20 eventos por venir y 10 nuevos al día.
+  Solo se invita a amigos.
+- **Quién los ve:** en *Mis eventos*, los que organizas y a los que te han invitado. *Otros eventos* es de PRO: los
+  50 próximos de los demás jugadores (sin bloqueos de por medio) con juego, fecha, organizador y cuántos van, pero
+  sin los invitados; solo para mirar, para ir hay que pedir invitación. A quien no es PRO le sale con candado.
+- **Juego retirado:** si se elimina del catálogo, el evento sigue sin juego y el organizador elige otro al
+  editarlo.
+- **Caducidad:** dejan de verse un día después de empezar y se borran a los dos días.
+
+Está en la sección *EVENTOS* de [db.sql](database/db.sql) y en [src/lib/events.ts](src/lib/events.ts).
 
 ## Salas y juegos favoritos
 

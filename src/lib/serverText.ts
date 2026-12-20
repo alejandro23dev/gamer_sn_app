@@ -36,6 +36,31 @@ export function localizeNotification(notification: AppNotification): AppNotifica
       return { ...notification, title: tr('Solicitud de amistad'), body: tr('{name} quiere ser tu amigo', { name }) };
     case 'friend_accept':
       return { ...notification, title: tr('Solicitud aceptada'), body: tr('{name} ya es tu amigo. ¡Escríbele!', { name }) };
+    // db.sql: event_invite, respond_event, send_event_reminders y delete_event
+    case 'event_invite': {
+      const event = / te invita a «(.+)»$/.exec(body)?.[1];
+      return { ...notification, title: tr('Invitación a un evento'), body: event ? tr('{name} te invita a «{event}»', { name, event }) : body };
+    }
+    case 'event_accept': {
+      const event = / se apunta a «(.+)»$/.exec(body)?.[1];
+      return { ...notification, title: tr('Evento'), body: event ? tr('{name} se apunta a «{event}»', { name, event }) : body };
+    }
+    case 'event_cancel': {
+      const event = / ha cancelado «(.+)»$/.exec(body)?.[1];
+      return { ...notification, title: tr('Evento cancelado'), body: event ? tr('{name} ha cancelado «{event}»', { name, event }) : body };
+    }
+    case 'event_reminder': {
+      const match = /^En (?:(\d+) horas?|menos de una hora) arranca (?:tu evento «(.+)»|el evento «(.+)» de .+)$/.exec(body);
+      if (!match) return { ...notification, title: tr('Recordatorio de evento') };
+      const [, hours, mine, theirs] = match;
+      const when = hours ? (hours === '1' ? tr('en 1 hora') : tr('en {n} horas', { n: hours })) : tr('en menos de una hora');
+      return {
+        ...notification,
+        title: tr('Recordatorio de evento'),
+        body: mine ? tr('Tu evento «{event}» empieza {when}', { event: mine, when })
+          : tr('El evento «{event}» de {name} empieza {when}', { event: theirs, name, when }),
+      };
+    }
     case 'friend_playing': {
       const game = / está jugando a (.+)$/.exec(body)?.[1];
       return { ...notification, title: tr('¡A jugar!'), body: game ? tr('{name} está jugando a {game}', { name, game }) : body };

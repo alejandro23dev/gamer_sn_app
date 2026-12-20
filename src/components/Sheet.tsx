@@ -43,7 +43,8 @@ export function PickerSheet({ visible, title, options, selected, noneLabel, flag
   title: string;
   options: Option[];
   selected: string;
-  noneLabel: string;
+  /** la opción de no elegir nada; sin ella hay que elegir una */
+  noneLabel?: string;
   flags?: boolean;
   onSelect: (code: string) => void;
   onClose: () => void;
@@ -51,7 +52,8 @@ export function PickerSheet({ visible, title, options, selected, noneLabel, flag
   const [query, setQuery] = useState('');
   // sin tildes para que "peru" encuentre "Perú"
   const plain = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-  const data = [{ code: '', name: noneLabel }, ...options.filter((o) => plain(o.name).includes(plain(query.trim())))];
+  const found = options.filter((o) => plain(o.name).includes(plain(query.trim())));
+  const data = noneLabel === undefined ? found : [{ code: '', name: noneLabel }, ...found];
   const close = () => {
     setQuery('');
     onClose();

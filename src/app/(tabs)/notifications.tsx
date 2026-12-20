@@ -22,8 +22,10 @@ import { tr } from '@/lib/i18n';
 import { isDeletedContent, localizeNotification } from '@/lib/serverText';
 
 /** Adónde lleva tocar cada una */
-const target = ({ type, from, room }: AppNotification, playing?: string | null) =>
+const target = ({ type, from, room, event }: AppNotification, playing?: string | null) =>
   (type === 'room_message' ? `/room-chat/${room}`
+    : type === 'event_cancel' ? '/events'
+    : type.startsWith('event_') ? `/event/${event}`
     // si ese amigo sigue jugando, a su juego; si ya lo dejó, a su perfil
     : type === 'friend_playing' && playing ? `/game/${playing}`
     : type === 'message' || type === 'friend_accept' ? `/chat/${from.id}` : `/player/${from.id}`) as Href;
@@ -67,7 +69,7 @@ export default function Notifications() {
           <SoundSetting />
           {!ready && !notifications.length && !syncError && <RowsSkeleton count={7} />}
           {ready && !notifications.length && (
-            <Empty icon={Bell} text={tr('Aún no tienes notificaciones. Aquí verás mensajes, solicitudes y cuándo juegan tus amigos.')} />
+            <Empty icon={Bell} text={tr('Aún no tienes notificaciones. Aquí verás mensajes, solicitudes, eventos y cuándo juegan tus amigos.')} />
           )}
           {notifications.map(localizeNotification).map((n) => (
             <Pressy key={n.id} label={`${n.title}. ${n.body}`} onPress={() => router.push(target(n, people.get(n.from.id)?.current_game_id))}

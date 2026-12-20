@@ -85,6 +85,13 @@ export function friendlyError(error: unknown): string {
   if (code === 'NX003') return tr('Ya enviaste una invitación hace poco. Espera unos minutos.');
   if (code === 'NX007') return tr('Esta sala no está disponible.');
   if (code === 'NX008') return tr('Ya está en la sala.');
+  if (code === 'NX010') return tr('El título necesita entre 3 y 40 letras.');
+  if (code === 'NX011') return tr('Elige una fecha entre dentro de 5 minutos y dentro de un año.');
+  if (code === 'NX012') return tr('Un evento puede tener como mucho 50 invitados.');
+  if (code === 'NX013') return tr('Ya tienes 20 eventos programados. Espera a que pase alguno.');
+  if (code === 'NX016') return tr('No tienes GP suficientes.');
+  if (code === 'NX015') return tr('Elige a qué juego vais a jugar.');
+  if (code === 'NX014') return tr('Este evento ya no está disponible.');
   if (message === 'content_not_allowed') {
     return detail.details
       ? tr('Ese texto contiene lenguaje no permitido ("{words}").', { words: detail.details })

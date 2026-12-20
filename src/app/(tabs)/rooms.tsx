@@ -6,12 +6,15 @@ import { FlatList, Text, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { FavoriteButton } from '@/components/FavoriteButton';
+import { ProLock } from '@/components/ProLock';
 import { RoomCard } from '@/components/RoomCard';
 import { RoomForm } from '@/components/RoomForm';
 import { GridSkeleton } from '@/components/Skeleton';
 import { Background, Button, Empty, ErrorNote, Field, Header, Pressy, Segmented } from '@/components/ui';
+import { useAuth } from '@/context/Auth';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useRooms } from '@/hooks/useRooms';
+import { isPro } from '@/lib/pro';
 import { ROOM_PRICE, matchesRoom } from '@/lib/rooms';
 import { tr } from '@/lib/i18n';
 
@@ -23,8 +26,11 @@ export default function Rooms() {
   const { width } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<(typeof TABS)[number]>('Mis Salas');
-  // tuyas: las que administras o en las que estás. Otras: las demás, incluidas tus invitaciones
+  // tuyas: las que administras o en las que estás. Otras: tus invitaciones y, si eres PRO, las públicas de los demás
+  // (el servidor solo se las manda a un PRO; aquí también se quitan las que quedaran guardadas de antes)
   const own = tab === 'Mis Salas';
+  const pro = isPro(useAuth().profile);
+  const locked = !own && !pro;
   const [creating, setCreating] = useState(false);
   const columns = width > 600 ? 5 : 3;
   const cell = (width - 40 - (columns - 1) * 10) / columns;
@@ -43,7 +49,7 @@ export default function Rooms() {
     [...(base.data?.rooms ?? []), ...((search && found.data?.rooms) || [])].map((r) => [r.id, r]),
   );
   const list = [...rooms.values()]
-    .filter((r) => r.is_member === own && matchesRoom(r, term))
+    .filter((r) => r.is_member === own && (pro || r.is_member || r.invited) && matchesRoom(r, term))
     // primero tus favoritas y tus invitaciones, y después las que tienen más gente
     .sort((a, b) => byFavorite(a, b) || Number(b.invited) - Number(a.invited)
       || b.online - a.online || b.members - a.members || a.title.localeCompare(b.title));
@@ -74,8 +80,13 @@ export default function Rooms() {
         keyExtractor={(r) => r.id}
         columnWrapperStyle={{ gap: 10 }}
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: tabSpace, gap: 14 }}
+        ListFooterComponent={locked ? (
+          <View className="pt-2">
+            <ProLock text={tr('Hazte PRO para ver y buscar las salas de los demás jugadores. Aquí verás las salas a las que te inviten.')} />
+          </View>
+        ) : undefined}
         ListEmptyComponent={
-          !base.data && !base.error ? (
+          locked ? undefined : !base.data && !base.error ? (
             <View style={{ marginHorizontal: -20 }}><GridSkeleton columns={columns} cell={cell} /></View>
           ) : term ? (
             <Empty icon={DoorOpen} text={tr('No hay salas que coincidan.')} />

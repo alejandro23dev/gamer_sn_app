@@ -1,12 +1,13 @@
 // Pestaña Ranking. Solo para PRO Player: a los demás se les enseña bloqueado y
 // no se pide ningún dato (además, el servidor lo rechaza). No se guarda en el teléfono.
+// Se ve el podio (los 3 primeros) y, al fondo, tu puesto, sin quienes van entre medias.
 import { router, useFocusEffect } from 'expo-router';
-import { Lock } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Avatar } from './Avatar';
 import { PlatformBadge } from './platforms';
+import { ProLock } from './ProLock';
 import { RowsSkeleton } from './Skeleton';
 import { ErrorNote, Pressy } from './ui';
 import { useAuth } from '@/context/Auth';
@@ -19,13 +20,16 @@ import { tr } from '@/lib/i18n';
 
 type Data = { top: RankedPlayer[]; me: RankedPlayer | null };
 
+/** Cuántos se ven arriba (como en db.sql) */
+const PODIUM = 3;
+
 const MEDALS = ['#fbbf24', '#cbd5e1', '#d97706']; // oro, plata y bronce
 
 /** Candado sobre filas vacías: no hay ningún dato real detrás */
 function Locked() {
   return (
-    <View className="mx-5 overflow-hidden rounded-3xl border border-amber-400/30 bg-white/5">
-      <View className="gap-3 p-4 opacity-30" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View className="mx-5">
+      <ProLock text={tr('Hazte PRO para ver la clasificación y aparecer en ella.')}>
         {[0, 1, 2, 3, 4, 5, 6].map((i) => (
           <View key={i} className="flex-row items-center gap-3">
             <Text className="w-6 text-center font-black" style={{ color: MEDALS[i] ?? '#94a3b8' }}>{i + 1}</Text>
@@ -34,19 +38,7 @@ function Locked() {
             <View className="h-3 w-14 rounded-full bg-white/20" />
           </View>
         ))}
-      </View>
-      <View className="absolute inset-0 items-center justify-center gap-3 bg-black/50 px-8">
-        <Lock size={36} color={MEDALS[0]} />
-        <Text className="text-center text-lg font-black text-white">{tr('Solo para PRO Players')}</Text>
-        <Text className="text-center text-sm leading-5 text-slate-300">
-          {tr('Hazte PRO para ver la clasificación y aparecer en ella.')}
-        </Text>
-        <Pressy label={tr('Ver suscripción')}
-          onPress={() => router.navigate({ pathname: '/profile', params: { tab: 'Suscripción' } })}
-          className="rounded-full bg-amber-400 px-5 py-2.5">
-          <Text className="text-sm font-black text-black">{tr('Ver suscripción')}</Text>
-        </Pressy>
-      </View>
+      </ProLock>
     </View>
   );
 }
@@ -99,14 +91,26 @@ function Table() {
   if (error) return <ErrorNote message={error} />;
   if (!data) return <RowsSkeleton count={3} />;
 
+  // un servidor sin actualizar aún manda 20
+  const top = data.top.slice(0, PODIUM);
+  const below = data.me && data.me.place > top.length ? data.me : null;
   return (
     <View>
       <Text className="mb-2 px-5 text-xs text-slate-500">
         {tr('PRO Players ordenados por los GP que han ganado en total.')}
       </Text>
-      {data.top.map((p) => <Row key={p.id} player={p} mine={p.id === me} />)}
-      {/* si estás más abajo, tu puesto se ve igual */}
-      {data.me && data.me.place > data.top.length && <Row player={data.me} mine />}
+      {top.map((p) => <Row key={p.id} player={p} mine={p.id === me} />)}
+      {/* si estás más abajo, solo tu puesto: los de entre medias no se ven */}
+      {below && (
+        <>
+          <View className="my-2 flex-row items-center gap-3 px-5" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <View className="h-px flex-1 bg-white/10" />
+            <Text className="text-xs font-bold uppercase tracking-widest text-slate-500">{tr('Tu puesto')}</Text>
+            <View className="h-px flex-1 bg-white/10" />
+          </View>
+          <Row player={below} mine />
+        </>
+      )}
     </View>
   );
 }
