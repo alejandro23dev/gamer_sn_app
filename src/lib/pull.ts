@@ -34,6 +34,7 @@ function savePresence(owner: string, rows: PresenceRow[]) {
   writeCache(owner, 'presence', Object.fromEntries(
     sorted.map((p) => [p.id, {
       is_online: p.is_online,
+      current_game_id: p.current_game_id ?? null,
       // mientras está en línea cambia a cada latido y no se muestra: así no se repinta
       last_online_at: p.is_online ? null : p.last_online_at,
     }])));
@@ -45,13 +46,13 @@ export function cancelPulls() {
   sessionNumber++;
 }
 
-/** Quién está en línea: lo único que se consulta a menudo */
+/** Quién está en línea y a qué juega: lo único que se consulta a menudo */
 export async function pullPresence(owner: string) {
   const session = sessionNumber;
   const ids = getRows<KnownPlayer>(owner, 'player').map((p) => p.id);
   if (!ids.length) return;
   const { data } = await supabase.from('player_status')
-    .select('id,is_online,last_online_at').in('id', ids);
+    .select('id,is_online,current_game_id,last_online_at').in('id', ids);
   if (data && session === sessionNumber) savePresence(owner, data as PresenceRow[]);
 }
 

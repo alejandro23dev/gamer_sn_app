@@ -21,7 +21,7 @@ import { readTour, saveTour, tourTargets } from '@/lib/tour';
 import { tr } from '@/lib/i18n';
 
 type Step = {
-  route: '/' | '/rooms' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
+  route: '/' | '/games' | '/rooms' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
   /** nombre de la pestaña cuyo icono se ilumina */
   tab: string;
   title: string;
@@ -31,7 +31,11 @@ type Step = {
 const STEPS: Step[] = [
   {
     route: '/', tab: 'index', title: tr('¡Bienvenido a Players!'),
-    text: tr('En Inicio tienes tus GP, la recompensa diaria, las salas y los amigos en línea.'),
+    text: tr('En Inicio tienes tus GP, la recompensa diaria, las salas y a qué juegan tus amigos.'),
+  },
+  {
+    route: '/games', tab: 'games', title: tr('Juegos'),
+    text: tr('Entra en uno y pulsa «Estoy jugando»: tus amigos reciben un aviso y puedes invitarlos.'),
   },
   {
     route: '/rooms', tab: 'rooms', title: tr('Salas'),
@@ -51,7 +55,7 @@ const STEPS: Step[] = [
   },
   {
     route: '/notifications', tab: 'notifications', title: tr('Notificaciones'),
-    text: tr('Aquí ves tus mensajes y solicitudes.'),
+    text: tr('Mensajes, solicitudes y cuándo se ponen a jugar tus amigos.'),
   },
   {
     route: '/profile', tab: 'profile', title: tr('Tu perfil'),

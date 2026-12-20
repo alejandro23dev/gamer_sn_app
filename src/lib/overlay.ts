@@ -16,8 +16,12 @@ export function overlayProfile(profile: Player | null, pending: Pending[]): Play
       result[field] = value;
     } else if (field === 'show_online') {
       result.show_online = value === 'true';
+    } else if (field === 'playing') {
+      result.current_game_id = value || null;
     } else if (field === 'favorites') {
       result.favorite_rooms = value ? value.split(',') : [];
+    } else if (field === 'favorite_games') {
+      result.favorite_games = value ? value.split(',') : [];
     }
   }
   return result;

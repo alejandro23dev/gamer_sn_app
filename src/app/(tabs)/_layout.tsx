@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Bell, DoorOpen, House, MessageCircle, Trophy, UserRound, Users } from 'lucide-react-native';
+import { Bell, DoorOpen, Gamepad2, House, MessageCircle, Trophy, UserRound, Users } from 'lucide-react-native';
 
 import { BlurTargetsProvider, FloatingTabBar, type TabInfo } from '@/components/FloatingTabBar';
 import { useAppData } from '@/context/AppData';
@@ -15,6 +15,7 @@ export default function TabsLayout() {
 
   const tabs: Record<string, TabInfo> = {
     index: { title: tr('Inicio'), icon: House },
+    games: { title: tr('Juegos'), icon: Gamepad2 },
     rooms: { title: tr('Salas'), icon: DoorOpen, badge: Object.values(roomUnread).reduce((total, n) => total + n, 0) },
     social: { title: 'Social', icon: Users, badge: requests },
     ranking: { title: 'Ranking', icon: Trophy, center: true, locked: !!profile && !isPro(profile) },

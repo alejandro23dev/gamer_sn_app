@@ -26,7 +26,7 @@ export async function offerPush(force = false) {
     localStorage.setItem(ASKED_KEY, '1');
     const accepted = await showDialog({
       title: tr('¿Activar los avisos?'),
-      message: tr('Te avisaremos de mensajes nuevos, solicitudes de amistad e invitaciones a salas. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.'),
+      message: tr('Te avisaremos de mensajes nuevos, solicitudes de amistad, invitaciones y cuándo se ponen a jugar tus amigos. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.'),
       confirmText: tr('Activar avisos'),
       cancelText: tr('Ahora no'),
       icon: Bell,

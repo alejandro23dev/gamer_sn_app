@@ -7,11 +7,15 @@ import type { AppNotification } from './types';
 export const isDeletedContent = (content: string) =>
   content === '🚫 Mensaje eliminado' || content === tr('🚫 Mensaje eliminado');
 
-/** Mensajes que escribe el servidor: el de invitar a una sala y el de un mensaje borrado */
+/** Mensajes que escribe el servidor: los de invitar a una sala o a jugar y el de un mensaje borrado */
 export function localizeContent(content: string) {
-  // la invitación lleva debajo el enlace a la sala: en vistas previas y avisos solo va el texto
+  // la invitación lleva debajo el enlace directo: en vistas previas y avisos solo va el texto
   const invite = parseInvite(content);
-  if (invite) return tr('¡Te invito a la sala «{room}»!', { room: invite.title });
+  if (invite) {
+    return invite.kind === 'room'
+      ? tr('¡Te invito a la sala «{room}»!', { room: invite.title })
+      : tr('¡Te invito a jugar a {game}!', { game: invite.title });
+  }
   // cualquier otro texto lo escribió una persona: se deja como está
   return content === '🚫 Mensaje eliminado' ? tr('🚫 Mensaje eliminado') : content;
 }
@@ -32,6 +36,10 @@ export function localizeNotification(notification: AppNotification): AppNotifica
       return { ...notification, title: tr('Solicitud de amistad'), body: tr('{name} quiere ser tu amigo', { name }) };
     case 'friend_accept':
       return { ...notification, title: tr('Solicitud aceptada'), body: tr('{name} ya es tu amigo. ¡Escríbele!', { name }) };
+    case 'friend_playing': {
+      const game = / está jugando a (.+)$/.exec(body)?.[1];
+      return { ...notification, title: tr('¡A jugar!'), body: game ? tr('{name} está jugando a {game}', { name, game }) : body };
+    }
     default:
       return notification;
   }

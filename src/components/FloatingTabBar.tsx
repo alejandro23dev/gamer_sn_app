@@ -173,8 +173,9 @@ const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row', paddingHorizontal: 6, backgroundColor: '#0a0c1f66' },
   side: { flex: 1, flexDirection: 'row' },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  pill: { position: 'absolute', width: 44, height: 44, borderRadius: 22, backgroundColor: '#ffffff1c' },
-  center: { width: 62, alignItems: 'center', justifyContent: 'center' },
+  // con cuatro pestañas a un lado cada una mide poco más de 32: el círculo no debe pisar a la vecina
+  pill: { position: 'absolute', width: 38, height: 38, borderRadius: 19, backgroundColor: '#ffffff1c' },
+  center: { width: 56, alignItems: 'center', justifyContent: 'center' },
   orb: {
     width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1.5, borderColor: '#fbbf2480', backgroundColor: '#fbbf241f',
@@ -185,7 +186,7 @@ const styles = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', backgroundColor: '#0a0c1f', borderWidth: 1, borderColor: GOLD,
   },
   badge: {
-    position: 'absolute', top: -6, right: -11, minWidth: 17, height: 17, borderRadius: 9,
+    position: 'absolute', top: -6, right: -9, minWidth: 17, height: 17, borderRadius: 9,
     paddingHorizontal: 4, backgroundColor: colors.violet, alignItems: 'center', justifyContent: 'center',
   },
   badgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },

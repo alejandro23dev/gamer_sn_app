@@ -21,6 +21,7 @@ import { Avatar } from '@/components/Avatar';
 import { DailyReward } from '@/components/DailyReward';
 import { FavoriteButton } from '@/components/FavoriteButton';
 import { PlatformBadge } from '@/components/platforms';
+import { PlayerRow } from '@/components/PlayerRow';
 import { RoomCard } from '@/components/RoomCard';
 import { FriendsSkeleton } from '@/components/Skeleton';
 import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
@@ -30,6 +31,7 @@ import { genreNames, promotedRooms } from '@/lib/rooms';
 import { CARD_RATIO, colors } from '@/lib/theme';
 import type { Room } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
+import { useFriendsPlaying } from '@/hooks/useFriendsPlaying';
 import { useOnline } from '@/hooks/useNetwork';
 import { usePinnedFriends } from '@/hooks/usePinnedFriends';
 import { tr } from '@/lib/i18n';
@@ -56,7 +58,7 @@ function Tile({ room, index, size, scrollX }: {
         <RoomCard room={room} width={size} radius={20} />
       </Pressy>
       <View className="absolute right-2 top-2">
-        <FavoriteButton room={room} />
+        <FavoriteButton item={room} />
       </View>
     </Animated.View>
   );
@@ -84,6 +86,8 @@ export default function Home() {
     .filter((f) => f.status === 'accepted')
     .flatMap((f) => people.get(f.requester_id === me ? f.addressee_id : f.requester_id) ?? [])
     .filter((p) => p.is_online));
+
+  const playing = useFriendsPlaying();
 
   // Arriba, las salas promocionadas, ya en orden: primero la que más GP ha puesto. Si no hay ninguna, el
   // apartado no se enseña
@@ -170,6 +174,15 @@ export default function Home() {
               </Text>
               <Button title={tr('Entrar en la sala')} icon={DoorOpen} onPress={() => router.push(`/room/${room.id}`)} />
             </Animated.View>
+          </>
+        )}
+
+        {playing.length > 0 && (
+          <>
+            <Section title={tr('Amigos jugando')} />
+            {playing.map((p, i) => (
+              <PlayerRow key={p.id} player={p} index={i} onPress={() => router.push(`/game/${p.current_game_id}`)} />
+            ))}
           </>
         )}
 

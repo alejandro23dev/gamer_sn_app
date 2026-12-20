@@ -1,3 +1,20 @@
+/** Un juego del catálogo (tabla games, db.sql) */
+export type Game = {
+  id: string;
+  title: string;
+  genre: string;
+  platforms: string[];
+  description: string;
+  /** la misma en inglés; vacía si no se ha escrito */
+  description_en: string;
+  release_year: number | null;
+  accent_color: string;
+  play_mode: '' | 'solo' | 'coop' | 'both' | 'versus';
+  /** null: sin confirmar */
+  crossplay: boolean | null;
+  is_goty?: boolean;
+};
+
 /** Una sala tal como llega de db.sql (room_json) */
 export type Room = {
   id: string;
@@ -85,6 +102,10 @@ export type Player = {
   show_online?: boolean | null;
   /** salas favoritas; solo llega en tu propio perfil */
   favorite_rooms?: string[] | null;
+  /** juegos favoritos; solo llega en tu propio perfil */
+  favorite_games?: string[] | null;
+  /** a qué juega ahora; vacío si a nada o si no quiere mostrarse */
+  current_game_id?: string | null;
   /** última vez en línea; vacía si no quiere mostrarse */
   last_online_at?: string | null;
   /** hasta cuándo no puedes volver a cambiar el alias; solo llega en tu propio perfil */
@@ -105,6 +126,7 @@ export type KnownPlayer = Player & {
 /** Lo que cambia a cada momento, aparte del perfil guardado */
 export type Presence = Record<string, {
   is_online: boolean;
+  current_game_id?: string | null;
   last_online_at?: string | null;
 }>;
 
@@ -123,7 +145,7 @@ export type Affiliates = { reward: number; referrer: Affiliate | null; affiliate
 /** Un aviso del historial (pestaña Notificaciones), con quién lo provocó */
 export type AppNotification = {
   id: number;
-  type: 'message' | 'friend_request' | 'friend_accept' | 'room_message';
+  type: 'message' | 'friend_request' | 'friend_accept' | 'friend_playing' | 'room_message';
   /** en los avisos del chat de una sala, cuál es */
   room?: string | null;
   title: string;

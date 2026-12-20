@@ -95,7 +95,7 @@ export default function Rooms() {
               <Text className="mt-1.5 text-xs font-semibold text-slate-200" numberOfLines={1}>{item.title}</Text>
             </Pressy>
             <View className="absolute right-1.5 top-1.5">
-              <FavoriteButton room={item} />
+              <FavoriteButton item={item} />
             </View>
           </Animated.View>
         )}

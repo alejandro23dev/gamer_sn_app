@@ -1,6 +1,6 @@
 # Players
 
-Red social de jugadores: amigos, chat en tiempo real, jugadores en línea y salas creadas por ellos.
+Red social de jugadores: amigos, chat en tiempo real, jugadores en línea, a qué juega cada uno y salas creadas por ellos.
 Expo SDK 58 · TypeScript · NativeWind · Supabase.
 
 ## Puesta en marcha
@@ -162,7 +162,7 @@ Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `
 ## Notificaciones
 
 La pestaña de la campana muestra las 25 últimas: mensajes, solicitudes de amistad (recibidas y
-aceptadas). Las apunta `db.sql` al enviar cada aviso push, aunque el
+aceptadas) y cuándo se ponen a jugar tus amigos. Las apunta `db.sql` al enviar cada aviso push, aunque el
 teléfono no tenga los avisos activados, y se guardan en la copia local para verlas sin conexión. Varios
 mensajes de un mismo chat ocupan una sola línea. Al mantener pulsada una se puede eliminar (o todas, con
 el icono de la papelera); sin conexión se borra al volver.
@@ -268,6 +268,7 @@ La app usa el idioma del teléfono: español si está en español y, con cualqui
 | Mensaje nuevo | Responder | Abre el chat |
 | Solicitud de amistad | Aceptar · Rechazar | Abre el perfil |
 | Solicitud aceptada | | Abre el perfil |
+| Un amigo se pone a jugar | | Abre el juego |
 
 Los avisos de un mismo chat se agrupan, no suenan si ya estás en ese chat y se borran al leerlo.
 Android tiene un canal para *Mensajes* y otro para *Amistades*, que se pueden silenciar por separado.
@@ -307,8 +308,29 @@ El icono de la app y el splash nativo también se ven solo en una compilación p
 - **En línea:** se ve con unos auriculares puestos alrededor del avatar, del color de su fondo, igual para
   todos (PRO o no); desconectado no los lleva, y el aro de luz pasa a gris. Solo con la app abierta. Al salir de ella o cerrar sesión se quita al momento; si el
   teléfono no llega a avisar (sin batería, sin red), caduca a los 90 segundos.
+- **Jugando a…:** lo que el jugador indica en la pantalla del juego. Se mantiene con la app cerrada y caduca a las 4 horas.
 - **Última vez:** a quien está desconectado se le muestra «Visto hace…», salvo que tenga desactivado
   *Mostrar en línea*.
+
+## Juegos
+
+La pestaña **Juegos** enseña el catálogo (tabla `games`): nombre, género, año, plataformas, modo, crossplay y una
+descripción propia. **No hay imágenes oficiales, tráiler ni compañía**: cada juego lleva la ilustración de su género
+([assets/games](assets/games)) teñida con su color ([GameArt](src/components/GameArt.tsx)). Las 23 ilustraciones son
+propias, dibujadas con código, sin logos ni personajes de ningún juego; qué género usa cada una está en
+[games.ts](src/lib/games.ts), y los que no están en la lista llevan `otros.webp`.
+
+- **Categorías:** una fila por categoría, que se desliza en horizontal. Agrupan géneros parecidos (`CATEGORIES` en
+  [games.ts](src/lib/games.ts)); un género que no esté en ninguna sale en *Otros juegos*. El buscador filtra las filas.
+- **Estoy jugando:** al pulsarlo, tus amigos reciben el aviso *«Ana está jugando a Elden Ring»*. Cada amigo recibe
+  como mucho uno por jugador cada 5 horas (`notify_playing` en `db.sql`). Con *Mostrar en línea* desactivado no se avisa.
+- **Invitar a un amigo:** solo mientras juegas. Llega como un mensaje de chat con una tarjeta y el enlace
+  `playersapp://game/<id>`. Límite: 1 por amigo y juego cada 10 minutos y 20 por hora, contando las de salas.
+- **Dónde se ve:** en Inicio (*Amigos jugando*), en Juegos (primero los de tus amigos, en cada fila), en el perfil y en las listas.
+- **Añadir un juego:** Table Editor > `games`. Las plataformas se escriben `PC`, `PlayStation`, `Xbox`, `Switch` o `Móvil`;
+  un género nuevo se traduce en `en.ts`. `is_goty` marca el Juego del año (solo uno), con marco dorado.
+
+Orden para publicarlo: primero ejecuta `db.sql` y después publica la app.
 
 ## Salas
 
@@ -362,9 +384,9 @@ respuestas, editar y borrar durante una hora, sin conexión, avisos push con *Re
 
 Está en la sección *CHAT DE SALA* de [db.sql](database/db.sql) (`room_messages`) y en `src/app/room-chat/`.
 
-## Salas favoritas
+## Salas y juegos favoritos
 
-La estrella de cada sala la marca como favorita. Salen primero en Inicio y en Salas, se guardan en
+La estrella de cada sala o juego lo marca como favorito. Salen primero en Inicio y en Salas, se guardan en
 la cuenta y solo las ve su dueño.
 
 ## Modo sin conexión
@@ -378,7 +400,7 @@ aparte, cada 20 segundos. En web se usa el almacenamiento del navegador.
 Los ajustes de la cuenta (privacidad, verificación en dos pasos y usuarios bloqueados) también se
 guardan en el teléfono y llegan con esa misma llamada, así que se ven igual sin conexión.
 
-Sin conexión puedes ver salas, amigos y chats guardados, cambiar alias, avatar, frase y
+Sin conexión puedes ver juegos, salas, amigos y chats guardados, cambiar alias, avatar, frase y
 cuentas enlazadas, escribir mensajes y gestionar amistades. Al volver la conexión
 se sube todo ([useSync](src/hooks/useSync.ts)).
 

@@ -1,4 +1,4 @@
-// Invitar a un amigo a una sala, desde su pantalla
+// Invitar a un amigo a una sala o a jugar, desde la pantalla de la sala o del juego
 import { Check, Send, Users } from 'lucide-react-native';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
@@ -11,14 +11,25 @@ import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';
 import { usePinnedFriends } from '@/hooks/usePinnedFriends';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
-import { inviteToRoom } from '@/lib/rooms';
 import { checkSessionError } from '@/lib/session';
-import type { Player, RoomDetail } from '@/lib/types';
+import type { Player } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
-export function InviteSheet({ room, visible, onClose }: { room: RoomDetail; visible: boolean; onClose: () => void }) {
+export function InviteSheet({ visible, onClose, intro, name, empty, exclude = [], send }: {
+  visible: boolean;
+  onClose: () => void;
+  /** lo que va a recibir, seguido del nombre de la sala o del juego */
+  intro: string;
+  name: string;
+  /** si no hay a quién invitar */
+  empty: string;
+  /** los que no salen en la lista */
+  exclude?: string[];
+  /** el servidor comprueba que sois amigos, que puedes invitar y los límites de envío */
+  send: (friend: string) => Promise<void>;
+}) {
   const { session } = useAuth();
-  const { friendships, people, refresh } = useAppData();
+  const { friendships, people } = useAppData();
   const online = useOnline();
   const me = session!.user.id;
   const [sending, setSending] = useState<string | null>(null);
@@ -26,21 +37,18 @@ export function InviteSheet({ room, visible, onClose }: { room: RoomDetail; visi
   const [error, setError] = useState<string | null>(null);
 
   const { sortFriends } = usePinnedFriends();
-  const inside = new Set(room.people.map((p) => p.id));
   const friends: Player[] = sortFriends(friendships
     .filter((f) => f.status === 'accepted')
     .flatMap((f) => people.get(f.requester_id === me ? f.addressee_id : f.requester_id) ?? [])
-    .filter((p) => !inside.has(p.id)));
+    .filter((p) => !exclude.includes(p.id)));
 
   async function invite(friend: Player) {
     if (!online) return setError(OFFLINE_ERROR);
     setSending(friend.id);
     setError(null);
     try {
-      // El servidor comprueba que sois amigos, que puedes invitar a esta sala y los límites de envío
-      await inviteToRoom(friend.id, room.id);
+      await send(friend.id);
       setInvited((previous) => new Set(previous).add(friend.id));
-      refresh(); // la invitación llega como mensaje: se descarga para verla en el chat
     } catch (e) {
       checkSessionError(e);
       setError(friendlyError(e));
@@ -51,7 +59,7 @@ export function InviteSheet({ room, visible, onClose }: { room: RoomDetail; visi
   return (
     <Sheet visible={visible} onClose={onClose} title={tr('Invitar a un amigo')}>
       <Text className="px-5 pb-2 text-sm text-slate-400">
-        {tr('Le llegará un mensaje para entrar en')} <Text className="font-bold text-slate-200">{room.title}</Text>.
+        {intro} <Text className="font-bold text-slate-200">{name}</Text>.
       </Text>
       <ErrorNote message={error} />
       {friends.length ? (
@@ -76,7 +84,7 @@ export function InviteSheet({ room, visible, onClose }: { room: RoomDetail; visi
           })}
         </ScrollView>
       ) : (
-        <Empty icon={Users} text={tr('No tienes amigos fuera de esta sala a los que invitar.')} />
+        <Empty icon={Users} text={empty} />
       )}
     </Sheet>
   );

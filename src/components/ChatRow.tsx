@@ -5,6 +5,7 @@ import { memo } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
+import { GameInviteCard } from './GameInviteCard';
 import { InviteCard } from './InviteCard';
 import { Ticks } from './MessageSheet';
 import { ReplyQuote, type Quote } from './ReplyQuote';
@@ -51,8 +52,10 @@ function Row({ item, quote, canReply, newest, showAuthor, onReply, onSelect, onJ
       ) : (
         <>
           {quote && <ReplyQuote quote={quote} onPress={() => onJump(quote.key)} />}
-          {invite ? (
-            <InviteCard roomId={invite.roomId} title={invite.title} mine={item.mine} />
+          {invite?.kind === 'game' ? (
+            <GameInviteCard gameId={invite.id} title={invite.title} mine={item.mine} />
+          ) : invite ? (
+            <InviteCard roomId={invite.id} title={invite.title} mine={item.mine} />
           ) : (
             <Text className="text-base text-white">{localizeContent(item.content)}</Text>
           )}

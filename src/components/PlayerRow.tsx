@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { Avatar } from './Avatar';
 import { PlatformBadge } from './platforms';
 import { Pressy } from './ui';
+import { useAppData } from '@/context/AppData';
 import { useOnline } from '@/hooks/useNetwork';
 import { lastSeen } from '@/lib/dates';
 import { flag } from '@/lib/places';
@@ -13,9 +14,12 @@ import type { Player } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
 export function usePlayerStatus() {
+  const { gameById } = useAppData();
   const online = useOnline();
   return (player: Player) => {
     if (!online) return { text: tr('Estado no disponible sin conexión'), className: 'text-slate-500' };
+    const game = player.current_game_id ? gameById.get(player.current_game_id) : null;
+    if (game) return { text: tr('Jugando a {game}', { game: game.title }), className: 'text-cyan-300' };
     if (player.is_online) return { text: tr('En línea'), className: 'text-emerald-400' };
     // sin fecha: nunca ha entrado o no quiere mostrarse
     return {

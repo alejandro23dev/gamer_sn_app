@@ -89,6 +89,8 @@ export function useNotifications() {
           syncNow(userId).then(refresh);
         }
         router.navigate(`/room-chat/${data.room}`);
+      } else if (data.type === 'friend_playing') {
+        router.navigate(`/game/${data.game}`);
       } else {
         if (action === 'accept' || action === 'reject') {
           friendAction(userId, action === 'accept' ? 'friend-accept' : 'friend-reject', data.from).then(refresh);

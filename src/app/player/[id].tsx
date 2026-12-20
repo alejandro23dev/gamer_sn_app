@@ -1,20 +1,22 @@
 import { useOnline } from '@/hooks/useNetwork';
 import { GpChip } from '@/components/Gp';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Check, Clock, MessageCircle, UserMinus, UserPlus, UserX } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { AccountCard } from '@/components/AccountCard';
 import { Avatar } from '@/components/Avatar';
 import { showDialog } from '@/components/Dialog';
+import { GameArt } from '@/components/GameArt';
 import { PlatformBadge, platformOf } from '@/components/platforms';
 import { headsetReach } from '@/components/Headset';
 import { usePlayerStatus } from '@/components/PlayerRow';
 import { SafetyActions } from '@/components/SafetyActions';
 import { PlayerSkeleton } from '@/components/Skeleton';
-import { Background, Button, Empty, ErrorNote, Header, Section } from '@/components/ui';
+import { Background, Button, Empty, ErrorNote, Header, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { friendAction, unwrap } from '@/lib/api';
@@ -28,7 +30,7 @@ import { tr } from '@/lib/i18n';
 export default function PlayerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useAuth();
-  const { friendships, people, refresh } = useAppData();
+  const { friendships, gameById, people, refresh } = useAppData();
   const statusOf = usePlayerStatus();
   const online = useOnline();
   const [busy, setBusy] = useState(false);
@@ -65,6 +67,7 @@ export default function PlayerScreen() {
   const accountsReady = !!known?.version || !!data;
   const accounts = [...(known?.version ? known.accounts : (data?.accounts ?? []))]
     .sort((a, b) => a.provider.localeCompare(b.provider));
+  const game = online && player?.current_game_id ? gameById.get(player.current_game_id) : null;
   const details = player ? [
     { label: tr('Plataforma principal'), value: platformOf(player.platform)?.name },
     { label: tr('País'), value: player.country && `${flag(player.country)} ${countryName(player.country)}` },
@@ -124,6 +127,22 @@ export default function PlayerScreen() {
                 )}
                 <SafetyActions player={player} />
               </Animated.View>
+            )}
+
+            {game && (
+              <>
+                <Section title={tr('Jugando ahora')} />
+                <Pressy label={game.title} onPress={() => router.push(`/game/${game.id}`)}>
+                  <View className="mx-5" style={{ height: 150 }}>
+                    <GameArt game={game} />
+                    <LinearGradient colors={['#05060f00', '#05060fe6']} locations={[0.4, 1]}
+                      style={[StyleSheet.absoluteFill, { borderRadius: 16 }]} />
+                    <Text className="absolute bottom-3 left-4 right-4 text-lg font-black text-white" numberOfLines={1}>
+                      {game.title}
+                    </Text>
+                  </View>
+                </Pressy>
+              </>
             )}
 
             {accountsReady && (

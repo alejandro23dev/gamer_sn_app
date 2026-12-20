@@ -5,7 +5,7 @@ import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Pressy } from './ui';
-import { tr } from '@/lib/i18n';
+import { tr, trKnown } from '@/lib/i18n';
 
 const LOGOS = {
   pc: 'M3,12V6.75L9,5.43V11.91L3,12M20,3V11.75L10,11.9V5.21L20,3M3,13L9,13.09V19.9L3,18.75V13M20,13.25V22L10,20.09V13.1L20,13.25Z',
@@ -38,6 +38,19 @@ export function PlatformBadge({ platform, size = 18, label }: { platform?: strin
       <Svg width={size * 0.66} height={size * 0.66} viewBox="0 0 24 24">
         <Path d={info.logo} fill="#fff" />
       </Svg>
+    </View>
+  );
+}
+
+/** Iconos de las plataformas en las que está un juego. El catálogo las guarda por su nombre */
+export function GamePlatforms({ names }: { names: string[] }) {
+  return (
+    <View className="flex-row flex-wrap gap-2">
+      {names.map((name) => {
+        // «Móvil» está en español en el catálogo y PLATFORMS lo trae traducido
+        const info = PLATFORMS.find((p) => p.name === trKnown(name));
+        return info ? <PlatformBadge key={name} platform={info.key} size={32} label={tr('Disponible en {name}', { name: info.name })} /> : null;
+      })}
     </View>
   );
 }

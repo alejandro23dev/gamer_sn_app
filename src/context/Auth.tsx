@@ -105,6 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Último intento de subir cambios, sin bloquear más de 4 s
       await Promise.race([
         syncNow(userId)
+          // en este orden: primero deja de jugar y al final se desconecta
+          .then(() => supabase.rpc('set_playing'))
           .then(() => Promise.allSettled([unregisterPush(), goOffline()])),
         new Promise((resolve) => setTimeout(resolve, 4000)),
       ]);

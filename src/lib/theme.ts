@@ -8,11 +8,11 @@ export const colors = {
   muted: '#64748b',
 };
 
-/** alto / ancho de las tarjetas de sala */
+/** alto / ancho de las tarjetas de sala y de juego */
 export const CARD_RATIO = 1.5;
 
 /**
- * Sombra de las tarjetas de sala. El fondo de la app es oscuro, así que una sombra negra no se ve:
+ * Sombra de las tarjetas de sala y de juego. El fondo de la app es oscuro, así que una sombra negra no se ve:
  * es un resplandor del color de la sala que rodea la tarjeta por todos lados (con un leve desplazamiento hacia
  * abajo) más un filo claro, para que parezca levantada.
  */

@@ -33,7 +33,7 @@ sqlite.execSync(`
     id INTEGER PRIMARY KEY AUTOINCREMENT, owner TEXT NOT NULL, type TEXT NOT NULL,
     payload TEXT NOT NULL, created_at INTEGER NOT NULL
   );
-  -- restos del formato anterior y del catálogo de juegos, que ya no existe
+  -- restos del formato anterior y del catálogo de juegos con portadas (el de ahora va en cache)
   DELETE FROM cache WHERE key IN ('games', 'social', 'conversations', 'cursor:games', 'game-counts', 'home')
     OR key LIKE 'messages:%' OR key LIKE 'since:%' OR key LIKE 'chat-partner:%' OR key LIKE 'game:%';
   DELETE FROM records WHERE kind = 'game';

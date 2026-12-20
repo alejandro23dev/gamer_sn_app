@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
-  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, Lock, LogOut, Pencil, Vibrate,
+  Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, Lock, LogOut, Pencil, Power, Vibrate,
   VibrateOff,
 } from 'lucide-react-native';
 import { useCallback, useState, type ReactNode } from 'react';
@@ -27,7 +27,7 @@ import { PickerSheet, Sheet } from '@/components/Sheet';
 import { Subscription } from '@/components/Subscription';
 import { ProfileSkeleton } from '@/components/Skeleton';
 import { TwoFactor } from '@/components/TwoFactor';
-import { ActionRow, Background, Field, Header, Pressy, Section, Segmented } from '@/components/ui';
+import { ActionRow, Background, Button, Field, Header, Pressy, Section, Segmented } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useAutoSave } from '@/hooks/useAutoSave';
@@ -102,7 +102,7 @@ function Selector({ label, value, placeholder, icon, onPress }: {
 
 function ProfileForm({ profile }: { profile: Player }) {
   const { session, refreshProfile, signOut } = useAuth();
-  const { refresh } = useAppData();
+  const { gameById, refresh } = useAppData();
   const tabSpace = useTabSpace();
   const me = session!.user.id;
   const [avatarOpen, setAvatarOpen] = useState(false);
@@ -128,6 +128,7 @@ function ProfileForm({ profile }: { profile: Player }) {
     me,
   );
   const account = (p: Provider) => accounts.find((a) => a.provider === p);
+  const playing = profile.current_game_id ? gameById.get(profile.current_game_id) : null;
 
   /** Guarda en el teléfono (se ve al instante) y sube cuando haya conexión */
   function change(field: string, value: string) {
@@ -205,6 +206,15 @@ function ProfileForm({ profile }: { profile: Player }) {
           </View>
           <Text className="text-xs text-slate-400">{session!.user.email}</Text>
         </View>
+
+        {playing && (
+          <View className="mx-5 mt-4 gap-3 rounded-2xl bg-cyan-500/10 p-4">
+            <Pressy label={playing.title} onPress={() => router.push(`/game/${playing.id}`)}>
+              <Text className="text-center text-cyan-200">{tr('Jugando a')} <Text className="font-bold">{playing.title}</Text></Text>
+            </Pressy>
+            <Button title={tr('Dejar de jugar')} icon={Power} variant="ghost" onPress={() => change('playing', '')} />
+          </View>
+        )}
 
         <View className="mt-5">
           <Segmented options={TABS} value={tab} onChange={setTab} />
@@ -304,8 +314,8 @@ function ProfileForm({ profile }: { profile: Player }) {
                     <Text className="text-base font-bold text-white">{tr('Mostrar en línea')}</Text>
                     <Text className="text-xs leading-4 text-slate-400">
                       {isVisible
-                        ? tr('Los demás ven cuándo estás conectado.')
-                        : tr('Apareces desconectado para los demás.')}
+                        ? tr('Los demás ven cuándo estás conectado y a qué juegas.')
+                        : tr('Apareces desconectado y nadie ve a qué juegas.')}
                     </Text>
                   </View>
                   <Switch accessibilityLabel={tr('Mostrar en línea')} value={isVisible}

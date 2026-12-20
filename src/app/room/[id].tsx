@@ -28,7 +28,7 @@ import { friendlyError } from '@/lib/errors';
 import { readCache, writeCache } from '@/lib/local';
 import { muteRoom } from '@/lib/roomChat';
 import {
-  RENEW_DAYS, ROOM_DAYS, canRenew, deleteRoom, genreNames, getRoom, joinRoom, leaveRoom, removeRoomMember,
+  RENEW_DAYS, ROOM_DAYS, canRenew, deleteRoom, genreNames, getRoom, inviteToRoom, joinRoom, leaveRoom, removeRoomMember,
   ROOM_ICONS, renewRoom,
 } from '@/lib/rooms';
 import { checkSessionError } from '@/lib/session';
@@ -70,7 +70,8 @@ export default function RoomScreen() {
   const { session, profile, refreshProfile } = useAuth();
   const online = useOnline();
   const me = session!.user.id;
-  const unread = useAppData().roomUnread[id] ?? 0;
+  const { roomUnread, refresh } = useAppData();
+  const unread = roomUnread[id] ?? 0;
   const [busy, setBusy] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [inviting, setInviting] = useState(false);
@@ -331,10 +332,19 @@ export default function RoomScreen() {
       </View>
       {room && (
         <View style={{ position: 'absolute', right: 16, top: insets.top + 8 }}>
-          <FavoriteButton room={room} size={40} />
+          <FavoriteButton item={room} size={40} />
         </View>
       )}
-      {room && inviting && <InviteSheet room={room} visible onClose={() => setInviting(false)} />}
+      {room && inviting && (
+        <InviteSheet visible onClose={() => setInviting(false)}
+          intro={tr('Le llegará un mensaje para entrar en')} name={room.title}
+          exclude={room.people.map((p) => p.id)}
+          empty={tr('No tienes amigos fuera de esta sala a los que invitar.')}
+          send={async (friend) => {
+            await inviteToRoom(friend, room.id);
+            refresh(); // la invitación llega como mensaje: se descarga para verla en el chat
+          }} />
+      )}
       {room && editing && (
         <RoomForm room={room} price={room.price} onClose={() => setEditing(false)}
           onSaved={() => {

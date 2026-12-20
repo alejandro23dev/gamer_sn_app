@@ -59,7 +59,7 @@ export function clearCache(owner: string) {
   emit();
 }
 
-// restos del catálogo de juegos, que ya no existe
+// restos del catálogo de juegos con portadas (el de ahora va en cache)
 Object.keys(localStorage)
   .filter((k) => k.startsWith(`${PREFIX}records:`) && k.endsWith(':game'))
   .forEach((k) => localStorage.removeItem(k));

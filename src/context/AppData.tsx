@@ -6,6 +6,7 @@ import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { useSync } from '@/hooks/useSync';
 import { friendlyError } from '@/lib/errors';
+import { CATALOG, pullGames } from '@/lib/games';
 import { countUnseen, getNotifications } from '@/lib/inbox';
 import { countUnread, getOutbox, getRows, readCache, saveMessages } from '@/lib/local';
 import { overlayFriendships } from '@/lib/overlay';
@@ -16,9 +17,11 @@ import { readRoomUnread, type RoomUnread } from '@/lib/roomStore';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { syncNow } from '@/lib/sync';
-import type { AppNotification, Friendship, KnownPlayer, Message, Presence } from '@/lib/types';
+import type { AppNotification, Friendship, Game, KnownPlayer, Message, Presence } from '@/lib/types';
 
 type AppDataValue = {
+  /** el catálogo de juegos guardado en el teléfono, por id */
+  gameById: Map<string, Game>;
   friendships: Friendship[];
   /** amigos, solicitudes y contactos guardados en el teléfono */
   people: Map<string, KnownPlayer>;
@@ -48,6 +51,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const saved = useLocal(() => getRows<KnownPlayer>(owner, 'player'), owner);
   const presence = useLocal(() => readCache<Presence>(owner, 'presence') ?? {}, owner);
+  const games = useLocal(() => readCache<Game[]>(owner, CATALOG) ?? [], owner);
   const unread = useLocal(() => countUnread(owner), owner);
   const roomUnread = useLocal(() => readRoomUnread(owner), owner);
   const notifications = useLocal(() => getNotifications(owner), owner);
@@ -58,11 +62,13 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     owner,
   );
 
+  const gameById = useMemo(() => new Map(games.map((g) => [g.id, g])), [games]);
   // Sin conexión no se puede saber quién está en línea
   const people = useMemo(
     () => new Map(saved.map((p) => [p.id, {
       ...p,
       is_online: online && !!presence[p.id]?.is_online,
+      current_game_id: (online && presence[p.id]?.current_game_id) || null,
       last_online_at: presence[p.id]?.last_online_at ?? null,
     }])),
     [saved, presence, online],
@@ -85,6 +91,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     // primero se suben las acciones pendientes y luego se descarga lo nuevo
     const catchUp = () => syncNow(userId).then(refresh);
     catchUp();
+    pullGames(userId);
 
     // Presencia: un latido cada 30 s mientras la app está abierta
     let timers: ReturnType<typeof setInterval>[] = [];
@@ -175,7 +182,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   return (
     <AppDataContext.Provider
       value={{
-        friendships, people, unread, roomUnread, notifications, unseen, ready,
+        gameById, friendships, people, unread, roomUnread, notifications, unseen, ready,
         syncError: online ? syncError : null,
         refresh,
       }}>
