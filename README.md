@@ -392,7 +392,7 @@ publica.
 2. **Base de datos:** en `db.sql` busca `post_image_prefix()` y escribe esa misma `upload_base_url`. Después vuelve a ejecutar
    [db.sql](database/db.sql) en el SQL Editor (es repetible). Mientras ponga `TU-DOMINIO` no se acepta ninguna foto.
 3. **App:** en `.env` escribe `EXPO_PUBLIC_UPLOAD_URL=https://tu-dominio.com/players/` (la carpeta donde está `upload.php`).
-   Para las compilaciones de EAS, añade la misma variable en *expo.dev > Environment variables*. Sin ella la app deja
+   Para las compilaciones de tienda está en `eas.json` (`build.production.env`): si cambia, cámbiala en los dos sitios. Sin ella la app deja
    publicar solo texto. Como se añade `expo-image-picker` (código nativo), hay que **crear una versión nueva**
    (`eas build`); no basta con un `eas update`.
 4. **Limpieza:** en el cron del hosting, una vez al día: `php /ruta/a/hosting/cleanup.php`. Borra las fotos con más de 24 h que

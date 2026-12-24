@@ -1,6 +1,6 @@
 {
   "name": "gamer_sn_app",
-  "version": "1.0.11",
+  "version": "1.0.12",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/outfit": "^0.4.3",

@@ -22,6 +22,9 @@
     "production": {
       "distribution": "store",
       "environment": "production",
+      "env": {
+        "EXPO_PUBLIC_UPLOAD_URL": "https://avsoftwares.dev/players_images/"
+      },
       "autoIncrement": true,
       "android": {
         "buildType": "app-bundle"
