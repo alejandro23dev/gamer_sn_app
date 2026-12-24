@@ -31,6 +31,7 @@ import { tr } from '@/lib/i18n';
 import { POST_REPORT_REASONS, blockUser, reportPost } from '@/lib/moderation';
 import { deletePost, sharePost, type Post, type PostAuthor } from '@/lib/posts';
 import { colors } from '@/lib/theme';
+import { useWindow } from '@/lib/windows';
 
 /** Las chispas del corazón, del color de la app */
 const LIKE = colors.accent;
@@ -48,6 +49,7 @@ export const photoRatio = (width: number, height: number) =>
 /** La foto a pantalla completa */
 function Viewer({ url, onClose }: { url: string; onClose: () => void }) {
   const insets = useSafeAreaInsets();
+  useWindow(true);
   return (
     <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: '#000000f2' }}>

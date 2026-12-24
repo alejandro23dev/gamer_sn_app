@@ -215,8 +215,8 @@ teléfono y por cuenta; para volver a verlo hay que borrar los datos de la app o
 | Notificaciones | La primera vez, con una ventana que lo explica (`PushSetting.tsx`), y desde *Notificaciones* |
 | Galería | La primera vez, detrás del anterior, y de nuevo al tocar para añadir una foto si se dijo que no (`Permissions.tsx`) |
 
-Salen solo con la app a la vista: nunca con el splash, el recorrido, la elección de plataforma o un anuncio delante (`useFirstPermissions`
-en `src/app/_layout.tsx`). La galería **no usa un permiso del sistema**: se abre el selector de fotos de Android o iOS, que solo entrega
+Salen solo con la app a la vista: nunca con el splash, el recorrido, la elección de plataforma (`useFirstPermissions`
+en `src/app/_layout.tsx`) o un anuncio delante (`Dialog.tsx`). La galería **no usa un permiso del sistema**: se abre el selector de fotos de Android o iOS, que solo entrega
 la foto elegida, y la ventana es de la app. No añadas `READ_MEDIA_IMAGES`: Google Play rechaza las apps que lo piden sin ser una galería,
 y por eso está en `android.blockedPermissions`, junto a la cámara y el micrófono. En iOS las ventanas previas solo llevan *Continuar*,
 porque Apple rechaza las que ofrecen «Permitir» o «Ahora no» (norma 5.1.1).
@@ -552,7 +552,7 @@ con el siguiente mensaje de cualquiera de los dos. Mientras tanto se abre desde 
 ## Anuncios
 
 Solo los crea el administrador. Los PRO Player no los ven. Ocupan la pantalla completa y el usuario no
-puede cerrarlos: se van al terminar su tiempo, de 15 segundos como máximo.
+puede cerrarlos: se van solos a los 5 segundos.
 
 **Duran por visualizaciones, no por días.** Cada anuncio lleva un plan (`target_views`, 100 por defecto): no
 se retira hasta que lo han visto ese número de jugadores **distintos**, ya sea en un día o en un mes. Solo el
@@ -577,7 +577,7 @@ sigue ahí hasta terminar su tiempo.
 | --- | --- |
 | `video` | Enlace `https://` de un `.mp4` o `.m3u8`, mejor vertical de 1080×1920 |
 | `link_ios` / `link_android` | Opcionales: dirección `https://` que se abre en cada sistema (p. ej. su tienda). Vacía, en ese sistema no hay botón |
-| `time` | Segundos en pantalla, de 1 a 15. Si el video dura más, se corta |
+| `time` | Segundos en pantalla, de 1 a 5 (5 por defecto). Si el video dura más, se corta |
 | `target_views` | Jugadores distintos que tienen que verlo para que se retire (100 por defecto) |
 | `date_start` | Cuándo empieza a mostrarse (déjalo como está para publicarlo ya) |
 | `completed_at` | No tocar: se rellena solo al cumplir `target_views`. Vacío = sigue activo |
@@ -590,8 +590,12 @@ enlace `https://`, como los de `legal/videos/`, que se publican junto a las pág
 La app descarga el video antes de enseñarlo y lo reproduce desde el teléfono (`src/lib/adVideo.ts`): EAS
 Hosting no admite peticiones parciales (`Range`) y sin ellas iOS no reproduce desde internet. Si cambias un
 video, súbelo con otro nombre: el anterior ya está guardado en los teléfonos.
-**El anuncio no retiene al usuario:** el splash dura 1,2 s y espera al anuncio 2,5 s como máximo (`AD_WAIT` en
-`src/app/_layout.tsx`). Si el video no llega a tiempo se entra sin él, sigue bajando y sale la próxima vez que se abra la app.
+**El anuncio no retiene al usuario:** el splash dura 1,2 s y no espera a nada. Cuando ya han llegado las primeras
+publicaciones se pregunta si hay anuncio, el video se descarga entero por detrás, tarde lo que tarde, y solo entonces sale
+(`AdOverlay.tsx`). Los `.m3u8` no se pueden descargar: esos se reproducen desde internet. Espera a que la pantalla esté
+despejada: nunca sale encima de otra ventana, mientras se escribe ni con la app en segundo plano (`src/lib/windows.ts`), y las
+ventanas que salen solas esperan a que él se vaya. Cada `<Modal>` nuevo tiene que llamar a `useWindow(visible)`: iOS solo
+presenta uno a la vez.
 
 ## Errores
 

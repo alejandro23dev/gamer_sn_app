@@ -3,7 +3,7 @@ import * as Application from 'expo-application';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
@@ -27,7 +27,7 @@ import { tr } from '@/lib/i18n';
 
 // El splash nativo muestra la misma P, al mismo tamaño y en el mismo sitio: aquí cobra vida
 const SIZE = 200;
-/** Lo mínimo que se ve: lo justo para que se entienda la animación. Todo lo demás se reparte dentro */
+/** Lo que dura: lo justo para que se entienda la animación, que se reparte dentro. No espera a nada más */
 const DURATION = 1200;
 const PRESS_AT = 150;
 const PRESS_MS = 120;
@@ -64,14 +64,13 @@ function Echo({ delay, color }: { delay: number; color: string }) {
   );
 }
 
-export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
+export function AnimatedSplash({ onDone }: { onDone: () => void }) {
   const { height } = useWindowDimensions();
   const uid = useLogoId();
   const scale = useSharedValue(1);
   const play = useSharedValue(1);
   const glow = useSharedValue(0);
   const bar = useSharedValue(0);
-  const [minimumElapsed, setMinimumElapsed] = useState(false);
 
   useEffect(() => {
     // se encoge como un botón pulsado y rebota
@@ -82,13 +81,9 @@ export function AnimatedSplash({ ready, onDone }: { ready: boolean; onDone: () =
     glow.value = withDelay(PRESS_AT,
       withSequence(withTiming(1, { duration: 200 }), withRepeat(withTiming(0.55, { duration: 800 }), -1, true)));
     bar.value = withDelay(PRESS_AT, withTiming(1, { duration: DURATION - PRESS_AT - 100, easing: Easing.inOut(Easing.quad) }));
-    const timer = setTimeout(() => setMinimumElapsed(true), DURATION);
+    const timer = setTimeout(onDone, DURATION);
     return () => clearTimeout(timer);
-  }, [bar, glow, play, scale]);
-
-  useEffect(() => {
-    if (ready && minimumElapsed) onDone();
-  }, [ready, minimumElapsed, onDone]);
+  }, [bar, glow, play, scale, onDone]);
 
   const logo = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const triangle = useAnimatedStyle(() => ({ transform: [{ scale: play.value }] }));

@@ -13,6 +13,7 @@ import { announceLiked } from './postsLive';
 import { checkSessionError } from './session';
 import { supabase } from './supabase';
 import type { Player } from './types';
+import { openWindow } from './windows';
 
 /** Dónde está upload.php, con la barra final (EXPO_PUBLIC_UPLOAD_URL en .env). Vacío: no se pueden subir fotos */
 const UPLOAD_URL = (process.env.EXPO_PUBLIC_UPLOAD_URL ?? '').trim().replace(/\/*$/, '/').replace(/^\/$/, '');
@@ -129,7 +130,9 @@ export type PickedImage = { uri: string; width: number; height: number };
 
 /** Abre la galería. null si el jugador la cierra sin elegir */
 export async function pickImage(): Promise<PickedImage | null> {
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: false, exif: false });
+  const closed = openWindow(); // en iOS el selector va dentro de la app
+  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: false, exif: false })
+    .finally(closed);
   const asset = result.canceled ? null : result.assets[0];
   return asset ? { uri: asset.uri, width: asset.width, height: asset.height } : null;
 }

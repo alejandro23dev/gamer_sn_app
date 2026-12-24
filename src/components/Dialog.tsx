@@ -7,6 +7,7 @@ import Animated, { ZoomIn } from 'react-native-reanimated';
 import { Text } from './Text';
 import { Button } from './ui';
 import { tr } from '@/lib/i18n';
+import { useAdShowing, useWindow } from '@/lib/windows';
 
 type DialogOptions = {
   title: string;
@@ -34,6 +35,9 @@ export function showDialog(options: DialogOptions): Promise<boolean> {
 export function DialogHost() {
   const [queue, setQueue] = useState<Request[]>([]);
   const current = queue[0];
+  // con un anuncio delante, espera a que se vaya
+  const visible = !useAdShowing() && !!current;
+  useWindow(visible);
 
   useEffect(() => {
     present = (request) => setQueue((q) => [...q, request]);
@@ -51,7 +55,7 @@ export function DialogHost() {
   const tint = current?.danger ? '#f87171' : '#22d3ee';
 
   return (
-    <Modal visible={!!current} transparent animationType="fade" statusBarTranslucent onRequestClose={() => close(false)}>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => close(false)}>
       <View className="flex-1 items-center justify-center bg-black/75 px-8">
         {current && (
           <Animated.View entering={ZoomIn.duration(220)} style={{ width: '100%', maxWidth: 380 }}>

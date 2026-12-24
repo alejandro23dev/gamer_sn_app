@@ -1,5 +1,5 @@
 // Los permisos, siempre explicados antes con una ventana propia. Al entrar por primera vez salen uno detrás de otro, pero
-// solo con la app a la vista: nunca durante el recorrido ni encima de un anuncio (lo decide app/_layout.tsx).
+// solo con la app a la vista: nunca durante el recorrido (lo decide app/_layout.tsx) ni encima de un anuncio (Dialog.tsx).
 //
 // La galería: ni Android ni iOS necesitan un permiso del sistema para elegir una foto, porque la elige el jugador en el
 // selector del teléfono y la app solo recibe esa. Pedir el de toda la galería (READ_MEDIA_IMAGES) hace que Google Play

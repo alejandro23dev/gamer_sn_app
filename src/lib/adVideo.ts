@@ -19,14 +19,7 @@ async function download(url: string) {
   return video.uri;
 }
 
-/** La dirección desde la que se puede reproducir ya, sin descargar nada; null si aún no está */
-export function savedVideo(url: string): string | null {
-  if (url.includes('.m3u8')) return url;
-  const video = new File(folder, nameOf(url));
-  return video.exists ? video.uri : null;
-}
-
-/** Dirección desde la que reproducirlo. Dos peticiones a la vez comparten la descarga */
+/** Dirección desde la que reproducirlo, cuando ya está descargado del todo. Dos peticiones a la vez comparten la descarga */
 export function videoSource(url: string): Promise<string> {
   // una lista HLS apunta a otros archivos: esa se reproduce desde internet
   if (url.includes('.m3u8')) return Promise.resolve(url);

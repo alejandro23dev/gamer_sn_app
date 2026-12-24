@@ -9,6 +9,7 @@ import { Text } from './Text';
 import { Field, Pressy } from './ui';
 import { flag, type Option } from '@/lib/places';
 import { tr } from '@/lib/i18n';
+import { useWindow } from '@/lib/windows';
 
 export function Sheet({ visible, onClose, title, children }: {
   visible: boolean;
@@ -17,6 +18,7 @@ export function Sheet({ visible, onClose, title, children }: {
   children: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  useWindow(visible);
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#000000b3' }} behavior="padding">

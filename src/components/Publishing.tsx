@@ -9,6 +9,7 @@ import { PLAY, useLogoId } from './Logo';
 import { Text } from './Text';
 import { tr } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
+import { useWindow } from '@/lib/windows';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -50,6 +51,7 @@ function PlayLoader({ size }: { size: number }) {
 }
 
 export function Publishing({ visible }: { visible: boolean }) {
+  useWindow(visible);
   return (
     // el botón de atrás no la cierra: se está publicando
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>

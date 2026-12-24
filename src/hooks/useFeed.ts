@@ -5,6 +5,7 @@ import { AppState } from 'react-native';
 import { useOnline } from './useNetwork';
 import { useAuth } from '@/context/Auth';
 import { friendlyError } from '@/lib/errors';
+import { announceFirstPosts } from '@/lib/firstPosts';
 import { readCache, writeCache } from '@/lib/local';
 import { PAGE, likePost, playerPosts, randomPosts, refreshPosts, type Post } from '@/lib/posts';
 import { listenPosts } from '@/lib/postsLive';
@@ -143,6 +144,7 @@ export function useFeed() {
       started.current = owner;
       turn.current++; // lo que siga en camino ya no cuenta
       setReady(true);
+      announceFirstPosts(owner);
       setPosts(batch);
       setDone(batch.length < FIRST);
       setFresh([]);

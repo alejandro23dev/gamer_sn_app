@@ -5,7 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ShieldAlert } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
@@ -24,20 +24,14 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { useProGift } from '@/hooks/useProGift';
 import { useRequiredUpdate } from '@/hooks/useRequiredUpdate';
 import { SESSION_REPLACED, suspensionText } from '@/lib/errors';
+import { useFirstPosts } from '@/lib/firstPosts';
 import { useFontReady } from '@/lib/font';
 import { isPro } from '@/lib/pro';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
-import { colors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
-
-/** Lo máximo que se espera al anuncio antes de entrar sin él: alarga el splash, así que es poco */
-const AD_WAIT = 2500;
-
-/** `user`: para quién se ha decidido si hay anuncio. Se decide al entrar, no más tarde */
-type Entry = { user: string | null; ads: 'none' | 'loading' | 'ready' | 'shown' };
 
 function SetupRequired() {
   return (
@@ -55,8 +49,7 @@ function SetupRequired() {
 function Navigator() {
   const { session, profile } = useAuth();
   const [splash, setSplash] = useState(true);
-  // la animación del splash ha terminado; puede seguir puesto hasta que el anuncio lo tape
-  const [splashDone, setSplashDone] = useState(false);
+  const hideSplash = useCallback(() => setSplash(false), []);
   useNotifications();
   useProGift();
   const storeUrl = useRequiredUpdate();
@@ -65,32 +58,20 @@ function Navigator() {
   const blocked = !splash && !!storeUrl;
   const signedIn = !!session;
 
-  // El anuncio se prepara antes de enseñar la app: tras el splash, o tras iniciar sesión.
-  // Si al entrar no toca (PRO, recorrido o plataforma pendientes) ya no sale hasta la próxima vez
+  // Los anuncios no retrasan nada: se piden cuando ya han llegado las primeras publicaciones, y ahí se decide, una vez por
+  // apertura. Si entonces no toca (PRO, recorrido o plataforma pendientes) no hay anuncio hasta la próxima vez
   const userId = session?.user.id ?? null;
-  const noAds = !userId || !!storeUrl || tour.pending || (!!profile && (isPro(profile) || profile.platform === ''));
-  const [entry, setEntry] = useState<Entry>({ user: null, ads: 'none' });
-  if (entry.user !== userId && (noAds || !!profile)) setEntry({ user: userId, ads: noAds ? 'none' : 'loading' });
-  const waitingAds = !!userId && !storeUrl && (entry.user !== userId || entry.ads === 'loading');
-  // el anuncio está cargado pero aún se está fundiendo: lo de debajo no se quita todavía
-  const adFading = !storeUrl && entry.user === userId && entry.ads === 'ready';
-  if (splash && splashDone && !adFading) setSplash(false);
-  const adsReady = useCallback((hasAd: boolean) => setEntry((e) => {
-    if (hasAd) return e.ads === 'loading' ? { ...e, ads: 'ready' } : e;
-    return e.ads === 'none' ? e : { ...e, ads: 'none' }; // no había, o ya se ha visto entero
-  }), []);
-  const adShown = useCallback(() => setEntry((e) => (e.ads === 'ready' ? { ...e, ads: 'shown' } : e)), []);
+  const pro = !!profile && isPro(profile);
+  const postsReady = useFirstPosts(userId);
+  const [ads, setAds] = useState<{ user: string | null; on: boolean }>({ user: null, on: false });
+  if (postsReady && profile && ads.user !== userId) {
+    setAds({ user: userId, on: !storeUrl && !tour.pending && !pro && profile.platform !== '' });
+  }
+  const adsDone = useCallback(() => setAds((a) => ({ ...a, on: false })), []);
 
-  // los permisos se piden con la app ya a la vista: sin splash, recorrido, anuncio ni nada por elegir
-  useFirstPermissions(!!userId && !!profile?.platform && !splash && !storeUrl && !tour.pending
-    && entry.user === userId && entry.ads === 'none');
-
-  // si tarda demasiado se entra sin anuncio: nunca aparece de golpe más tarde
-  useEffect(() => {
-    if (!waitingAds) return;
-    const timeout = setTimeout(() => setEntry({ user: userId, ads: 'none' }), AD_WAIT);
-    return () => clearTimeout(timeout);
-  }, [waitingAds, userId]);
+  // los permisos se piden con la app ya a la vista: sin splash, recorrido ni nada por elegir. Con un anuncio delante, esperan
+  // a que se vaya (Dialog.tsx)
+  useFirstPermissions(!!userId && !!profile?.platform && !splash && !storeUrl && !tour.pending);
 
   // detrás del aviso se ve el inicio
   useEffect(() => {
@@ -142,19 +123,13 @@ function Navigator() {
       {!splash && session && !storeUrl && <PlatformGate />}
       {/* recorrido de bienvenida: la primera vez, y no se puede omitir */}
       {tour.active && <Tour userId={tour.userId} step={tour.step} />}
-      {/* al iniciar sesión no hay splash: esto tapa la app mientras llega el anuncio */}
-      {!splash && (waitingAds || adFading) && (
-        <View className="items-center justify-center bg-night" style={StyleSheet.absoluteFill}>
-          <ActivityIndicator size="large" color={colors.cyan} />
-        </View>
-      )}
-      {/* anuncios: con sesión iniciada y sin el recorrido a medias; los PRO no los ven */}
-      {!!userId && !storeUrl && entry.user === userId && entry.ads !== 'none' && (
-        <AdOverlay key={userId} hold={!splashDone} onReady={adsReady} onShown={adShown} />
+      {/* el anuncio se descarga por detrás y sale cuando está entero; los PRO no los ven */}
+      {!!userId && !storeUrl && ads.on && ads.user === userId && (
+        <AdOverlay key={userId} free={!splash && !tour.active && !pro} onDone={adsDone} />
       )}
       {blocked && <UpdateRequired storeUrl={storeUrl} />}
       <DialogHost />
-      {splash && <AnimatedSplash ready={!waitingAds} onDone={() => setSplashDone(true)} />}
+      {splash && <AnimatedSplash onDone={hideSplash} />}
     </View>
   );
 }
