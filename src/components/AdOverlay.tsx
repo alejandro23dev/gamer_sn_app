@@ -217,7 +217,7 @@ function AdWindow({ ad, free, onDone }: { ad: Ad; free: boolean; onDone: () => v
 }
 
 /**
- * Se monta cuando ya se ven las publicaciones. `free`: no hay nada de la app por delante (splash, recorrido…).
+ * Se monta cuando ya se ven las publicaciones, y solo si el jugador no es PRO: a un PRO no se le buscan anuncios. `free`: no hay nada de la app por delante (splash, recorrido…).
  * `onDone`: se acabó, haya habido anuncio o no.
  */
 export function AdOverlay({ free, onDone }: { free: boolean; onDone: () => void }) {
@@ -227,6 +227,7 @@ export function AdOverlay({ free, onDone }: { free: boolean; onDone: () => void 
     let cancelled = false;
     (async () => {
       const { data } = await supabase.rpc('active_video_ads');
+      if (cancelled) return; // se ha hecho PRO o ha salido: no se descarga nada
       const next = (data as Ad[] | null)?.[0];
       // sin límite de tiempo: nadie está esperando. Si falla, no hay anuncio hasta la próxima vez
       const ready = next && { ...next, video: await videoSource(next.video) };

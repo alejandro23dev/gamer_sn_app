@@ -123,9 +123,9 @@ function Navigator() {
       {!splash && session && !storeUrl && <PlatformGate />}
       {/* recorrido de bienvenida: la primera vez, y no se puede omitir */}
       {tour.active && <Tour userId={tour.userId} step={tour.step} />}
-      {/* el anuncio se descarga por detrás y sale cuando está entero; los PRO no los ven */}
-      {!!userId && !storeUrl && ads.on && ads.user === userId && (
-        <AdOverlay key={userId} free={!splash && !tour.active && !pro} onDone={adsDone} />
+      {/* el anuncio se descarga por detrás y sale cuando está entero. Para un PRO ni se busca; si se hace PRO entre medias, se deja */}
+      {!!userId && !storeUrl && !pro && ads.on && ads.user === userId && (
+        <AdOverlay key={userId} free={!splash && !tour.active} onDone={adsDone} />
       )}
       {blocked && <UpdateRequired storeUrl={storeUrl} />}
       <DialogHost />
