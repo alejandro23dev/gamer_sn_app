@@ -9,7 +9,7 @@ import { Avatar } from '@/components/Avatar';
 import { showDialog } from '@/components/Dialog';
 import { MessageInput } from '@/components/MessageInput';
 import { PostCard } from '@/components/PostCard';
-import { RowsSkeleton } from '@/components/Skeleton';
+import { PostsSkeleton } from '@/components/PostsSkeleton';
 import { Text } from '@/components/Text';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useOnline } from '@/hooks/useNetwork';
@@ -118,7 +118,7 @@ export default function PostScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ErrorNote message={error} />
         {post === undefined ? (
-          <RowsSkeleton count={3} />
+          <PostsSkeleton count={1} />
         ) : post === null ? (
           <Empty icon={Newspaper} text={tr('Esta publicación ya no está disponible.')} />
         ) : (

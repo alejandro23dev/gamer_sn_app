@@ -9,7 +9,7 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { Divider, Stories } from '@/components/Feed';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { PostCard } from '@/components/PostCard';
-import { RowsSkeleton } from '@/components/Skeleton';
+import { PostsSkeleton } from '@/components/PostsSkeleton';
 import { StatusSheet } from '@/components/StatusSheet';
 import { Text } from '@/components/Text';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
@@ -99,13 +99,13 @@ export default function Home() {
             <Divider label={tr('Publicaciones')} />
 
             {wall.loading ? (
-              <RowsSkeleton count={3} />
+              <PostsSkeleton />
             ) : wall.posts.length ? (
               wall.posts.map((post, i) => (
                 <PostCard key={post.id} post={post} index={i} online={isOnline(post.author.id)} onLike={postActions.like}
                   onDeleted={postActions.remove} onBlocked={postActions.removeBy} />
               ))
-            ) : (
+            ) : !wall.error && (
               <Empty icon={Newspaper} text={tr('Todavía no hay publicaciones. Sé el primero en publicar algo.')} />
             )}
             {wall.loadingMore && <View className="py-4"><ActivityIndicator color="#fff" /></View>}

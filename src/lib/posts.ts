@@ -60,21 +60,32 @@ async function call<T>(request: PromiseLike<{ data: unknown; error: { message: s
   }
 }
 
+/** Lo máximo que se espera una lista. Una petición puede quedarse sin respuesta ni error (pasa al abrir la app): sin esto, para siempre */
+const LIST_TIMEOUT = 15000;
+
+function limited<T>(request: Promise<T>) {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Network request failed')), LIST_TIMEOUT);
+  });
+  return Promise.race([request, late]).finally(() => clearTimeout(timer));
+}
+
 /**
  * El muro: `limit` publicaciones al azar, con más papeletas para lo que te puede interesar (algortimo_publicaciones.txt).
  * `exclude`: las que ya están en pantalla; `seen`: las que viste otras veces. Si llegan menos de `limit`, no quedan más
  */
 export const randomPosts = (exclude: string[], seen: string[], limit: number) =>
-  call<Post[]>(supabase.rpc('random_posts', { p_exclude: exclude, p_seen: seen, p_limit: limit }));
+  limited(call<Post[]>(supabase.rpc('random_posts', { p_exclude: exclude, p_seen: seen, p_limit: limit })));
 
 /** Cómo están ahora estas publicaciones (hasta 200). Las que no vuelven ya no se pueden ver */
-export const refreshPosts = (ids: string[]) => call<Post[]>(supabase.rpc('refresh_posts', { p_ids: ids }));
+export const refreshPosts = (ids: string[]) => limited(call<Post[]>(supabase.rpc('refresh_posts', { p_ids: ids })));
 
 /** Una página de las de un jugador, de la más nueva a la más antigua. Para la siguiente, la última que ya se tiene */
 export const playerPosts = (user: string, after?: Post) =>
-  call<Post[]>(supabase.rpc('player_posts', {
+  limited(call<Post[]>(supabase.rpc('player_posts', {
     p_user: user, p_before: after?.created_at ?? null, p_before_id: after?.id ?? null, p_limit: PAGE,
-  }));
+  })));
 
 /** null: ya no existe o no puedes verla */
 export const getPost = (id: string) => call<Post | null>(supabase.rpc('get_post', { p_id: id }));

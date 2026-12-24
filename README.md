@@ -568,7 +568,7 @@ su oportunidad y no se le agobie con el mismo (con un solo anuncio activo, esa h
 visto (`views`). La vista `ad_user_stats` resume por jugador cuántos anuncios distintos ha visto
 (`ads_seen`) y cuántas veces en total (`total_views`); el panel lo muestra en la ficha de cada usuario.
 
-Son **solo video, sin texto**. Se crean desde el panel de administración pegando el enlace del video, o en
+Son **solo video, sin texto**. Se crean desde el panel de administración, escribiendo el nombre del archivo del video, o en
 *Table Editor > ads > Insert row*. Pueden llevar un enlace para iPhone y
 otro para Android: tocar en cualquier parte del anuncio o en el botón **Visitar** abre el del teléfono; el anuncio
 sigue ahí hasta terminar su tiempo.
@@ -582,9 +582,10 @@ sigue ahí hasta terminar su tiempo.
 | `date_start` | Cuándo empieza a mostrarse (déjalo como está para publicarlo ya) |
 | `completed_at` | No tocar: se rellena solo al cumplir `target_views`. Vacío = sigue activo |
 
-Los videos propios van en `legal/videos/` y se publican junto a las páginas legales (ver
-[Política de privacidad](#política-de-privacidad-y-eliminación-de-cuenta)); quedan en
-`https://nexo-gamer.expo.app/videos/<archivo>.mp4`.
+Los videos se suben a la carpeta `players_anounces` de tu hosting y quedan en
+`https://avsoftwares.dev/players_anounces/<archivo>.mp4`, la dirección que el panel ya trae escrita. También vale cualquier otro
+enlace `https://`, como los de `legal/videos/`, que se publican junto a las páginas legales (ver
+[Política de privacidad](#política-de-privacidad-y-eliminación-de-cuenta)) en `https://nexo-gamer.expo.app/videos/<archivo>.mp4`.
 
 La app descarga el video antes de enseñarlo y lo reproduce desde el teléfono (`src/lib/adVideo.ts`): EAS
 Hosting no admite peticiones parciales (`Range`) y sin ellas iOS no reproduce desde internet. Si cambias un

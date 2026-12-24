@@ -25,7 +25,7 @@ export function Bone({ w = '100%', h, r = 10, style }: {
 }
 
 /** Sin conexión no tiene sentido fingir que se está cargando */
-function Loader({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+export function Loader({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const online = useOnline();
   if (!online) return <Empty icon={WifiOff} text={tr('Sin conexión y todavía no hay datos guardados.')} />;
   return <View accessible accessibilityLabel={tr('Cargando')} style={style}>{children}</View>;

@@ -63,6 +63,8 @@ const SAVED = 'posts-all';
 const MAX_SAVED = 15;
 /** Con la app este rato en segundo plano, al volver salen otras */
 const STALE_MS = 30 * 60_000;
+/** Si las primeras no llegan, cada cuánto se vuelven a pedir (después, siempre como la última) */
+const RETRY_MS = [3000, 5000, 10000, 20000];
 /** Avisos de publicaciones nuevas que se recuerdan */
 const MAX_FRESH = 20;
 
@@ -102,8 +104,10 @@ export function useFeed() {
   const [fresh, setFresh] = useState<string[]>([]);
   const turn = useRef(0);
   const asking = useRef(false);
-  const started = useRef(''); // la cuenta para la que ya se ha hecho el primer sorteo
+  const started = useRef(''); // la cuenta para la que ya han llegado las primeras
+  const [ready, setReady] = useState(false); // lo mismo, para dibujar
   const shown = useRef<Post[]>([]);
+  const current = useRef(owner); // para no enseñar lo que pidió otra cuenta
 
   // al cambiar de cuenta se empieza de cero (se ajusta al dibujar, sin esperar a un efecto)
   const [account, setAccount] = useState(owner);
@@ -111,6 +115,7 @@ export function useFeed() {
     setAccount(owner);
     setPosts([]);
     setLoaded(false);
+    setReady(false);
     setDone(false);
     setFresh([]);
     setError(null);
@@ -119,6 +124,9 @@ export function useFeed() {
   useEffect(() => {
     shown.current = posts;
   }, [posts]);
+  useEffect(() => {
+    current.current = owner;
+  }, [owner]);
 
   /** Un sorteo nuevo desde el principio */
   const reload = useCallback(async () => {
@@ -126,10 +134,15 @@ export function useFeed() {
     const saved = () => setPosts((current) => (current.length ? current : readCache<Post[]>(owner, SAVED) ?? []));
     if (!online) return saved();
     const mine = ++turn.current;
+    // de las primeras puede haber varias peticiones a la vez: vale la que llegue antes. Después, la última que se pidió
+    const first = started.current !== owner;
+    const late = () => current.current !== owner || (first ? started.current === owner : mine !== turn.current);
     try {
       const batch = apart(await randomPosts([], readSeen(owner), FIRST));
-      if (mine !== turn.current) return; // se ha pedido otro después
+      if (late()) return;
       started.current = owner;
+      turn.current++; // lo que siga en camino ya no cuenta
+      setReady(true);
       setPosts(batch);
       setDone(batch.length < FIRST);
       setFresh([]);
@@ -138,7 +151,7 @@ export function useFeed() {
       writeCache(owner, SAVED, batch);
     } catch (e) {
       checkSessionError(e);
-      if (mine !== turn.current) return;
+      if (late()) return;
       saved();
       setError(friendlyError(e));
     }
@@ -162,6 +175,21 @@ export function useFeed() {
     else reload();
   }, [owner, refresh, reload]);
   useFocusEffect(enter);
+
+  // Al abrir la app la primera petición puede perderse sin dar error: se insiste hasta que lleguen
+  useEffect(() => {
+    if (ready || !online || !owner) return;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      timer = setTimeout(() => {
+        reload();
+        wait();
+      }, RETRY_MS[Math.min(tries++, RETRY_MS.length - 1)]);
+    };
+    wait();
+    return () => clearTimeout(timer);
+  }, [ready, online, owner, reload]);
 
   // Al volver a la app: tras un rato, otras; si no, puede haberse perdido algún aviso en vivo
   const left = useRef(0);

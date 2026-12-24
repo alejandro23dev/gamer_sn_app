@@ -5,7 +5,7 @@ import { Newspaper, Plus } from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
 
 import { PostCard } from './PostCard';
-import { RowsSkeleton } from './Skeleton';
+import { PostsSkeleton } from './PostsSkeleton';
 import { Button, Empty, ErrorNote } from './ui';
 import type { usePlayerPosts } from '@/hooks/useFeed';
 import { useOnline } from '@/hooks/useNetwork';
@@ -27,7 +27,7 @@ export function PostList({ wall, mine, online, onBlocked }: {
     <View className="pt-5">
       <ErrorNote message={error} />
       {wall.loading ? (
-        <RowsSkeleton count={3} />
+        <PostsSkeleton />
       ) : wall.posts.length ? (
         wall.posts.map((post, i) => (
           <PostCard key={post.id} post={post} index={i} online={online} inProfile onLike={wall.like} onDeleted={wall.remove}
