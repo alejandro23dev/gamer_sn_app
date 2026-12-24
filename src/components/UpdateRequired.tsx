@@ -2,10 +2,11 @@
 // Va por encima de la app, que se ve desenfocada detrás.
 import { BlurView } from 'expo-blur';
 import { Download } from 'lucide-react-native';
-import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { showDialog } from './Dialog';
+import { Text } from './Text';
 import { Button } from './ui';
 import { colors } from '@/lib/theme';
 import { tr } from '@/lib/i18n';

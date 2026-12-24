@@ -1,9 +1,10 @@
 // Alertas propias de la app, en lugar de las del sistema
 import { Info, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Modal, Text, View } from 'react-native';
+import { Modal, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
+import { Text } from './Text';
 import { Button } from './ui';
 import { tr } from '@/lib/i18n';
 

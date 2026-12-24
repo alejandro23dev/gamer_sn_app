@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
 import { KeyRound, Mail, MailCheck, RefreshCw, Send, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
 import { CodeInput } from '@/components/CodeInput';
 import { showDialog } from '@/components/Dialog';
+import { Text } from '@/components/Text';
 import { Button, ErrorNote, Field, PasswordField, TextLink } from '@/components/ui';
 import { useCountdown } from '@/hooks/useCountdown';
 import { AuthCodeError, friendlyError } from '@/lib/errors';

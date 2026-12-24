@@ -6,7 +6,7 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,6 +18,7 @@ import { ReportRoom } from '@/components/ReportRoom';
 import { RoomCard } from '@/components/RoomCard';
 import { RoomForm } from '@/components/RoomForm';
 import { RoomSkeleton, RowsSkeleton } from '@/components/Skeleton';
+import { Text } from '@/components/Text';
 import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';

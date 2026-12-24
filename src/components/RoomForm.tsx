@@ -1,11 +1,12 @@
 // Panel para crear una sala o configurar la tuya. Se monta solo mientras está abierto
 import { Check, DoorOpen, PenLine } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { RoomCard } from './RoomCard';
 import { RoomPromotion } from './RoomPromotion';
 import { Sheet } from './Sheet';
+import { Text, TextInput } from './Text';
 import { Button, ErrorNote, Field, Pressy, Section, Segmented } from './ui';
 import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';

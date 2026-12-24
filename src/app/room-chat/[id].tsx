@@ -2,7 +2,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Bell, BellOff, MessageCircle, Pencil, Reply, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { AppState, FlatList, KeyboardAvoidingView, Text, TextInput, View } from 'react-native';
+import { AppState, FlatList, KeyboardAvoidingView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatNotice } from '@/components/ChatNotice';
@@ -13,6 +13,7 @@ import type { Quote } from '@/components/ReplyQuote';
 import { ReportRoom } from '@/components/ReportRoom';
 import { RoomArt } from '@/components/RoomArt';
 import { ChatSkeleton } from '@/components/Skeleton';
+import { Text } from '@/components/Text';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
@@ -26,6 +27,7 @@ import { newId } from '@/lib/id';
 import { enqueue } from '@/lib/local';
 import { dismissRoom, isActiveChat, setActiveChat } from '@/lib/notifications';
 import type { Bubble } from '@/lib/overlay';
+import { isPro } from '@/lib/pro';
 import {
   ROOM_MAX, ROOM_PAGE, fetchRoomChat, markRoomRead, muteRoom, overlayRoomMessages,
 } from '@/lib/roomChat';
@@ -59,6 +61,8 @@ export default function RoomChat() {
   );
   const info = useCached(`room:${id}`, async () => ({ room: await getRoom(id) }));
   const room: RoomDetail | null = info.data?.room ?? null;
+  // los mensajes no dicen quién es PRO: sale de los miembros de la sala
+  const pros = useMemo(() => new Set(room?.people.filter(isPro).map((p) => p.id)), [room]);
   const online = useOnline();
   const [muting, setMuting] = useState(false);
   const [muteError, setMuteError] = useState<string | null>(null);
@@ -306,6 +310,7 @@ export default function RoomChat() {
               <ChatRow item={item} quote={quotes.get(item.key) ?? null} newest={index === 0}
                 // el nombre solo en el primero de cada tanda (la lista va del más nuevo al más antiguo)
                 showAuthor={!item.mine && bubbles[index + 1]?.author?.id !== item.author?.id}
+                authorPro={!!item.author && pros.has(item.author.id)}
                 canReply={canWrite} onReply={onReply} onSelect={onSelect} onJump={onJump} />
             )}
           />

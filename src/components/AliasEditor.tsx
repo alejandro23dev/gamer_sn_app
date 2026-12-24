@@ -2,9 +2,10 @@
 // un nombre a medio escribir quedaría bloqueado un mes: hay que pulsar el botón y confirmar.
 import { AtSign, Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { showDialog } from './Dialog';
+import { Text } from './Text';
 import { Button, Field } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';

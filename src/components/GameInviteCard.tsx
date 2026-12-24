@@ -1,9 +1,10 @@
 // Invitación a jugar dentro del chat: el dibujo del juego, el texto y un botón que lo abre
 import { router } from 'expo-router';
 import { Gamepad2 } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { GameBanner } from './GameArt';
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { useAppData } from '@/context/AppData';
 import { colors } from '@/lib/theme';

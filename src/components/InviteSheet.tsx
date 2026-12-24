@@ -1,10 +1,11 @@
 // Invitar a un amigo a una sala o a jugar, desde la pantalla de la sala o del juego
 import { Check, Send, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { PlayerRow } from './PlayerRow';
 import { Sheet } from './Sheet';
+import { Text } from './Text';
 import { Empty, ErrorNote, Pressy } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
@@ -15,7 +16,7 @@ import { checkSessionError } from '@/lib/session';
 import type { Player } from '@/lib/types';
 import { tr } from '@/lib/i18n';
 
-export function InviteSheet({ visible, onClose, intro, name, empty, exclude = [], send }: {
+export function InviteSheet({ visible, onClose, intro, name, empty, exclude = [], send, title, action, doing }: {
   visible: boolean;
   onClose: () => void;
   /** lo que va a recibir, seguido del nombre de la sala o del juego */
@@ -27,6 +28,10 @@ export function InviteSheet({ visible, onClose, intro, name, empty, exclude = []
   exclude?: string[];
   /** el servidor comprueba que sois amigos, que puedes invitar y los límites de envío */
   send: (friend: string) => Promise<void>;
+  /** por defecto, «Invitar a un amigo» con el botón «Invitar» */
+  title?: string;
+  action?: string;
+  doing?: string;
 }) {
   const { session } = useAuth();
   const { friendships, people } = useAppData();
@@ -57,7 +62,7 @@ export function InviteSheet({ visible, onClose, intro, name, empty, exclude = []
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={tr('Invitar a un amigo')}>
+    <Sheet visible={visible} onClose={onClose} title={title ?? tr('Invitar a un amigo')}>
       <Text className="px-5 pb-2 text-sm text-slate-400">
         {intro} <Text className="font-bold text-slate-200">{name}</Text>.
       </Text>
@@ -75,7 +80,7 @@ export function InviteSheet({ visible, onClose, intro, name, empty, exclude = []
                     {done ? <Check size={16} color="#6ee7b7" /> : <Send size={16} color="#fff" />}
                     <View>
                       <Text className={`text-sm font-bold ${done ? 'text-emerald-200' : 'text-white'}`}>
-                        {done ? tr('Enviada') : sending === friend.id ? tr('Enviando…') : tr('Invitar')}
+                        {done ? tr('Enviada') : sending === friend.id ? (doing ?? tr('Enviando…')) : (action ?? tr('Invitar'))}
                       </Text>
                     </View>
                   </Pressy>

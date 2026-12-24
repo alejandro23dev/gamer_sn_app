@@ -3,7 +3,7 @@ import { GpChip } from '@/components/Gp';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Check, Clock, MessageCircle, UserMinus, UserPlus, UserX } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { AccountCard } from '@/components/AccountCard';
@@ -11,10 +11,10 @@ import { Avatar } from '@/components/Avatar';
 import { showDialog } from '@/components/Dialog';
 import { GameBanner } from '@/components/GameArt';
 import { PlatformBadge, platformOf } from '@/components/platforms';
-import { headsetReach } from '@/components/Headset';
 import { usePlayerStatus } from '@/components/PlayerRow';
 import { SafetyActions } from '@/components/SafetyActions';
 import { PlayerSkeleton } from '@/components/Skeleton';
+import { Text } from '@/components/Text';
 import { Background, Button, Empty, ErrorNote, Header, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
@@ -83,8 +83,7 @@ export default function PlayerScreen() {
           : <PlayerSkeleton />)}
         {player && (
           <>
-            {/* los auriculares (en línea) sobresalen por encima del avatar: se les deja sitio para que el ScrollView no los recorte */}
-            <Animated.View entering={ZoomIn.duration(300)} style={{ alignItems: 'center', gap: 8, paddingTop: online && player.is_online ? headsetReach(110) : 0 }}>
+            <Animated.View entering={ZoomIn.duration(300)} style={{ alignItems: 'center', gap: 8 }}>
               <Avatar icon={player.avatar_icon} color={player.avatar_color} size={110} online={online && player.is_online} player={player} />
               <View className="flex-row items-center gap-2 px-6">
                 <Text className="shrink text-3xl font-black text-white" numberOfLines={1}>{player.alias}</Text>

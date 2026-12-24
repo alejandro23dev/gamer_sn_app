@@ -57,3 +57,9 @@ supabase/.temp/
 /anounces_videos/
 # los videos de anuncios se publican desde aquí, pero no van a GitHub
 /legal/videos/
+
+# hosting de imágenes: la configuración (con la clave), los contadores y las fotos de los jugadores no se suben
+/hosting/config.php
+/hosting/data/
+/hosting/uploads/*
+!/hosting/uploads/.htaccess

@@ -1,9 +1,10 @@
 // La tarjeta de un juego: sus colores, su nombre dentro y un resplandor de su color
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { GameColors } from './GameColors';
 import { GoldBorder } from './GoldBorder';
+import { Text } from './Text';
 import { cardShadow } from '@/lib/theme';
 import type { Game } from '@/lib/types';
 
@@ -16,9 +17,9 @@ const ROOM = 0.84; // lo que puede ocupar el nombre, respecto al ancho
 const LEADING = 1.06;
 const TALLEST = 0.56; // lo más alto que puede ser el nombre entero
 
-/** Ancho aproximado de una línea respecto al tamaño de su letra, en negrita y mayúsculas */
+/** Ancho aproximado de una línea respecto al tamaño de su letra, en Outfit negra y mayúsculas */
 const lineWidth = (line: string) => [...line.toUpperCase()].reduce(
-  (sum, c) => sum + (/[I1.,:;'’!| ]/.test(c) ? 0.4 : /[MW]/.test(c) ? 0.98 : 0.72), 0);
+  (sum, c) => sum + (/[I1.,:;'’!| ]/.test(c) ? 0.36 : /[2-9BCEFJLPRSTZ-]/.test(c) ? 0.67 : c === 'W' ? 1.02 : c === 'M' ? 0.87 : 0.78), 0);
 
 /** Todas las formas de repartir las palabras en líneas */
 function splits(words: string[], max = 4): string[][] {
@@ -47,15 +48,29 @@ function fitTitle(title: string) {
   return best.lines.map((line, i) => ({ line, size: sizes[i] * shrink }));
 }
 
-export function GameCard({ game, width }: { game: GameLook; width: number }) {
+/** El color del juego oscurecido: con cualquier color de juego el nombre en blanco se lee igual */
+function solid(accent: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt((/^#[0-9a-f]{6}$/i.test(accent) ? accent : '#6366f1').slice(i, i + 2), 16));
+  const mix = (c: number, dark: number) => Math.round(c * 0.5 + dark * 0.5).toString(16).padStart(2, '0');
+  return `#${mix(r, 5)}${mix(g, 6)}${mix(b, 15)}`;
+}
+
+/** `flat`: un solo color liso, sin degradados ni resplandor (la lista de Juegos) */
+export function GameCard({ game, width, flat }: { game: GameLook; width: number; flat?: boolean }) {
   const height = width * GAME_RATIO;
   const radius = width * 0.1;
   const title = fitTitle(game.title);
   const card = (
     <View style={[StyleSheet.absoluteFill, { borderRadius: game.is_goty ? 0 : radius, overflow: 'hidden' }]}>
-      <GameColors title={game.title} accent={game.accent_color} />
-      {/* oscurece la parte de abajo, para que el nombre se lea con cualquier color */}
-      <LinearGradient colors={['#05060f00', '#05060f80', '#05060fcc']} locations={[0.35, 0.75, 1]} style={StyleSheet.absoluteFill} />
+      {flat ? (
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: solid(game.accent_color) }]} />
+      ) : (
+        <>
+          <GameColors title={game.title} accent={game.accent_color} />
+          {/* oscurece la parte de abajo, para que el nombre se lea con cualquier color */}
+          <LinearGradient colors={['#05060f00', '#05060f80', '#05060fcc']} locations={[0.35, 0.75, 1]} style={StyleSheet.absoluteFill} />
+        </>
+      )}
       <View className="flex-1 items-center justify-end" style={{ paddingBottom: width * 0.08 }}>
         {title.map(({ line, size }, i) => (
           <Text key={i} className="text-center font-black uppercase text-white" allowFontScaling={false} numberOfLines={1}
@@ -72,7 +87,7 @@ export function GameCard({ game, width }: { game: GameLook; width: number }) {
     </View>
   );
   return (
-    <View style={{ width, height, borderRadius: radius, boxShadow: cardShadow(game.accent_color) }}>
+    <View style={{ width, height, borderRadius: radius, boxShadow: flat ? undefined : cardShadow(game.accent_color) }}>
       {game.is_goty ? <GoldBorder radius={radius}>{card}</GoldBorder> : card}
     </View>
   );

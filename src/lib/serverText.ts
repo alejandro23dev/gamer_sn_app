@@ -7,11 +7,12 @@ import type { AppNotification } from './types';
 export const isDeletedContent = (content: string) =>
   content === '🚫 Mensaje eliminado' || content === tr('🚫 Mensaje eliminado');
 
-/** Mensajes que escribe el servidor: los de invitar a una sala o a jugar y el de un mensaje borrado */
+/** Mensajes que escribe el servidor: los de invitar a una sala o a jugar, el de enviar una publicación y el de un mensaje borrado */
 export function localizeContent(content: string) {
   // la invitación lleva debajo el enlace directo: en vistas previas y avisos solo va el texto
   const invite = parseInvite(content);
   if (invite) {
+    if (invite.kind === 'post') return tr('Te comparto una publicación de «{name}»', { name: invite.title });
     return invite.kind === 'room'
       ? tr('¡Te invito a la sala «{room}»!', { room: invite.title })
       : tr('¡Te invito a jugar a {game}!', { game: invite.title });

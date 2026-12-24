@@ -1,5 +1,7 @@
 import { Hexagon } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+
+import { Text } from './Text';
 
 const GOLD = '#fbbf24';
 

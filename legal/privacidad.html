@@ -10,7 +10,7 @@
 <main>
   <p class="marca">PLAYERS</p>
   <h1>Política de privacidad</h1>
-  <p class="fecha">Última actualización: 20 de diciembre de 2026 · <a href="#english">English version</a></p>
+  <p class="fecha">Última actualización: 24 de diciembre de 2026 · <a href="#english">English version</a></p>
 
   <p>Esta política explica qué datos trata la aplicación <strong>Players</strong>, para qué los usa,
     con quién los comparte y cómo puedes borrarlos. Contacto para cualquier cuestión de privacidad:
@@ -20,7 +20,7 @@
   <ul>
     <li><strong>Cuenta:</strong> correo electrónico y contraseña (se guarda cifrada, no podemos leerla).</li>
     <li><strong>Perfil:</strong> alias y su historial de cambios, avatar elegido, frase de perfil y plataforma
-      principal. Opcionalmente, país e idiomas. La app no pide tu nombre real ni permite subir fotos.</li>
+      principal. Opcionalmente, país e idiomas. La app no pide tu nombre real; el avatar se elige entre los personajes de la app.</li>
     <li><strong>Cuentas de juego (opcional):</strong> código o enlace de Steam, gamertag de Xbox y Online ID
       de PlayStation que tú escribas.</li>
     <li><strong>Actividad social:</strong> mensajes de chat (con amigos y en las salas), amigos y solicitudes, usuarios bloqueados,
@@ -28,6 +28,10 @@
       estás jugando y cuándo estuviste en línea.</li>
     <li><strong>Salas:</strong> el nombre, la descripción, los tipos de juegos, los colores y la privacidad que
       pongas en las salas que crees.</li>
+    <li><strong>Publicaciones:</strong> el texto, la foto (una como máximo, solo si decides adjuntarla), los «Me gusta» y los
+      comentarios. Las fotos se guardan en nuestro propio servidor, no en Supabase; las reducimos y las volvemos a
+      guardar como JPG, de modo que no conservan datos de ubicación de la cámara. Las publicaciones, con su foto, las ven los demás
+      usuarios registrados (salvo los que hayan bloqueado a su autor o haya bloqueado él).</li>
     <li><strong>Eventos:</strong> el título, el juego, el color, el día y la hora de los eventos que crees, a qué amigos
       invitas y si cada invitado acepta o rechaza. Su organizador y sus invitados lo ven todo. Los usuarios con PRO Player
       pueden ver además el título, el juego, la fecha, el organizador y cuántos van de los próximos eventos, pero no quiénes
@@ -36,11 +40,21 @@
       notificaciones recientes y qué anuncios se te han mostrado.</li>
     <li><strong>Moderación:</strong> si reportas a un usuario, se guarda el motivo, tu comentario y una copia
       de los últimos 30 mensajes entre ambos. Si reportas una sala, se guarda el motivo, tu comentario, su nombre y
-      descripción y una copia de los últimos 30 mensajes de su chat.</li>
+      descripción y una copia de los últimos 30 mensajes de su chat. Si reportas una publicación, se guarda el motivo, tu
+      comentario y una copia de su texto y de su foto.</li>
     <li><strong>Datos técnicos:</strong> identificador de notificaciones del teléfono, identificador de la
       sesión activa y, al enviarte correos con códigos, tu dirección IP para evitar abusos.</li>
   </ul>
-  <p>No accedemos a tu ubicación, contactos, cámara, micrófono, fotos ni archivos, y no usamos servicios de
+  <h3 id="permisos">Permisos del teléfono</h3>
+  <ul>
+    <li><strong>Galería (opcional):</strong> solo para añadir una foto a una publicación. Antes de abrirla te lo preguntamos en la app.
+      La foto la eliges tú en el selector del propio teléfono (Android o iOS), y la app recibe únicamente esa: no pide permiso para
+      ver toda tu galería, ni la recorre, ni puede ver las demás fotos. Si dices que no, puedes seguir publicando texto, y te lo
+      volveremos a preguntar solo si tocas para añadir una foto.</li>
+    <li><strong>Notificaciones (opcional):</strong> para avisarte de mensajes, solicitudes, eventos y de cuándo juegan tus amigos. No se
+      usan para publicidad. Puedes activarlas o quitarlas cuando quieras en los Ajustes del teléfono; la app funciona igual sin ellas.</li>
+  </ul>
+  <p>No accedemos a tu ubicación, contactos, cámara, micrófono ni calendario, ni a otros archivos del teléfono, y no usamos servicios de
     publicidad ni de analítica de terceros. Los anuncios que aparecen en la app los publicamos nosotros y no
     se basan en tu perfil.</p>
 
@@ -52,6 +66,9 @@
     <li>Enviarte correos necesarios (códigos de verificación y avisos de seguridad). No enviamos publicidad
       por correo.</li>
   </ul>
+  <p>Nos basamos en el acuerdo que aceptas al crear la cuenta (para que la app funcione), en tu consentimiento (las fotos que decides
+    publicar, las notificaciones y los datos opcionales del perfil; puedes retirarlo borrando esos datos o desactivando el permiso)
+    y en nuestro interés legítimo de proteger a la comunidad y evitar abusos.</p>
 
   <h2>3. Qué ven los demás usuarios</h2>
   <p>Los usuarios registrados pueden ver tu alias, avatar, frase, plataforma, país, idiomas, cuentas de juego
@@ -71,6 +88,8 @@
   <p>No vendemos tus datos. Los tratan por nuestra cuenta estos proveedores, solo para que la app funcione:</p>
   <ul>
     <li><a href="https://supabase.com/privacy">Supabase</a>: base de datos, inicio de sesión y servidor.</li>
+    <li>Nuestro proveedor de alojamiento web: guarda las fotos de las publicaciones. Como cualquier servidor, puede registrar la
+      dirección IP desde la que se suben o se ven.</li>
     <li><a href="https://resend.com/legal/privacy-policy">Resend</a>: envío de correos con códigos y avisos.</li>
     <li><a href="https://expo.dev/privacy">Expo</a>,
       <a href="https://firebase.google.com/support/privacy">Google Firebase Cloud Messaging</a> y Apple:
@@ -85,14 +104,15 @@
     la verificación en dos pasos. Ningún sistema es infalible: usa una contraseña que no uses en otros sitios.</p>
 
   <h2>6. Datos guardados en tu teléfono</h2>
-  <p>Para funcionar sin conexión, la app guarda en el dispositivo una copia de tu perfil, amigos, chats y
-    notificaciones, además de los cambios pendientes de enviar. La copia descargada se borra al cerrar sesión;
+  <p>Para funcionar sin conexión, la app guarda en el dispositivo una copia de tu perfil, amigos, chats,
+    publicaciones recientes con sus fotos y notificaciones, además de los cambios pendientes de enviar y de tu respuesta sobre la galería. La copia descargada se borra al cerrar sesión;
     desinstalar la app lo borra todo.</p>
 
   <h2>7. Conservación y eliminación</h2>
   <p>Conservamos tus datos mientras tengas la cuenta, salvo los mensajes de chat (también los de las salas) y las notificaciones, que se
     eliminan a los 90 días. De las notificaciones, además, solo se guardan las 25 últimas. Los eventos se eliminan dos días después
-    de empezar.
+    de empezar. Las publicaciones y sus fotos se conservan hasta que las eliminas tú, un moderador o la cuenta (la foto se borra del
+    servidor en un máximo de 24 horas).
     Puedes <a href="/eliminar-cuenta.html">eliminar tu cuenta y sus datos</a> en cualquier momento. Los reportes
     de moderación se conservan, sin enlace a la cuenta eliminada, mientras sean necesarios para proteger a la
     comunidad. Las copias de seguridad de nuestros proveedores pueden retener datos durante un tiempo limitado.</p>
@@ -105,7 +125,8 @@
 
   <h2>9. Menores</h2>
   <p>Players no está dirigida a menores de 13 años, o de la edad mínima que exija tu país para consentir el
-    tratamiento de datos. Si sabes de una cuenta de un menor, avísanos y la eliminaremos.</p>
+    tratamiento de datos. Si sabes de una cuenta de un menor de esa edad, avísanos y la eliminaremos. Nuestras normas de protección de
+    menores están en los <a href="/terminos.html#menores">términos de uso</a>.</p>
 
   <h2>10. Cambios</h2>
   <p>Si cambiamos esta política, publicaremos aquí la nueva versión con su fecha.</p>
@@ -114,7 +135,7 @@
 
   <div lang="en">
   <h1 id="english">Privacy policy</h1>
-  <p class="fecha">Last updated: December 20, 2026</p>
+  <p class="fecha">Last updated: December 24, 2026</p>
 
   <p>This policy explains what data the <strong>Players</strong> app processes, what it is used for, who it is
     shared with and how you can delete it. Contact for any privacy matter:
@@ -124,7 +145,7 @@
   <ul>
     <li><strong>Account:</strong> email address and password (stored encrypted; we cannot read it).</li>
     <li><strong>Profile:</strong> alias and its change history, chosen avatar, profile bio and main platform.
-      Optionally, country and languages. The app does not ask for your real name or allow uploading photos.</li>
+      Optionally, country and languages. The app does not ask for your real name; the avatar is chosen from the app's characters.</li>
     <li><strong>Game accounts (optional):</strong> the Steam code or link, Xbox gamertag and PlayStation Online ID
       that you type.</li>
     <li><strong>Social activity:</strong> chat messages (with friends and in rooms), friends and requests, blocked users, the rooms you create or
@@ -132,6 +153,10 @@
       playing and when you were last online.</li>
     <li><strong>Rooms:</strong> the name, description, game types, colors and privacy you set on the rooms you
       create.</li>
+    <li><strong>Posts:</strong> the text, the photo (one at most, only if you choose to attach it), likes and comments.
+      Photos are stored on our own server, not on Supabase; we resize them and save them again as JPG, so they do not keep
+      camera location data. Posts and their photos are visible to other registered users (except those who blocked the author or
+      were blocked by them).</li>
     <li><strong>Events:</strong> the title, game, color, date and time of the events you create, which friends you invite
       and whether each guest accepts or declines. The host and the guests see everything. PRO Player users can also see the
       title, game, date, host and number of people going of upcoming events, but not who the guests are.</li>
@@ -139,11 +164,21 @@
       notifications and which ads have been shown to you.</li>
     <li><strong>Moderation:</strong> if you report a user, we store the reason, your comment and a copy of the last
       30 messages between you. If you report a room, we store the reason, your comment, its name and description and a
-      copy of the last 30 messages of its chat.</li>
+      copy of the last 30 messages of its chat. If you report a post, we store the reason, your comment and a copy of its text
+      and photo.</li>
     <li><strong>Technical data:</strong> your phone's notification identifier, the active session identifier and,
       when we email you codes, your IP address to prevent abuse.</li>
   </ul>
-  <p>We do not access your location, contacts, camera, microphone, photos or files, and we do not use third-party
+  <h3 id="permissions">Phone permissions</h3>
+  <ul>
+    <li><strong>Gallery (optional):</strong> only to add a photo to a post. The app asks you before opening it. You choose the photo in
+      the phone's own picker (Android or iOS) and the app receives only that one: it does not request permission to view your whole
+      gallery, does not browse it and cannot see your other photos. If you say no you can still post text, and we will only ask again
+      if you tap to add a photo.</li>
+    <li><strong>Notifications (optional):</strong> to tell you about messages, requests, events and when your friends are playing. They
+      are not used for advertising. You can turn them on or off at any time in your phone's Settings; the app works without them.</li>
+  </ul>
+  <p>We do not access your location, contacts, camera, microphone or calendar, nor other files on your phone, and we do not use third-party
     advertising or analytics services. The ads shown in the app are published by us and are not based on your
     profile.</p>
 
@@ -156,6 +191,9 @@
     <li>Sending you necessary emails (verification codes and security notices). We do not send advertising by
       email.</li>
   </ul>
+  <p>We rely on the agreement you accept when creating your account (so the app can work), on your consent (the photos you choose to
+    post, notifications and optional profile data; you can withdraw it by deleting that data or turning the permission off) and on our
+    legitimate interest in protecting the community and preventing abuse.</p>
 
   <h2>3. What other users can see</h2>
   <p>Registered users can see your alias, avatar, bio, platform, country, languages, game accounts you have added,
@@ -175,6 +213,8 @@
   <p>We do not sell your data. These providers process it on our behalf, only so the app works:</p>
   <ul>
     <li><a href="https://supabase.com/privacy">Supabase</a>: database, sign-in and server.</li>
+    <li>Our web hosting provider: stores the photos in posts. Like any server, it may log the IP address they are uploaded or viewed
+      from.</li>
     <li><a href="https://resend.com/legal/privacy-policy">Resend</a>: sending emails with codes and notices.</li>
     <li><a href="https://expo.dev/privacy">Expo</a>,
       <a href="https://firebase.google.com/support/privacy">Google Firebase Cloud Messaging</a> and Apple:
@@ -189,13 +229,13 @@
     verification. No system is infallible: use a password you do not use elsewhere.</p>
 
   <h2>6. Data stored on your phone</h2>
-  <p>To work offline, the app stores on the device a copy of your profile, friends, chats and notifications, plus
-    changes waiting to be sent. The downloaded copy is deleted when you sign out; uninstalling the app deletes
+  <p>To work offline, the app stores on the device a copy of your profile, friends, chats, recent posts with their
+    photos and notifications, plus changes waiting to be sent and your answer about the gallery. The downloaded copy is deleted when you sign out; uninstalling the app deletes
     everything.</p>
 
   <h2>7. Retention and deletion</h2>
   <p>We keep your data while you have the account, except chat messages (room chats included) and notifications, which are deleted after
-    90 days (only the latest 25 notifications are kept). Events are deleted two days after they start. You can delete your account and its data at any time.
+    90 days (only the latest 25 notifications are kept). Events are deleted two days after they start. Posts and their photos are kept until you, a moderator or the account deletes them (the photo is removed from the server within 24 hours). You can delete your account and its data at any time.
     Moderation reports are kept, unlinked from the deleted account, for as long as they are needed to protect the
     community. Our providers' backups may retain data for a limited time.</p>
 
@@ -206,7 +246,8 @@
 
   <h2>9. Children</h2>
   <p>Players is not directed to children under 13, or the minimum age required in your country to consent to data
-    processing. If you know of a minor's account, tell us and we will delete it.</p>
+    processing. If you know of an account belonging to a child under that age, tell us and we will delete it. Our child safety
+    standards are in the <a href="/terminos.html#child-safety">terms of use</a>.</p>
 
   <h2>10. Changes</h2>
   <p>If we change this policy, we will publish the new version here with its date.</p>

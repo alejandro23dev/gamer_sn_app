@@ -3,8 +3,8 @@ import {
   Check, ChevronDown, CircleHelp, Eye, EyeOff, Gamepad2, Globe, Languages, Lock, LogOut, Pencil, Power, Vibrate,
   VibrateOff,
 } from 'lucide-react-native';
-import { useCallback, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, Switch, Text, View } from 'react-native';
+import { useCallback, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { KeyboardAvoidingView, ScrollView, Switch, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInRight } from 'react-native-reanimated';
 
 import { Affiliates } from '@/components/Affiliates';
@@ -18,14 +18,15 @@ import { DeleteAccount } from '@/components/DeleteAccount';
 import { showDialog } from '@/components/Dialog';
 import { FeedbackButton } from '@/components/FeedbackButton';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
+import { DailyReward } from '@/components/DailyReward';
 import { GpChip } from '@/components/Gp';
 import { PlatformHelp } from '@/components/PlatformHelp';
 import { PlatformBadge, PlatformPicker } from '@/components/platforms';
-import { headsetReach } from '@/components/Headset';
 import { PrivacyLink, TermsLink } from '@/components/PrivacyLink';
 import { PickerSheet, Sheet } from '@/components/Sheet';
 import { Subscription } from '@/components/Subscription';
 import { ProfileSkeleton } from '@/components/Skeleton';
+import { Text } from '@/components/Text';
 import { TwoFactor } from '@/components/TwoFactor';
 import { ActionRow, Background, Button, Field, Header, Pressy, Section, Segmented } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
@@ -38,6 +39,7 @@ import { countPending, getPending, readCache, setPending } from '@/lib/local';
 import { overlayAccounts } from '@/lib/overlay';
 import { COUNTRIES, LANGUAGES, countryName, flag, languageName } from '@/lib/places';
 import { isPro } from '@/lib/pro';
+import { useTourTabs } from '@/lib/tour';
 import type { LinkedAccount, Player, Provider } from '@/lib/types';
 import { lang, tr } from '@/lib/i18n';
 
@@ -109,6 +111,16 @@ function ProfileForm({ profile }: { profile: Player }) {
   const [picker, setPicker] = useState<Picker | null>(null);
   const [help, setHelp] = useState<Provider | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Información');
+  // el recorrido de bienvenida sube sus pestañas a la vista. El hueco de más al final deja subirlas aunque haya poco debajo
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const above = useRef(0); // el alto de lo que va encima de las pestañas
+  const { height } = useWindowDimensions();
+  const [touring, setTouring] = useState(false);
+  const reveal = useCallback((on: boolean) => {
+    setTouring(on);
+    scroll.current?.scrollTo({ y: on ? above.current + 12 : 0, animated: false });
+  }, []);
+  useTourTabs('profile', setTab, reveal);
   const pro = isPro(profile);
   const [vibration, setVibration] = useState(readVibration);
 
@@ -189,35 +201,39 @@ function ProfileForm({ profile }: { profile: Player }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: tabSpace }}>
-        <View className="items-center gap-2 pt-3" style={{ paddingTop: 12 + headsetReach(112) }}>
-          <Pressy label={tr('Cambiar avatar y color')} onPress={() => setAvatarOpen(true)}>
-            <Avatar icon={icon} color={color} size={112} online player={profile} />
-            <View className="absolute -bottom-1 -right-1 h-10 w-10 items-center justify-center rounded-full border-4 border-night bg-cyan-500">
-              <Pencil size={15} color="#fff" />
+      <ScrollView ref={scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: touring ? height : tabSpace }}>
+        <View onLayout={(e) => { above.current = e.nativeEvent.layout.height; }}>
+          {/* la recompensa diaria vivía en Inicio, que ahora es el muro */}
+          <DailyReward />
+          <View className="items-center gap-2 pt-5">
+            <Pressy label={tr('Cambiar avatar y color')} onPress={() => setAvatarOpen(true)}>
+              <Avatar icon={icon} color={color} size={112} online player={profile} crown="left" />
+              <View className="absolute -bottom-1 -right-1 h-10 w-10 items-center justify-center rounded-full border-4 border-night bg-cyan-500">
+                <Pencil size={15} color="#fff" />
+              </View>
+            </Pressy>
+            <View className="flex-row items-center gap-2 px-6">
+              <Text className="shrink text-2xl font-black text-white" numberOfLines={1}>{profile.alias}</Text>
+              {/* el alias es único: con él basta para que te encuentren */}
+              <CopyButton text={profile.alias} label={tr('Copiar tu alias')} />
+              <PlatformBadge platform={platform.value} size={24} />
             </View>
-          </Pressy>
-          <View className="flex-row items-center gap-2 px-6">
-            <Text className="shrink text-2xl font-black text-white" numberOfLines={1}>{profile.alias}</Text>
-            {/* el alias es único: con él basta para que te encuentren */}
-            <CopyButton text={profile.alias} label={tr('Copiar tu alias')} />
-            <PlatformBadge platform={platform.value} size={24} />
+            <Text className="text-xs text-slate-400">{session!.user.email}</Text>
           </View>
-          <Text className="text-xs text-slate-400">{session!.user.email}</Text>
+
+          {playing && (
+            <View className="mx-5 mt-4 gap-3 rounded-2xl bg-cyan-500/10 p-4">
+              <Pressy label={playing.title} onPress={() => router.push(`/game/${playing.id}`)}>
+                <Text className="text-center text-cyan-200">{tr('Jugando a')} <Text className="font-bold">{playing.title}</Text></Text>
+              </Pressy>
+              <Button title={tr('Dejar de jugar')} icon={Power} variant="ghost" onPress={() => change('playing', '')} />
+            </View>
+          )}
         </View>
 
-        {playing && (
-          <View className="mx-5 mt-4 gap-3 rounded-2xl bg-cyan-500/10 p-4">
-            <Pressy label={playing.title} onPress={() => router.push(`/game/${playing.id}`)}>
-              <Text className="text-center text-cyan-200">{tr('Jugando a')} <Text className="font-bold">{playing.title}</Text></Text>
-            </Pressy>
-            <Button title={tr('Dejar de jugar')} icon={Power} variant="ghost" onPress={() => change('playing', '')} />
-          </View>
-        )}
-
         <View className="mt-5">
-          <Segmented options={TABS} value={tab} onChange={setTab} />
+          <Segmented options={TABS} value={tab} onChange={setTab} tour="profile" />
         </View>
 
         <Animated.View key={tab} entering={FadeInRight.duration(220)}>

@@ -2,8 +2,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Check, SendHorizontal } from 'lucide-react-native';
 import { useState, type ComponentRef, type Ref } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { TextInput } from './Text';
 import { tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
@@ -15,13 +16,15 @@ const SEND_TILT = '-25deg';
 /** El mismo degradado del icono de la app, de abajo a la izquierda hacia arriba a la derecha */
 const ICON_GRADIENT = ['#22d3ee', '#6366f1', '#e879f9'] as const;
 
-export function MessageInput({ ref, value, onChangeText, onSend, editing }: {
+export function MessageInput({ ref, value, onChangeText, onSend, editing, placeholder }: {
   ref?: Ref<ComponentRef<typeof TextInput>>;
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
   /** se está corrigiendo un mensaje: el botón guarda en vez de enviar */
   editing: boolean;
+  /** por defecto, «Escribe un mensaje» */
+  placeholder?: string;
 }) {
   // por puntos de código: un emoji cuenta como uno, no como dos
   const ready = [...value.replace(/\s/g, '')].length >= MIN_CHARS;
@@ -38,7 +41,7 @@ export function MessageInput({ ref, value, onChangeText, onSend, editing }: {
           paddingTop: 12, paddingBottom: 12, paddingLeft: 16, paddingRight: 56, includeFontPadding: false,
           textAlign: 'left', textAlignVertical: 'center',
         }}
-        placeholder={tr('Escribe un mensaje')} placeholderTextColor={colors.muted}
+        placeholder={placeholder ?? tr('Escribe un mensaje')} placeholderTextColor={colors.muted}
         value={value} onChangeText={onChangeText} multiline maxLength={2000} />
       {/* aparece y desaparece sin animación */}
       {ready && (

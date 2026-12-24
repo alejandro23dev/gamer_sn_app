@@ -3,12 +3,13 @@
 // Se ve el podio (los 3 primeros) y, al fondo, tu puesto, sin quienes van entre medias.
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Avatar } from './Avatar';
 import { PlatformBadge } from './platforms';
 import { ProLock } from './ProLock';
 import { RowsSkeleton } from './Skeleton';
+import { Text } from './Text';
 import { ErrorNote, Pressy } from './ui';
 import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';

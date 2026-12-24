@@ -1,4 +1,4 @@
-// Barra de pestañas flotante con desenfoque (iOS y Android): solo iconos y el ranking en el centro.
+// Barra de pestañas flotante con desenfoque (iOS y Android): solo iconos y, en el centro, el botón de publicar.
 // En Android, expo-blur necesita que el contenido a desenfocar esté dentro de un
 // BlurTargetView y que el BlurView quede fuera de él. Cada pestaña registra el suyo.
 import { BlurTargetView, BlurView } from 'expo-blur';
@@ -8,10 +8,11 @@ import {
   createContext, useContext, useEffect, useRef, useState,
   type ComponentProps, type ComponentRef, type ReactNode, type RefObject,
 } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from './Text';
 import { tap } from '@/lib/haptics';
 import { tourRef } from '@/lib/tour';
 import { colors } from '@/lib/theme';
@@ -58,6 +59,8 @@ export type TabInfo = {
   badge?: number;
   /** botón destacado del centro de la barra */
   center?: boolean;
+  /** en dorado: el ranking, que es de los PRO */
+  gold?: boolean;
   locked?: boolean;
 };
 
@@ -80,12 +83,7 @@ function Item({ name, info, focused, onPress }: {
       <Pressable ref={tourRef(`tab-${name}`)} style={styles.center} onPress={onPress} accessibilityRole="tab"
         accessibilityState={{ selected: focused }} accessibilityLabel={info.title}>
         <Animated.View style={[styles.orb, focused && styles.orbOn, icon]}>
-          <Icon size={24} color={focused ? '#1c1303' : GOLD} />
-          {info.locked && (
-            <View style={styles.lock}>
-              <Lock size={9} color={GOLD} strokeWidth={3} />
-            </View>
-          )}
+          <Icon size={26} color="#fff" strokeWidth={2.6} />
         </Animated.View>
       </Pressable>
     );
@@ -96,7 +94,12 @@ function Item({ name, info, focused, onPress }: {
       accessibilityState={{ selected: focused }} accessibilityLabel={info.title}>
       <Animated.View style={[styles.pill, pill]} />
       <Animated.View style={icon}>
-        <Icon size={24} color={focused ? colors.cyan : '#94a3b8'} />
+        <Icon size={24} color={info.gold ? GOLD : focused ? colors.cyan : '#94a3b8'} />
+        {info.locked && (
+          <View style={styles.lock}>
+            <Lock size={8} color={GOLD} strokeWidth={3} />
+          </View>
+        )}
         {!!info.badge && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{info.badge > 99 ? '99+' : info.badge}</Text>
@@ -173,16 +176,15 @@ const styles = StyleSheet.create({
   row: { flex: 1, flexDirection: 'row', paddingHorizontal: 6, backgroundColor: '#0a0c1f66' },
   side: { flex: 1, flexDirection: 'row' },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  // con cuatro pestañas a un lado cada una mide poco más de 32: el círculo no debe pisar a la vecina
   pill: { position: 'absolute', width: 38, height: 38, borderRadius: 19, backgroundColor: '#ffffff1c' },
   center: { width: 56, alignItems: 'center', justifyContent: 'center' },
   orb: {
     width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5, borderColor: '#fbbf2480', backgroundColor: '#fbbf241f',
+    borderWidth: 1.5, borderColor: '#ffffff33', backgroundColor: colors.accent,
   },
-  orbOn: { backgroundColor: GOLD, borderColor: GOLD },
+  orbOn: { borderColor: '#fff' },
   lock: {
-    position: 'absolute', right: -2, bottom: -2, width: 17, height: 17, borderRadius: 9,
+    position: 'absolute', right: -7, bottom: -5, width: 15, height: 15, borderRadius: 8,
     alignItems: 'center', justifyContent: 'center', backgroundColor: '#0a0c1f', borderWidth: 1, borderColor: GOLD,
   },
   badge: {

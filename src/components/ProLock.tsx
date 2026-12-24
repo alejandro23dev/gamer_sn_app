@@ -3,8 +3,9 @@
 import { router } from 'expo-router';
 import { Lock } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { tr } from '@/lib/i18n';
 

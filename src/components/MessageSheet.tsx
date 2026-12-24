@@ -1,9 +1,10 @@
 // Estados de un mensaje propio (como "Info" en WhatsApp) y sus acciones
 import { Check, CheckCheck, Clock, Pencil, Trash2, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Sheet } from './Sheet';
+import { Text } from './Text';
 import { Button } from './ui';
 import type { Bubble } from '@/lib/overlay';
 import { clock } from '@/lib/dates';

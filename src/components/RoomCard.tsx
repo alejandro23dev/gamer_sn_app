@@ -1,8 +1,9 @@
 // Tarjeta vertical de una sala, con cuántos jugadores tiene, cuántos hay en línea y lo que conviene saber de ella
 import { Crown, Lock, Users } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { RoomArt } from './RoomArt';
+import { Text } from './Text';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { CARD_RATIO, cardShadow } from '@/lib/theme';

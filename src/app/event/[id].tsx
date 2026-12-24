@@ -7,7 +7,7 @@ import {
   CalendarDays, Check, ChevronLeft, Clock, PenLine, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,10 +17,12 @@ import { showDialog } from '@/components/Dialog';
 import { EventForm } from '@/components/EventForm';
 import { InviteSheet } from '@/components/InviteSheet';
 import { RoomSkeleton } from '@/components/Skeleton';
+import { Text } from '@/components/Text';
 import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { useEvents } from '@/hooks/useEvents';
 import { useOnline } from '@/hooks/useNetwork';
+import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import {
   countdown, deleteEvent, eventDate, goingCount, hasStarted, inviteToEvent, removeEventMember, respondEvent,
@@ -30,8 +32,9 @@ import { checkSessionError } from '@/lib/session';
 import { colors } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
-function Person({ person, me, note, onRemove }: {
+function Person({ person, online, me, note, onRemove }: {
   person: EventPerson;
+  online: boolean;
   me: string;
   note?: string;
   onRemove?: () => void;
@@ -39,7 +42,7 @@ function Person({ person, me, note, onRemove }: {
   return (
     <Pressy label={person.alias} disabled={person.id === me} onPress={() => router.push(`/player/${person.id}`)}>
       <View className="mx-5 mb-2 flex-row items-center gap-3 rounded-2xl border border-white/5 bg-white/5 p-2.5">
-        <Avatar icon={person.avatar_icon} color={person.avatar_color} size={40} player={person} />
+        <Avatar icon={person.avatar_icon} color={person.avatar_color} size={40} online={online} player={person} />
         <View className="flex-1">
           <Text className="text-base font-semibold text-white" numberOfLines={1}>
             {person.id === me ? tr('{name} (tú)', { name: person.alias }) : person.alias}
@@ -66,6 +69,7 @@ export default function EventScreen() {
   const online = useOnline();
   const { data, error, reload } = useEvents(15000);
   const event = data?.events.find((e) => e.id === id) ?? data?.others.find((e) => e.id === id);
+  const isOnline = useOnlinePlayers('event', event ? [event.owner.id, ...event.members.map((m) => m.id)] : []);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -221,14 +225,14 @@ export default function EventScreen() {
         </Animated.View>
 
         <Section title={tr('Organiza')} />
-        <Person person={event.owner} me={me} />
+        <Person person={event.owner} online={isOnline(event.owner.id)} me={me} />
         {!open && GROUPS.map(([status, title]) => {
           const list = event.members.filter((m) => m.status === status);
           return list.length ? (
             <View key={status}>
               <Section title={`${title} (${list.length})`} />
               {list.map((m) => (
-                <Person key={m.id} person={m} me={me} onRemove={owner && !started ? () => remove(m) : undefined} />
+                <Person key={m.id} person={m} online={isOnline(m.id)} me={me} onRemove={owner && !started ? () => remove(m) : undefined} />
               ))}
             </View>
           ) : null;

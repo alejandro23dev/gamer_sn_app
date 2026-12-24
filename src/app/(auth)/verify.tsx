@@ -3,11 +3,12 @@
 // al reabrir la app el jugador vuelve aquí hasta que lo complete o lo abandone.
 import { MailCheck, RefreshCw, ShieldCheck } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
 import { CodeInput } from '@/components/CodeInput';
 import { showDialog } from '@/components/Dialog';
+import { Text } from '@/components/Text';
 import { Button, ErrorNote } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { useCountdown } from '@/hooks/useCountdown';

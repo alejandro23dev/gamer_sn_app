@@ -2,7 +2,7 @@ import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { router } from 'expo-router';
 import { DoorOpen, Plus, Search } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { FlatList, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { FavoriteButton } from '@/components/FavoriteButton';
@@ -10,6 +10,7 @@ import { ProLock } from '@/components/ProLock';
 import { RoomCard } from '@/components/RoomCard';
 import { RoomForm } from '@/components/RoomForm';
 import { GridSkeleton } from '@/components/Skeleton';
+import { Text } from '@/components/Text';
 import { Background, Button, Empty, ErrorNote, Field, Header, Pressy, Segmented } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { useFavorites } from '@/hooks/useFavorites';
@@ -17,6 +18,7 @@ import { useRooms } from '@/hooks/useRooms';
 import { isPro } from '@/lib/pro';
 import { ROOM_PRICE, matchesRoom } from '@/lib/rooms';
 import { tr } from '@/lib/i18n';
+import { useTourTabs } from '@/lib/tour';
 
 const TABS = ['Mis Salas', 'Otras Salas'] as const;
 
@@ -26,6 +28,7 @@ export default function Rooms() {
   const { width } = useWindowDimensions();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<(typeof TABS)[number]>('Mis Salas');
+  useTourTabs('rooms', setTab);
   // tuyas: las que administras o en las que estás. Otras: tus invitaciones y, si eres PRO, las públicas de los demás
   // (el servidor solo se las manda a un PRO; aquí también se quitan las que quedaran guardadas de antes)
   const own = tab === 'Mis Salas';
@@ -65,7 +68,7 @@ export default function Rooms() {
         </Pressy>
       )} />
       <View className="pb-3">
-        <Segmented options={TABS} value={tab} onChange={setTab} />
+        <Segmented options={TABS} value={tab} onChange={setTab} tour="rooms" />
       </View>
       <View className="px-5 pb-3">
         <Field icon={Search} placeholder={tr('Buscar sala o tipo de juego')} value={query} onChangeText={setQuery} />

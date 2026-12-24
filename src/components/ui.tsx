@@ -3,21 +3,15 @@ import { Link, router, type Href } from 'expo-router';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, type LucideIcon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type StyleProp,
-  type TextInputProps,
-  type ViewStyle,
+  ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text, TextInput } from './Text';
 import { longPress, tap } from '@/lib/haptics';
 import { colors } from '@/lib/theme';
+import { tourRef } from '@/lib/tour';
 import { tr, type TextKey } from '@/lib/i18n';
 
 type PressyProps = {
@@ -273,15 +267,17 @@ export function Empty({ icon: Icon, text }: { icon: LucideIcon; text: string }) 
 }
 
 /** Pestañas dentro de una pantalla */
-export function Segmented<T extends TextKey>({ options, value, onChange }: {
+export function Segmented<T extends TextKey>({ options, value, onChange, tour }: {
   options: readonly T[];
   value: T;
   onChange: (next: T) => void;
+  /** nombre de la pantalla, para que el recorrido de bienvenida las señale */
+  tour?: string;
 }) {
   // con cinco o más no caben a partes iguales: cada una ocupa según su texto
   const many = options.length > 4;
   return (
-    <View className="mx-5 flex-row rounded-full bg-white/5 p-1">
+    <View ref={tour ? tourRef(`tabs-${tour}`) : undefined} collapsable={false} className="mx-5 flex-row rounded-full bg-white/5 p-1">
       {options.map((option) => (
         <Pressy key={option} style={many ? { flexGrow: 1, flexShrink: 1 } : { flex: 1 }}
           label={tr(option)} onPress={() => onChange(option)}

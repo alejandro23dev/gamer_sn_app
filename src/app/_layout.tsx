@@ -5,14 +5,16 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { ShieldAlert } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { AdOverlay } from '@/components/AdOverlay';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { DialogHost, showDialog } from '@/components/Dialog';
+import { useFirstPermissions } from '@/components/Permissions';
 import { PlatformGate } from '@/components/PlatformGate';
+import { Text } from '@/components/Text';
 import { Tour, useTour } from '@/components/Tour';
 import { UpdateRequired } from '@/components/UpdateRequired';
 import { AppDataProvider } from '@/context/AppData';
@@ -22,6 +24,7 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { useProGift } from '@/hooks/useProGift';
 import { useRequiredUpdate } from '@/hooks/useRequiredUpdate';
 import { SESSION_REPLACED, suspensionText } from '@/lib/errors';
+import { useFontReady } from '@/lib/font';
 import { isPro } from '@/lib/pro';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
@@ -30,8 +33,8 @@ import { colors } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
-/** Lo máximo que se espera al anuncio antes de entrar sin él */
-const AD_WAIT = 8000;
+/** Lo máximo que se espera al anuncio antes de entrar sin él: alarga el splash, así que es poco */
+const AD_WAIT = 2500;
 
 /** `user`: para quién se ha decidido si hay anuncio. Se decide al entrar, no más tarde */
 type Entry = { user: string | null; ads: 'none' | 'loading' | 'ready' | 'shown' };
@@ -74,9 +77,13 @@ function Navigator() {
   if (splash && splashDone && !adFading) setSplash(false);
   const adsReady = useCallback((hasAd: boolean) => setEntry((e) => {
     if (hasAd) return e.ads === 'loading' ? { ...e, ads: 'ready' } : e;
-    return e.ads === 'loading' || e.ads === 'ready' ? { ...e, ads: 'none' } : e;
+    return e.ads === 'none' ? e : { ...e, ads: 'none' }; // no había, o ya se ha visto entero
   }), []);
   const adShown = useCallback(() => setEntry((e) => (e.ads === 'ready' ? { ...e, ads: 'shown' } : e)), []);
+
+  // los permisos se piden con la app ya a la vista: sin splash, recorrido, anuncio ni nada por elegir
+  useFirstPermissions(!!userId && !!profile?.platform && !splash && !storeUrl && !tour.pending
+    && entry.user === userId && entry.ads === 'none');
 
   // si tarda demasiado se entra sin anuncio: nunca aparece de golpe más tarde
   useEffect(() => {
@@ -119,6 +126,8 @@ function Navigator() {
               <Stack.Screen name="room/[id]" options={{ animation: 'fade_from_bottom' }} />
               <Stack.Screen name="event/[id]" options={{ animation: 'fade_from_bottom' }} />
               <Stack.Screen name="player/[id]" />
+              <Stack.Screen name="post/[id]" />
+              <Stack.Screen name="notifications" />
               {/* sin el gesto de volver: deslizar un mensaje para responderle no debe sacar del chat; se sale con el botón de atrás */}
               <Stack.Screen name="chat/[id]" options={{ gestureEnabled: false }} />
               <Stack.Screen name="room-chat/[id]" options={{ gestureEnabled: false }} />
@@ -151,6 +160,8 @@ function Navigator() {
 }
 
 export default function RootLayout() {
+  // mientras tanto sigue puesto el splash nativo; en la app compilada la letra ya viene lista y no se espera nada
+  if (!useFontReady()) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>

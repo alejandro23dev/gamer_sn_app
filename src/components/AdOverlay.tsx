@@ -10,10 +10,11 @@ import * as Linking from 'expo-linking';
 import { useVideoPlayer, VideoView, type VideoPlayer } from 'expo-video';
 import { ExternalLink } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from './Text';
 import { savedVideo, videoSource } from '@/lib/adVideo';
 import { supabase } from '@/lib/supabase';
 import { colors } from '@/lib/theme';
@@ -24,8 +25,8 @@ type Ad = { id: number; video: string; time: number; link_ios?: string; link_and
 
 /** Mismo tope que la tabla ads de db.sql */
 const MAX_SECONDS = 15;
-/** Lo que no se haya descargado en este tiempo se salta; sigue bajando para la próxima vez */
-const DOWNLOAD_WAIT = 6000;
+/** Lo que no se haya descargado en este tiempo se salta (nadie espera en el splash); sigue bajando para la próxima vez */
+const DOWNLOAD_WAIT = 1200;
 /** Si el reproductor no está listo en este tiempo, se salta */
 const VIDEO_WAIT = 8000;
 /** Cada cuántos segundos avisa el reproductor de por dónde va */
@@ -213,7 +214,7 @@ function AdWindow({ ad, last, hold, onLoaded, onShown, onDone }: {
 
 /**
  * Se monta al abrir la app (o al iniciar sesión) y enseña los anuncios vigentes.
- * `hold`: el splash aún no ha terminado. `onReady`: ya se sabe si hay anuncio.
+ * `hold`: el splash aún no ha terminado. `onReady`: ya se sabe si hay anuncio (con false, no hay o ya se han visto todos).
  * `onShown`: el anuncio ya tapa lo que hay debajo.
  */
 export function AdOverlay({ hold, onReady, onShown }: {

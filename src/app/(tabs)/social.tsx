@@ -1,13 +1,15 @@
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
-import { Check, ChevronDown, Search, UserPlus, Users, Wifi, X } from 'lucide-react-native';
+import { Check, ChevronDown, Search, UserPlus, Users, X } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { ChatList } from '@/components/ChatList';
 import { PinButton } from '@/components/PinButton';
 import { PlatformPicker } from '@/components/platforms';
 import { PlayerRow } from '@/components/PlayerRow';
 import { RowsSkeleton } from '@/components/Skeleton';
 import { PickerSheet } from '@/components/Sheet';
+import { Text } from '@/components/Text';
 import { useOnline } from '@/hooks/useNetwork';
 import { usePinnedFriends } from '@/hooks/usePinnedFriends';
 import { friendlyError } from '@/lib/errors';
@@ -22,8 +24,9 @@ import type { Player } from '@/lib/types';
 import { useCached } from '@/hooks/useCached';
 import { tr } from '@/lib/i18n';
 import { MAX_PINNED } from '@/lib/pins';
+import { tourRef, useTourTabs } from '@/lib/tour';
 
-const TABS = ['Amigos', 'En línea', 'Solicitudes', 'Buscar'] as const;
+const TABS = ['Amigos', 'Mensajes', 'Solicitudes', 'Buscar'] as const;
 type Tab = (typeof TABS)[number];
 
 function Round({ onPress, label, children, tone = 'bg-white/10' }: {
@@ -52,10 +55,11 @@ function FilterChip({ label, value, onPress }: { label: string; value: string; o
 
 export default function Social() {
   const { session, profile } = useAuth();
-  const { friendships, people, ready, syncError, refresh } = useAppData();
+  const { friendships, people, unread, ready, syncError, refresh } = useAppData();
   const me = session!.user.id;
   const tabSpace = useTabSpace();
   const [tab, setTab] = useState<Tab>('Amigos');
+  useTourTabs('social', setTab);
   const [query, setQuery] = useState('');
   const [term, setTerm] = useState('');
   const [actionError, setActionError] = useState<string | null>(null);
@@ -79,46 +83,40 @@ export default function Social() {
 
   const filters = `${term}|${country}|${language}|${platform}`;
 
-  // Amigos y solicitudes salen de la copia local; en línea y la búsqueda, del servidor
+  // Amigos, mensajes y solicitudes salen de la copia local; la búsqueda, del servidor (solo mientras se usa)
   const { data, error, reload } = useCached(
     'discover',
     async () => {
-      const connected = unwrap(
-        await supabase.from('player_status').select('*').eq('is_online', true).neq('id', me)
-          .order('is_pro', { ascending: false }).order('alias').limit(100),
-      ) as Player[];
-      let found: Player[] = [];
-      if (searching) {
-        // Filtros de plataforma, país e idioma (principal o secundario)
-        const players = () => {
-          // los PRO salen primero y, dentro de cada grupo, quien está en línea
-          let query = supabase.from('player_status').select('*').neq('id', me)
-            .order('is_pro', { ascending: false }).order('is_online', { ascending: false }).limit(50);
-          if (platform) query = query.eq('platform', platform);
-          if (country) query = query.eq('country', country);
-          if (language) query = query.or(`lang_primary.eq.${language},lang_secondary.eq.${language}`);
-          return query;
-        };
-        if (term.length < 2) {
-          found = unwrap(await players()) as Player[];
-        } else {
-          // Se busca por alias, gamertag de Xbox, ID de PSN o nombre de Steam
-          const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
-          const [byAlias, byAccount] = await Promise.all([
-            players().ilike('alias', like),
-            supabase.from('linked_accounts').select('user_id').ilike('external_name', like).neq('user_id', me).limit(30),
-          ]);
-          const first = unwrap(byAlias) as Player[];
-          const extra = (unwrap(byAccount) as { user_id: string }[])
-            .map((r) => r.user_id)
-            .filter((id) => !first.some((p) => p.id === id));
-          found = extra.length ? [...first, ...(unwrap(await players().in('id', extra)) as Player[])] : first;
-          found.sort((a, b) => Number(isPro(b)) - Number(isPro(a)));
-        }
+      // Filtros de plataforma, país e idioma (principal o secundario)
+      const players = () => {
+        // los PRO salen primero y, dentro de cada grupo, quien está en línea
+        let query = supabase.from('player_status').select('*').neq('id', me)
+          .order('is_pro', { ascending: false }).order('is_online', { ascending: false }).limit(50);
+        if (platform) query = query.eq('platform', platform);
+        if (country) query = query.eq('country', country);
+        if (language) query = query.or(`lang_primary.eq.${language},lang_secondary.eq.${language}`);
+        return query;
+      };
+      let found: Player[];
+      if (term.length < 2) {
+        found = unwrap(await players()) as Player[];
+      } else {
+        // Se busca por alias, gamertag de Xbox, ID de PSN o nombre de Steam
+        const like = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
+        const [byAlias, byAccount] = await Promise.all([
+          players().ilike('alias', like),
+          supabase.from('linked_accounts').select('user_id').ilike('external_name', like).neq('user_id', me).limit(30),
+        ]);
+        const first = unwrap(byAlias) as Player[];
+        const extra = (unwrap(byAccount) as { user_id: string }[])
+          .map((r) => r.user_id)
+          .filter((id) => !first.some((p) => p.id === id));
+        found = extra.length ? [...first, ...(unwrap(await players().in('id', extra)) as Player[])] : first;
+        found.sort((a, b) => Number(isPro(b)) - Number(isPro(a)));
       }
-      return { online: connected, found, query: filters };
+      return { found, query: filters };
     },
-    { deps: filters },
+    { deps: filters, enabled: tab === 'Buscar' && searching },
   );
 
   async function act(action: () => Promise<void>) {
@@ -168,25 +166,26 @@ export default function Social() {
   const list = (players: Player[], right?: (p: Player) => React.ReactNode) =>
     players.map((p, i) => <PlayerRow key={p.id} player={p} index={i} right={right?.(p)} />);
 
+  const counts: Partial<Record<Tab, number>> = { Mensajes: unread, Solicitudes: incoming.length };
+
   return (
     <TabScene name="social">
     <Background tint="#0e2a47">
       <Header title="Social" subtitle={tr('Amigos en línea: {n}', { n: accepted.filter((p) => p.is_online).length })} />
-      <View className="mx-5 mb-4 flex-row rounded-full bg-white/5 p-1">
+      <View ref={tourRef('tabs-social')} collapsable={false} className="mx-5 mb-4 flex-row rounded-full bg-white/5 p-1">
         {TABS.map((option) => (
           <Pressy key={option} style={{ flex: 1 }} label={tr(option)} onPress={() => setTab(option)}
             className={`items-center overflow-hidden rounded-full py-2 ${tab === option ? 'bg-indigo-500' : 'bg-transparent'}`}>
-            <Text className={`text-xs font-bold ${tab === option ? 'text-white' : 'text-slate-400'}`}>
-              {tr(option)}{option === 'Solicitudes' && incoming.length ? ` (${incoming.length})` : ''}
+            <Text numberOfLines={1} className={`text-xs font-bold ${tab === option ? 'text-white' : 'text-slate-400'}`}>
+              {tr(option)}{counts[option] ? ` (${counts[option]! > 99 ? '99+' : counts[option]})` : ''}
             </Text>
           </Pressy>
         ))}
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: tabSpace }}>
-        <ErrorNote message={actionError ?? (tab === 'En línea' || tab === 'Buscar' ? error : syncError)} />
+        <ErrorNote message={actionError ?? (tab === 'Buscar' ? (searching ? error : null) : syncError)} />
         {!ready && !syncError && (tab === 'Amigos' || tab === 'Solicitudes') && <RowsSkeleton count={6} />}
-        {!data && !error && tab === 'En línea' && <RowsSkeleton count={6} />}
 
         {ready && tab === 'Amigos' &&
           (accepted.length ? (
@@ -198,8 +197,7 @@ export default function Social() {
             </>
           ) : <Empty icon={Users} text={tr('Aún no tienes amigos. Usa Buscar para encontrarlos.')} />)}
 
-        {data && tab === 'En línea' &&
-          (data.online.length ? list(data.online, addButton) : <Empty icon={Wifi} text={tr('No hay otros jugadores conectados.')} />)}
+        {tab === 'Mensajes' && <ChatList />}
 
         {ready && tab === 'Solicitudes' && (
           <>

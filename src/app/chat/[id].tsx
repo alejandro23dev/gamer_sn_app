@@ -1,7 +1,7 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { MessageCircle, Pencil, Reply, X } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { AppState, FlatList, KeyboardAvoidingView, Text, TextInput, View } from 'react-native';
+import { AppState, FlatList, KeyboardAvoidingView, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/Avatar';
@@ -14,6 +14,7 @@ import { PlatformBadge } from '@/components/platforms';
 import { SafetyActions } from '@/components/SafetyActions';
 import { usePlayerStatus } from '@/components/PlayerRow';
 import { Bone, ChatSkeleton } from '@/components/Skeleton';
+import { Text } from '@/components/Text';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';

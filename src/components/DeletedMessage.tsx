@@ -1,7 +1,8 @@
 // «Se eliminó este mensaje»: texto inclinado con el icono de prohibido, igual dentro y fuera del chat
 import { Ban } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Text } from './Text';
 import { tr } from '@/lib/i18n';
 
 export function DeletedMessage({ mine, size = 14, color = '#94a3b8', textClassName = 'text-xs text-slate-400' }: {

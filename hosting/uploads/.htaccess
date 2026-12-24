@@ -1,0 +1,28 @@
+# Aquí solo se sirven imágenes: nada se ejecuta, no se listan carpetas y el navegador no adivina otro tipo
+Options -Indexes -ExecCGI
+<IfModule mod_mime.c>
+  RemoveHandler .php .phtml .phar .pl .py .cgi
+  RemoveType .php .phtml .phar
+</IfModule>
+
+<FilesMatch "(?i)\.(php|phtml|phar|pl|py|cgi|sh|htaccess)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>
+
+<IfModule mod_headers.c>
+  Header set X-Content-Type-Options "nosniff"
+  # el nombre es único y nunca cambia: puede guardarse para siempre
+  <FilesMatch "\.jpg$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

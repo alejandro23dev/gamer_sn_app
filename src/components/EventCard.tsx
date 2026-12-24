@@ -4,10 +4,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { Check, Clock, Users, X } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Avatar } from './Avatar';
 import { GameCard } from './GameArt';
+import { Text } from './Text';
 import { Button, Pressy } from './ui';
 import { countdown, eventDate, goingCount, hasStarted, type GameEvent } from '@/lib/events';
 import { cardShadow } from '@/lib/theme';
@@ -20,8 +21,10 @@ const STATUS = {
   declined: { text: 'No vas', bg: '#00000066' },
 } as const;
 
-export function EventCard({ event, busy, onRespond }: {
+export function EventCard({ event, online, busy, onRespond }: {
   event: GameEvent;
+  /** quien lo organiza está en línea */
+  online?: boolean;
   /** mientras se envía la respuesta */
   busy?: boolean;
   onRespond?: (accept: boolean) => void;
@@ -59,7 +62,7 @@ export function EventCard({ event, busy, onRespond }: {
               </View>
               <View className="flex-row items-center gap-3">
                 <View className="flex-1 flex-row items-center gap-2">
-                  <Avatar icon={event.owner.avatar_icon} color={event.owner.avatar_color} size={28} player={event.owner} />
+                  <Avatar icon={event.owner.avatar_icon} color={event.owner.avatar_color} size={28} online={online} player={event.owner} />
                   <Text className="shrink text-sm font-semibold text-white" style={{ color: '#fff' }} numberOfLines={1}>
                     {event.status === 'owner' ? tr('Tu evento') : tr('De {name}', { name: event.owner.alias })}
                   </Text>

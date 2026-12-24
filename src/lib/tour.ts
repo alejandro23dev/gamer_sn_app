@@ -1,6 +1,6 @@
-// Recorrido de bienvenida: dónde está cada icono que señala y por qué paso va.
-// La barra de pestañas registra sus botones; dirige components/Tour.tsx.
-import type { ComponentRef } from 'react';
+// Recorrido de bienvenida: dónde está lo que señala y por qué paso va. La barra de pestañas registra sus botones
+// (`tab-<pantalla>`) y cada pantalla con pestañas dentro, su fila (`tabs-<pantalla>`); dirige components/Tour.tsx.
+import { useEffect, type ComponentRef, type Dispatch, type SetStateAction } from 'react';
 import type { View } from 'react-native';
 
 import { readCache, writeCache } from './local';
@@ -20,6 +20,24 @@ export function tourRef(name: string) {
     refs.set(name, ref);
   }
   return ref;
+}
+
+// --- pestañas de dentro de una pantalla: el recorrido las va abriendo mientras las explica ---
+type InnerTabs = {
+  select: (tab: string) => void;
+  /** si la fila queda más abajo, subirla a la vista; con `false`, dejar la pantalla como estaba */
+  reveal?: (on: boolean) => void;
+};
+export const tourTabs = new Map<string, InnerTabs>();
+
+/** Deja que el recorrido cambie la pestaña de esta pantalla. Las dos funciones deben ser estables */
+export function useTourTabs<T extends string>(name: string, select: Dispatch<SetStateAction<T>>, reveal?: (on: boolean) => void) {
+  useEffect(() => {
+    tourTabs.set(name, { select: select as (tab: string) => void, reveal });
+    return () => {
+      tourTabs.delete(name);
+    };
+  }, [name, select, reveal]);
 }
 
 // --- progreso ---

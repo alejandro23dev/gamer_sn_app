@@ -1,15 +1,17 @@
 import { Check, Flame, Gift, WifiOff } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 
 import { Bone } from './Skeleton';
+import { Text } from './Text';
 import { Button, ErrorNote } from './ui';
 import { useAuth } from '@/context/Auth';
 import { useCached } from '@/hooks/useCached';
 import { useOnline } from '@/hooks/useNetwork';
 import { unwrap } from '@/lib/api';
 import { friendlyError } from '@/lib/errors';
+import { FONT } from '@/lib/font';
 import { success } from '@/lib/haptics';
 import { writeCache } from '@/lib/local';
 import { supabase } from '@/lib/supabase';
@@ -96,7 +98,7 @@ export function DailyReward() {
             </Text>
           </View>
           {won > 0 && !data.can_claim ? (
-            <Animated.Text entering={ZoomIn.springify().damping(9)} style={{ color: '#fcd34d', fontWeight: '900', fontSize: 18 }}>
+            <Animated.Text entering={ZoomIn.springify().damping(9)} style={{ color: '#fcd34d', fontFamily: FONT, fontWeight: '900', fontSize: 18 }}>
               +{won}
             </Animated.Text>
           ) : !online ? (

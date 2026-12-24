@@ -2,9 +2,10 @@
 import { useVideoPlayer } from 'expo-video';
 import { Check, ChevronRight, Volume2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Sheet } from './Sheet';
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { registerPush } from '@/lib/notifications';
 import { SOUNDS, readSound, saveSound } from '@/lib/sounds';

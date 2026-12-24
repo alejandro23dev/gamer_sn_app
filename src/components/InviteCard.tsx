@@ -1,9 +1,10 @@
 // Invitación a una sala dentro del chat: su fondo, el texto y un botón que la abre
 import { router } from 'expo-router';
 import { DoorOpen } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { RoomArt } from './RoomArt';
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { useCached } from '@/hooks/useCached';
 import { getRoom, ROOM_COLORS } from '@/lib/rooms';

@@ -2,14 +2,17 @@
 import { router } from 'expo-router';
 import { Ban } from 'lucide-react-native';
 import { memo } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 
 import { GameInviteCard } from './GameInviteCard';
 import { InviteCard } from './InviteCard';
+import { PostShareCard } from './PostShareCard';
+import { ProCrown } from './ProCrown';
 import { Ticks } from './MessageSheet';
 import { ReplyQuote, type Quote } from './ReplyQuote';
 import { SwipeToReply } from './SwipeToReply';
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { clock } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
@@ -25,12 +28,14 @@ type Props = {
   newest: boolean;
   /** en el chat de sala: poner el nombre de quien escribe */
   showAuthor?: boolean;
+  /** y su corona, si es PRO */
+  authorPro?: boolean;
   onReply: (message: Bubble) => void;
   onSelect: (message: Bubble) => void;
   onJump: (key: string | null) => void;
 };
 
-function Row({ item, quote, canReply, newest, showAuthor, onReply, onSelect, onJump }: Props) {
+function Row({ item, quote, canReply, newest, showAuthor, authorPro, onReply, onSelect, onJump }: Props) {
   const invite = item.deleted ? null : parseInvite(item.content);
   const bubble = (
     <View className={`rounded-3xl px-4 py-2.5 ${item.mine ? 'rounded-br-md bg-indigo-500' : 'rounded-bl-md bg-white/10'} ${item.pending ? 'opacity-60' : ''}`}>
@@ -38,7 +43,8 @@ function Row({ item, quote, canReply, newest, showAuthor, onReply, onSelect, onJ
         <Pressy label={tr('Ver perfil')} onPress={() => router.push(`/player/${item.author!.id}`)}>
           <View className="mb-0.5 flex-row items-center gap-1.5">
             <View className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: item.author.avatar_color }} />
-            <Text className="text-xs font-bold text-cyan-300" numberOfLines={1}>{item.author.alias}</Text>
+            <Text className="shrink text-xs font-bold text-cyan-300" numberOfLines={1}>{item.author.alias}</Text>
+            {authorPro && <ProCrown size={15} border={0} />}
           </View>
         </Pressy>
       )}
@@ -54,6 +60,8 @@ function Row({ item, quote, canReply, newest, showAuthor, onReply, onSelect, onJ
           {quote && <ReplyQuote quote={quote} onPress={() => onJump(quote.key)} />}
           {invite?.kind === 'game' ? (
             <GameInviteCard gameId={invite.id} title={invite.title} mine={item.mine} />
+          ) : invite?.kind === 'post' ? (
+            <PostShareCard postId={invite.id} author={invite.title} mine={item.mine} />
           ) : invite ? (
             <InviteCard roomId={invite.id} title={invite.title} mine={item.mine} />
           ) : (
@@ -102,4 +110,5 @@ const sameQuote = (a: Quote | null, b: Quote | null) =>
 
 export const ChatRow = memo(Row, (a, b) =>
   sameBubble(a.item, b.item) && sameQuote(a.quote, b.quote) && a.canReply === b.canReply
-  && a.newest === b.newest && a.showAuthor === b.showAuthor && a.onReply === b.onReply && a.onSelect === b.onSelect && a.onJump === b.onJump);
+  && a.newest === b.newest && a.showAuthor === b.showAuthor && a.authorPro === b.authorPro
+  && a.onReply === b.onReply && a.onSelect === b.onSelect && a.onJump === b.onJump);

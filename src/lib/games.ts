@@ -1,4 +1,4 @@
-// Catálogo de juegos (tabla games, db.sql): su descarga, sus categorías y las llamadas para jugar e invitar
+// Catálogo de juegos (tabla games, db.sql): su descarga y las llamadas para jugar e invitar
 import { unwrap } from './api';
 import { lang, tr } from './i18n';
 import { writeCache } from './local';
@@ -38,28 +38,3 @@ export function gameModes(game: Game) {
   const crossplay = game.crossplay == null ? tr('Crossplay sin confirmar') : game.crossplay ? 'Crossplay' : tr('Sin crossplay');
   return [mode, crossplay].filter(Boolean).join(' · ');
 }
-
-// Las filas de la pestaña Juegos, en este orden. Agrupan géneros parecidos para que no queden filas de un solo juego;
-// gana la primera que coincida con el género de la base de datos
-const CATEGORIES: [title: string, genre: RegExp][] = [
-  [tr('Battle royale'), /battle royale/i],
-  [tr('Shooters'), /shooter/i],
-  [tr('RPG'), /rpg/i],
-  [tr('Aventura y mundo abierto'), /aventura|mundo abierto/i],
-  [tr('Acción y lucha'), /acción|lucha|metroidvania|roguelike/i],
-  [tr('Terror'), /terror/i],
-  [tr('Deportes y carreras'), /deportes|carreras/i],
-  [tr('Supervivencia'), /supervivencia/i],
-  [tr('Construcción y simulación'), /sandbox|simulación/i],
-  [tr('MOBA y estrategia'), /moba|estrategia/i],
-  [tr('Fiesta'), /fiesta/i],
-  [tr('Otros juegos'), /(?:)/], // los géneros que no estén arriba
-];
-
-/** El nombre de su categoría, ya en el idioma de la app */
-export const categoryOf = (genre: string) => CATEGORIES.find(([, pattern]) => pattern.test(genre))![0];
-
-/** Reparte los juegos en sus categorías, sin las que se quedan vacías. Dentro de cada una respeta el orden recibido */
-export const byCategory = (games: Game[]) => CATEGORIES
-  .map(([title]) => ({ title, games: games.filter((g) => categoryOf(g.genre) === title) }))
-  .filter((c) => c.games.length > 0);

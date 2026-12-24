@@ -1,8 +1,8 @@
 import { Lock, LogIn, Mail } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
+import { Text } from '@/components/Text';
 import { Button, ErrorNote, Field, PasswordField, TextLink } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { rememberCredentials } from '@/lib/authStep';

@@ -1,8 +1,9 @@
 // Código de 6 dígitos en 6 casillas, una cifra en cada una. Al escribir se pasa a la
 // siguiente y al borrar en una vacía se vuelve a la anterior.
 import { useRef, useState, type ComponentRef } from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 
+import { TextInput } from './Text';
 import { colors } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 

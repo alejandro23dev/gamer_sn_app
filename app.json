@@ -22,7 +22,16 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.nexogamer.app",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -58,9 +67,48 @@
       "expo-status-bar",
       "expo-video",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Players usa la foto que elijas para añadirla a tu publicación.",
+          "cameraPermission": "Players no usa la cámara: las fotos se eligen de tu galería.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-localization",
         {
-          "supportedLocales": ["es", "en"]
+          "supportedLocales": [
+            "es",
+            "en"
+          ]
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "Outfit",
+                "fontDefinitions": [
+                  { "path": "./node_modules/@expo-google-fonts/outfit/400Regular/Outfit_400Regular.ttf", "weight": 400 },
+                  { "path": "./node_modules/@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf", "weight": 600 },
+                  { "path": "./node_modules/@expo-google-fonts/outfit/700Bold/Outfit_700Bold.ttf", "weight": 700 },
+                  { "path": "./node_modules/@expo-google-fonts/outfit/800ExtraBold/Outfit_800ExtraBold.ttf", "weight": 800 },
+                  { "path": "./node_modules/@expo-google-fonts/outfit/900Black/Outfit_900Black.ttf", "weight": 900 }
+                ]
+              }
+            ]
+          },
+          "ios": {
+            "fonts": [
+              "./node_modules/@expo-google-fonts/outfit/400Regular/Outfit_400Regular.ttf",
+              "./node_modules/@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf",
+              "./node_modules/@expo-google-fonts/outfit/700Bold/Outfit_700Bold.ttf",
+              "./node_modules/@expo-google-fonts/outfit/800ExtraBold/Outfit_800ExtraBold.ttf",
+              "./node_modules/@expo-google-fonts/outfit/900Black/Outfit_900Black.ttf"
+            ]
+          }
         }
       ]
     ],

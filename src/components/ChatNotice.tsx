@@ -2,9 +2,10 @@
 import { useFocusEffect } from 'expo-router';
 import { ShieldCheck } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 
+import { Text } from './Text';
 import { tr } from '@/lib/i18n';
 
 const SHOWN_MS = 10_000;

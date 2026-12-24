@@ -1,10 +1,11 @@
 // Perfil > Seguridad: a quién has bloqueado, con la opción de desbloquear
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Avatar } from './Avatar';
 import { showDialog } from './Dialog';
 import { PlatformBadge } from './platforms';
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';

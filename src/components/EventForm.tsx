@@ -1,12 +1,13 @@
 // Crear o editar un evento: título, a qué juego, color, día y hora y, al crearlo, a qué amigos se invita
 import { Check, CalendarPlus, Gamepad2, PenLine, Users } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Avatar } from './Avatar';
 import { GameCard } from './GameArt';
 import { SchedulePicker } from './SchedulePicker';
 import { PickerSheet, Sheet } from './Sheet';
+import { Text } from './Text';
 import { Button, Empty, ErrorNote, Field, Pressy, Section } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
@@ -154,7 +155,7 @@ export function EventForm({ event, price, onClose, onSaved }: {
                 <Pressy key={friend.id} label={on ? tr('No invitar a {name}', { name: friend.alias }) : tr('Invitar a {name}', { name: friend.alias })}
                   onPress={() => toggle(friend.id)}>
                   <View className={`mx-5 mb-2 flex-row items-center gap-3 rounded-2xl border p-2.5 ${on ? 'border-cyan-300/60 bg-cyan-400/10' : 'border-white/5 bg-white/5'}`}>
-                    <Avatar icon={friend.avatar_icon} color={friend.avatar_color} size={40} player={friend} />
+                    <Avatar icon={friend.avatar_icon} color={friend.avatar_color} size={40} online={friend.is_online} player={friend} />
                     <Text className="flex-1 text-base font-semibold text-white" numberOfLines={1}>{friend.alias}</Text>
                     <View className={`h-7 w-7 items-center justify-center rounded-full border-2 ${on ? 'border-cyan-300 bg-cyan-400' : 'border-white/25'}`}>
                       {on && <Check size={15} color="#0b1020" strokeWidth={3} />}

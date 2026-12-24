@@ -1,12 +1,13 @@
 // Enlace a la política de privacidad: Google Play exige que esté también dentro de la app
 import * as Linking from 'expo-linking';
 import { Check, FileText, ShieldCheck } from 'lucide-react-native';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { tap } from '@/lib/haptics';
 import { PRIVACY_URL, TERMS_URL } from '@/lib/legal';
 import { colors } from '@/lib/theme';
 import { lang, tr } from '@/lib/i18n';
+import { Text } from './Text';
 import { ActionRow } from './ui';
 
 // las páginas están en español e inglés en el mismo archivo: con la app en inglés se abre ya en esa parte

@@ -1,10 +1,11 @@
 // Panel que sube desde abajo, y selector con buscador
 import { Check, Search, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { FlatList, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from './Text';
 import { Field, Pressy } from './ui';
 import { flag, type Option } from '@/lib/places';
 import { tr } from '@/lib/i18n';

@@ -3,12 +3,13 @@
 import { router } from 'expo-router';
 import { Check, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { Avatar } from './Avatar';
 import { CopyButton } from './CopyButton';
 import { showDialog } from './Dialog';
 import { PlatformBadge } from './platforms';
+import { Text } from './Text';
 import { Pressy, Section } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';

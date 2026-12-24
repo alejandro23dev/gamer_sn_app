@@ -1,9 +1,10 @@
 import { Check } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
 import { PlatformPicker } from './platforms';
+import { Text } from './Text';
 import { Background, Button } from './ui';
 import { useAuth } from '@/context/Auth';
 import { setPending } from '@/lib/local';

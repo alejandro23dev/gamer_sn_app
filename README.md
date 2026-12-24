@@ -28,7 +28,7 @@ al abrir la app). Su icono genérico aparece junto al nombre y sirve de filtro e
 
 El alias es único (sin distinguir mayúsculas) y admite de 3 a 20 caracteres: letras (sin ñ ni tildes),
 números, `_` y `.`.
-No se suben fotos: cada jugador elige uno de los 35 personajes de [avatars.tsx](src/components/avatars.tsx)
+El avatar no es una foto: cada jugador elige uno de los 35 personajes de [avatars.tsx](src/components/avatars.tsx)
 y un color de fondo. Para añadir otro, dibújalo ahí y ponle nombre en la lista.
 
 ## Afiliados
@@ -161,7 +161,7 @@ Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `
 
 ## Notificaciones
 
-La pestaña de la campana muestra las 25 últimas: mensajes, solicitudes de amistad (recibidas y
+La campana de *Inicio* (arriba a la derecha) abre la pantalla que muestra las 25 últimas: mensajes, solicitudes de amistad (recibidas y
 aceptadas) y cuándo se ponen a jugar tus amigos. Las apunta `db.sql` al enviar cada aviso push, aunque el
 teléfono no tenga los avisos activados, y se guardan en la copia local para verlas sin conexión. Varios
 mensajes de un mismo chat ocupan una sola línea. Al mantener pulsada una se puede eliminar (o todas, con
@@ -188,10 +188,11 @@ renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 
 | Ventaja de PRO | Dónde se aplica |
 |---|---|
+| Corona dorada en el avatar, en todas las vistas | `src/components/Avatar.tsx`; en el chat de sala, junto al nombre |
 | 10 avatares exclusivos (`pro-…`) | `db.sql` rechaza que los elija quien no es PRO |
 | Alias cada 15 días en lugar de 30 | `db.sql` |
-| Primero en las búsquedas | Social > Buscar y En línea |
-| Pestaña Ranking (la del centro): el podio (3 primeros) y tu puesto | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
+| Primero en las búsquedas | Social > Buscar |
+| Pestaña Ranking (a la izquierda del perfil): el podio (3 primeros) y tu puesto | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
 | Ver y buscar las salas públicas de los demás | `list_rooms` y `room_visible`; *Otras Salas* sale con candado (salvo tus invitaciones) |
 | Ver los próximos eventos de los demás | `my_events` (campo `others`, sin invitados); *Otros eventos* sale con candado |
 | Sin anuncios | `db.sql` no se los entrega y la app no los pide |
@@ -201,9 +202,30 @@ al fondo, tu puesto, sin quienes van entre medias (`player_ranking` no los manda
 
 ## Recorrido de bienvenida
 
-La primera vez que se entra, la app explica cada pestaña en un paso (`src/components/Tour.tsx`, donde
-están los textos). No se puede omitir: si se cierra a medias, continúa en el mismo paso. Se recuerda en el
+La primera vez que se entra, la app explica cada sección en un paso y, en las que tienen pestañas dentro (Salas,
+Eventos, Social y Perfil), en otro más: las va abriendo solas, con su contenido a la vista, y se puede tocar cualquiera de
+la lista. Está en `src/components/Tour.tsx`, con sus textos. Una pantalla nueva con pestañas se suma con
+`useTourTabs` y `tourRef` (`src/lib/tour.ts`). No se puede omitir: si se cierra a medias, continúa en el mismo paso. Se recuerda en el
 teléfono y por cuenta; para volver a verlo hay que borrar los datos de la app o reinstalarla.
+
+## Permisos del teléfono
+
+| Permiso | Cuándo se pide |
+| --- | --- |
+| Notificaciones | La primera vez, con una ventana que lo explica (`PushSetting.tsx`), y desde *Notificaciones* |
+| Galería | La primera vez, detrás del anterior, y de nuevo al tocar para añadir una foto si se dijo que no (`Permissions.tsx`) |
+
+Salen solo con la app a la vista: nunca con el splash, el recorrido, la elección de plataforma o un anuncio delante (`useFirstPermissions`
+en `src/app/_layout.tsx`). La galería **no usa un permiso del sistema**: se abre el selector de fotos de Android o iOS, que solo entrega
+la foto elegida, y la ventana es de la app. No añadas `READ_MEDIA_IMAGES`: Google Play rechaza las apps que lo piden sin ser una galería,
+y por eso está en `android.blockedPermissions`, junto a la cámara y el micrófono. En iOS las ventanas previas solo llevan *Continuar*,
+porque Apple rechaza las que ofrecen «Permitir» o «Ahora no» (norma 5.1.1).
+
+## Letra
+
+Toda la app usa Outfit (`src/lib/font.ts`). Los textos se escriben con `Text` y `TextInput` de `src/components/Text.tsx`,
+no con los de `react-native`; en un `Animated.Text` hay que poner `fontFamily: FONT`. Va integrada en la app con el
+plugin `expo-font` de `app.json`, así que hace falta una compilación nueva; en Expo Go se carga al arrancar.
 
 ## Cuentas enlazadas
 
@@ -238,7 +260,8 @@ npx eas-cli@latest deploy --export-dir legal --prod
 
 La app enlaza la política y los términos de uso (`terminos.html`, en español e inglés) desde el registro,
 donde hay que aceptarlos, y desde *Perfil > Seguridad*: las direcciones están en
-[src/lib/legal.ts](src/lib/legal.ts). Si cambia lo que la app recoge, actualiza las páginas.
+[src/lib/legal.ts](src/lib/legal.ts). Si cambia lo que la app recoge, actualiza las páginas
+y las fichas de `store-assets/`. Los términos incluyen las normas de seguridad infantil que Google Play exige a las apps sociales.
 
 ## Publicar en la App Store (iOS)
 
@@ -316,8 +339,8 @@ El icono de la app y el splash nativo también se ven solo en una compilación p
 
 ## Cómo funciona "en línea"
 
-- **En línea:** se ve con unos auriculares puestos alrededor del avatar, del color de su fondo, igual para
-  todos (PRO o no); desconectado no los lleva, y el aro de luz pasa a gris. Solo con la app abierta. Al salir de ella o cerrar sesión se quita al momento; si el
+- **En línea:** el aro del avatar es verde y parpadea despacio ([AvatarRing](src/components/AvatarRing.tsx)), igual para
+  todos (PRO o no); desconectado, es gris y no se mueve. Solo con la app abierta. Al salir de ella o cerrar sesión se quita al momento; si el
   teléfono no llega a avisar (sin batería, sin red), caduca a los 90 segundos.
 - **Jugando a…:** lo que el jugador indica en la pantalla del juego. Se mantiene con la app cerrada y caduca a las 4 horas.
 - **Última vez:** a quien está desconectado se le muestra «Visto hace…», salvo que tenga desactivado
@@ -325,22 +348,69 @@ El icono de la app y el splash nativo también se ven solo en una compilación p
 
 ## Juegos
 
-La pestaña **Juegos** enseña el catálogo (tabla `games`): nombre, género, año, plataformas, modo, crossplay y una
+No hay pestaña de juegos: a la ficha de cada uno se llega desde un evento, un perfil, una invitación o un aviso. Sale del
+catálogo (tabla `games`) y enseña nombre, género, año, plataformas, modo, crossplay y una
 descripción propia. **No hay imágenes, tráiler ni compañía**: cada juego es una tarjeta con
 su nombre ([GameCard](src/components/GameArt.tsx)) sobre un degradado que sale de su color y su nombre
 ([GameColors](src/components/GameColors.tsx)).
 
-- **Categorías:** una fila por categoría, que se desliza en horizontal. Agrupan géneros parecidos (`CATEGORIES` en
-  [games.ts](src/lib/games.ts)); un género que no esté en ninguna sale en *Otros juegos*. El buscador filtra las filas.
-- **Estoy jugando:** al pulsarlo, tus amigos reciben el aviso *«Ana está jugando a Elden Ring»*. Cada amigo recibe
-  como mucho uno por jugador cada 5 horas (`notify_playing` en `db.sql`). Con *Mostrar en línea* desactivado no se avisa.
+- **Estoy jugando:** se indica en la ficha del juego o en Inicio, tocando tu avatar (*Tu estado*).
+  Tus amigos reciben el aviso *«Ana está jugando a Elden Ring»*. Cada amigo recibe como mucho uno por jugador cada 5 horas (`notify_playing` en `db.sql`). Con *Mostrar en línea* desactivado no se avisa.
 - **Invitar a un amigo:** solo mientras juegas. Llega como un mensaje de chat con una tarjeta y el enlace
   `playersapp://game/<id>`. Límite: 1 por amigo y juego cada 10 minutos y 20 por hora, contando las de salas.
-- **Dónde se ve:** en Inicio (*Amigos jugando*), en Juegos (primero los de tus amigos, en cada fila), en el perfil y en las listas.
+- **Dónde se ve:** en la ficha del juego (*Amigos jugando*), en el perfil y en las listas.
 - **Crear, editar o eliminar juegos:** en el panel de administración, página *Juegos*. `db.sql` solo carga el catálogo
-  inicial si la tabla está vacía. Un género nuevo se añade en `GAME_GENRES` (panel), `CATEGORIES` y `en.ts`. `is_goty` marca el Juego del año (solo uno), con marco dorado.
+  inicial si la tabla está vacía. Un género nuevo se añade en `GAME_GENRES` (panel) y `en.ts`. `is_goty` marca el Juego del año (solo uno), con marco dorado.
 
 Orden para publicarlo: primero ejecuta `db.sql` y después publica la app.
+
+## Publicaciones
+
+El muro de *Inicio* mezcla las publicaciones de los jugadores (texto y, si quieren, **una sola foto**, con «Me gusta» y comentarios)
+con lo que pasa en la app: amigos jugando, eventos, salas promocionadas, amistades nuevas y el Juego del año. Se filtra por
+*Todo*, *Amigos*, *Publicaciones*, *Salas* y *Eventos*.
+
+Se publica desde el botón del centro de la barra (`src/app/(tabs)/publish.tsx`), sobre una vista previa con la misma forma que
+tendrá en el muro: se toca el hueco de la foto para elegirla y el texto se escribe debajo.
+
+**Las fotos no ocupan espacio en Supabase.** La app reduce la foto en el teléfono (1600 px, JPG) y la manda a tu hosting
+([hosting/](hosting/)), que comprueba la sesión con Supabase, la vuelve a dibujar y guarda el archivo. En la base de datos
+(tabla `posts`) solo queda su dirección, y solo se acepta una que cuelgue de `post_image_prefix()` y de la carpeta de quien
+publica.
+
+### Puesta en marcha (una vez)
+
+1. **Hosting:** copia la carpeta [hosting/](hosting/) a tu hosting con PHP (por ejemplo a `public_html/players/`), copia
+   `config.example.php` como `config.php` y rellénalo: la URL y la clave *publicable* de Supabase (la misma de `.env`; nunca la
+   secreta) y `upload_base_url`, la dirección pública de la carpeta `uploads/` con la barra final
+   (`https://tu-dominio.com/players/uploads/`). Comprueba que `uploads/` y `data/` se pueden escribir.
+2. **Base de datos:** en `db.sql` busca `post_image_prefix()` y escribe esa misma `upload_base_url`. Después vuelve a ejecutar
+   [db.sql](database/db.sql) en el SQL Editor (es repetible). Mientras ponga `TU-DOMINIO` no se acepta ninguna foto.
+3. **App:** en `.env` escribe `EXPO_PUBLIC_UPLOAD_URL=https://tu-dominio.com/players/` (la carpeta donde está `upload.php`).
+   Para las compilaciones de EAS, añade la misma variable en *expo.dev > Environment variables*. Sin ella la app deja
+   publicar solo texto. Como se añade `expo-image-picker` (código nativo), hay que **crear una versión nueva**
+   (`eas build`); no basta con un `eas update`.
+4. **Limpieza:** en el cron del hosting, una vez al día: `php /ruta/a/hosting/cleanup.php`. Borra las fotos con más de 24 h que
+   ya no están en ninguna publicación (publicación o cuenta eliminada, foto subida que no llegó a publicarse...). Prueba antes con
+   `--dry-run`. Si fuera a borrar casi todo se detiene (casi siempre es que `upload_base_url` y `post_image_prefix()` no coinciden).
+
+### Reglas
+
+- Hasta 500 letras por publicación y 300 por comentario. Pasan por el filtro de palabras prohibidas.
+- Límites: 10 publicaciones por hora y 30 al día, 40 comentarios por hora, 15 fotos subidas por hora y 500 guardadas por jugador.
+- Se ven todas las publicaciones salvo las de jugadores bloqueados (en cualquier sentido) o suspendidos. En *Amigos*, solo las tuyas
+  y las de tus amigos.
+- Quien publica puede eliminarla (se borra su foto del hosting). Quien no, puede **reportarla** (tabla `post_reports`, con copia
+  del texto y la foto; se revisa en Supabase > Table Editor) o bloquear a su autor. El autor y el de la publicación pueden borrar comentarios.
+- No hay avisos de «Me gusta» ni de comentarios todavía.
+
+### En vivo
+
+Los «Me gusta» y los comentarios se actualizan al momento en el muro y en el detalle, y sale un aviso «Nuevas publicaciones» cuando
+otro jugador publica. Va por *Realtime Broadcast desde la base de datos*: unos triggers de `db.sql` (`broadcast_post_counts` y
+`broadcast_post_change`) mandan por el canal público `posts` solo el id de la publicación y sus cuentas, nunca quién dio el «Me gusta»
+ni el texto de un comentario. Hace falta tener activado **Realtime > Settings > Allow public access** en Supabase (lo está por defecto).
+Si el aviso falla, el «Me gusta» o el comentario se guardan igual. No requiere versión nueva de la app.
 
 ## Salas
 
@@ -401,7 +471,7 @@ Está en la sección *CHAT DE SALA* de [db.sql](database/db.sql) (`room_messages
 
 ## Eventos
 
-La pestaña **Eventos** (a la izquierda de la corona; Social pasó a su derecha) sirve para programar una partida a un juego:
+La pestaña **Eventos** (a la izquierda del botón de publicar) sirve para programar una partida a un juego:
 título, juego (obligatorio; de entrada, al que estés jugando), color, día y hora (calendario propio, sin selectores nativos) y a qué amigos invitar. Cada invitado la
 acepta o la rechaza desde la lista, desde el evento o desde los botones del aviso push, y puede cambiar de idea
 hasta que empiece. El organizador puede editarlo, invitar a más amigos, quitar invitados o cancelarlo (avisa a
@@ -467,8 +537,11 @@ En Social > Amigos (y en el resto de listas de amigos), primero salen los que es
 conectó más recientemente; el nombre solo desempata. Con el botón de la chincheta puedes **anclar hasta 3 amigos**:
 salen siempre arriba, en una sección «Anclados», estén o no en línea. Los anclados se guardan en el teléfono, por
 cuenta (no viajan al servidor), y si dejas de ser amigo de alguien su sitio queda libre.
-Lo mismo en la pestaña Mensajes: puedes **anclar hasta 3 conversaciones**, que salen arriba en «Anclados»; el resto
+Lo mismo en Social > Mensajes: puedes **anclar hasta 3 conversaciones**, que salen arriba en «Anclados»; el resto
 va de la más reciente a la más antigua.
+Al mantener pulsada una conversación se puede **eliminar de la lista**. Solo se esconde en ese teléfono
+([hiddenChats.ts](src/lib/hiddenChats.ts)): no se borra ningún mensaje, el otro jugador no se entera y vuelve a salir
+con el siguiente mensaje de cualquiera de los dos. Mientras tanto se abre desde el perfil del amigo.
 
 ## Anuncios
 
@@ -510,6 +583,8 @@ Los videos propios van en `legal/videos/` y se publican junto a las páginas leg
 La app descarga el video antes de enseñarlo y lo reproduce desde el teléfono (`src/lib/adVideo.ts`): EAS
 Hosting no admite peticiones parciales (`Range`) y sin ellas iOS no reproduce desde internet. Si cambias un
 video, súbelo con otro nombre: el anterior ya está guardado en los teléfonos.
+**El anuncio no retiene al usuario:** el splash dura 1,2 s y espera al anuncio 2,5 s como máximo (`AD_WAIT` en
+`src/app/_layout.tsx`). Si el video no llega a tiempo se entra sin él, sigue bajando y sale la próxima vez que se abra la app.
 
 ## Errores
 

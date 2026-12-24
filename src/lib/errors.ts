@@ -43,6 +43,22 @@ export class AuthCodeError extends Error {
   }
 }
 
+/** Error del servidor de imágenes (hosting/upload.php): `code` es lo que responde en `error` */
+export class UploadError extends Error {
+  constructor(public code: string) {
+    super(code);
+  }
+}
+
+const UPLOAD_ERRORS: Record<string, string> = {
+  not_configured: tr('Las fotos aún no están activadas.'),
+  rate_limited: tr('Estás subiendo fotos muy rápido. Espera un poco.'),
+  too_large: tr('La foto es demasiado grande.'),
+  invalid_image: tr('Esa foto no se puede usar. Elige otra (JPG, PNG o WebP).'),
+  quota_exceeded: tr('Has llegado al máximo de fotos guardadas. Elimina alguna publicación.'),
+  unauthorized: tr('Tu sesión ha caducado. Vuelve a iniciar sesión.'),
+};
+
 export const isSessionError = (error: unknown) =>
   (error as { code?: string } | null)?.code === SESSION_REPLACED_CODE;
 
@@ -90,6 +106,10 @@ export function friendlyError(error: unknown): string {
   if (code === 'NX012') return tr('Un evento puede tener como mucho 50 invitados.');
   if (code === 'NX013') return tr('Ya tienes 20 eventos programados. Espera a que pase alguno.');
   if (code === 'NX016') return tr('No tienes GP suficientes.');
+  if (code === 'NX017') return tr('Vas muy rápido. Espera un poco antes de volver a intentarlo.');
+  if (code === 'NX018') return tr('La foto no es válida. Prueba con otra.');
+  if (code === 'NX019') return tr('Escribe algo o añade una foto.');
+  if (code === 'NX020') return tr('Esta publicación ya no está disponible.');
   if (code === 'NX015') return tr('Elige a qué juego vais a jugar.');
   if (code === 'NX014') return tr('Este evento ya no está disponible.');
   if (message === 'content_not_allowed') {
@@ -103,6 +123,7 @@ export function friendlyError(error: unknown): string {
     return EMAIL_TAKEN;
   }
   if (code === 'invalid_credentials' || message.includes('invalid login')) return tr('Correo o contraseña incorrectos.');
+  if (error instanceof UploadError) return UPLOAD_ERRORS[error.code] ?? SERVER_ERROR;
   if (error instanceof SuspendedError) return suspensionText(error.suspension);
   if (code === 'user_banned') return suspensionText(null);
   if (code === 'email_not_confirmed') return tr('Verifica tu correo antes de entrar.');

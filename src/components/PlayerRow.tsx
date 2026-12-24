@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import type { ReactNode } from 'react';
 
 import { Avatar } from './Avatar';
 import { PlatformBadge } from './platforms';
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useOnline } from '@/hooks/useNetwork';
@@ -29,7 +30,7 @@ export function usePlayerStatus() {
   };
 }
 
-export function PlayerRow({ player, index = 0, right, detail, preview, onPress }: {
+export function PlayerRow({ player, index = 0, right, detail, preview, onPress, onLongPress }: {
   player: Player;
   index?: number;
   right?: ReactNode;
@@ -37,6 +38,7 @@ export function PlayerRow({ player, index = 0, right, detail, preview, onPress }
   /** en lugar de `detail`, para un texto con formato (el último mensaje) */
   preview?: ReactNode;
   onPress?: () => void;
+  onLongPress?: () => void;
 }) {
   const statusOf = usePlayerStatus();
   const online = useOnline();
@@ -45,7 +47,7 @@ export function PlayerRow({ player, index = 0, right, detail, preview, onPress }
     <Animated.View entering={FadeInDown.delay(Math.min(index, 10) * 40).duration(300)}>
       <View className="mx-5 mb-2 flex-row items-center gap-2 rounded-2xl border border-white/5 bg-white/5 p-3">
         <Pressy style={{ flex: 1 }} label={player.alias} className="flex-row items-center gap-3"
-          onPress={onPress ?? (() => router.push(`/player/${player.id}`))}>
+          onPress={onPress ?? (() => router.push(`/player/${player.id}`))} onLongPress={onLongPress}>
           <Avatar icon={player.avatar_icon} color={player.avatar_color} online={online && player.is_online} player={player} />
           <View className="flex-1">
             <View className="flex-row items-center gap-1.5">

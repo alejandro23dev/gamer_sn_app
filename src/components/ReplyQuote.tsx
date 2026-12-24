@@ -1,7 +1,8 @@
 // La cita de un mensaje al que se responde: dentro de la burbuja y encima de la barra de escribir
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { DeletedMessage } from './DeletedMessage';
+import { Text } from './Text';
 
 export type Quote = {
   /** quién lo escribió ("Tú" o el alias); vacío si ya no se tiene el mensaje */

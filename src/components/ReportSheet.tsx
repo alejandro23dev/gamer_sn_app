@@ -1,9 +1,10 @@
 // Panel de reporte: motivo y detalles. Lo usan el reporte de jugadores y el de salas, que van por separado
 import { Check, Send } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { Sheet } from './Sheet';
+import { Text, TextInput } from './Text';
 import { Button, ErrorNote, Pressy } from './ui';
 import { friendlyError } from '@/lib/errors';
 import { colors } from '@/lib/theme';

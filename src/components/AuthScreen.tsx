@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, Text } from 'react-native';
+import { KeyboardAvoidingView, ScrollView } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
 import { Logo } from './Logo';
+import { Text } from './Text';
 import { Background } from './ui';
 
 export function AuthScreen({ title, children }: { title: string; children: ReactNode }) {

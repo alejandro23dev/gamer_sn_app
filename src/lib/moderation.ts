@@ -30,6 +30,9 @@ export const ROOM_REPORT_REASONS = [
   { code: 'other', name: tr('Otro motivo') },
 ] as const;
 
+/** Las publicaciones, igual que las salas */
+export const POST_REPORT_REASONS = ROOM_REPORT_REASONS;
+
 export type RoomReportReason = (typeof ROOM_REPORT_REASONS)[number]['code'];
 
 async function call<T>(request: PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>) {
@@ -72,3 +75,7 @@ export const reportUser = (userId: string, reason: ReportReason, details: string
 export const reportRoom = (roomId: string, reason: RoomReportReason, details: string) =>
   call<'ok' | 'rate_limited'>(
     supabase.rpc('report_room', { p_room: roomId, p_reason: reason, p_details: details }));
+
+export const reportPost = (postId: string, reason: RoomReportReason, details: string) =>
+  call<'ok' | 'rate_limited'>(
+    supabase.rpc('report_post', { p_post: postId, p_reason: reason, p_details: details }));

@@ -1,9 +1,10 @@
 // Plataforma principal de cada jugador: el logo de la plataforma (PC, PlayStation, Xbox, Switch y móvil) junto a su nombre.
 // Los nombres y logos PlayStation, Xbox, Switch y Windows son de sus dueños y aquí solo identifican la plataforma.
 // Trazos de Material Design Icons (viewBox 24), como el de Steam de AccountCard.tsx.
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { tr, trKnown } from '@/lib/i18n';
 

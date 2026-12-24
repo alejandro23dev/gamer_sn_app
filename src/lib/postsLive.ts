@@ -1,0 +1,61 @@
+// Las publicaciones en vivo: la base de datos avisa por el canal público «posts» (db.sql, sección PUBLICACIONES) cuando cambian
+// los Me gusta o los comentarios de una, cuando alguien publica y cuando se borra una. Todas las pantallas comparten un solo canal:
+// se abre con la primera que escucha y se cierra con la última.
+import type { RealtimeChannel } from '@supabase/supabase-js';
+
+import type { Post } from './posts';
+import { supabase } from './supabase';
+
+export type PostEvent =
+  | { type: 'counts'; id: string; likes: number; comments: number }
+  | { type: 'created'; id: string; author: string }
+  | { type: 'deleted'; id: string }
+  /** la acabas de publicar tú en este teléfono */
+  | { type: 'published'; id: string; post: Post };
+
+type Listener = (event: PostEvent) => void;
+
+const listeners = new Set<Listener>();
+let channel: RealtimeChannel | null = null;
+
+const emit = (event: PostEvent) => listeners.forEach((listener) => listener(event));
+
+/** Enseña al momento, arriba del muro, lo que se acaba de publicar */
+export const announcePublished = (post: Post) => emit({ type: 'published', id: post.id, post });
+
+/** Lo que llega es { event, payload }; según la versión, lo nuestro puede venir dentro de otro `payload` */
+const body = (message: unknown) => {
+  const { payload } = (message ?? {}) as { payload?: Record<string, unknown> & { payload?: Record<string, unknown> } };
+  return (payload?.payload ?? payload ?? {}) as Record<string, unknown>;
+};
+
+function open() {
+  channel = supabase
+    .channel('posts')
+    .on('broadcast', { event: 'counts' }, (message) => {
+      const { id, likes, comments } = body(message);
+      if (typeof id === 'string') emit({ type: 'counts', id, likes: Number(likes) || 0, comments: Number(comments) || 0 });
+    })
+    .on('broadcast', { event: 'created' }, (message) => {
+      const { id, author } = body(message);
+      if (typeof id === 'string') emit({ type: 'created', id, author: String(author ?? '') });
+    })
+    .on('broadcast', { event: 'deleted' }, (message) => {
+      const { id } = body(message);
+      if (typeof id === 'string') emit({ type: 'deleted', id });
+    })
+    .subscribe();
+}
+
+/** Escucha los cambios. Devuelve la función para dejar de escuchar */
+export function listenPosts(listener: Listener) {
+  listeners.add(listener);
+  if (!channel) open();
+  return () => {
+    listeners.delete(listener);
+    if (!listeners.size && channel) {
+      supabase.removeChannel(channel);
+      channel = null;
+    }
+  };
+}

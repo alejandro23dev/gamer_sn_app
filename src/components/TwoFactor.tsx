@@ -2,11 +2,12 @@
 // cada inicio de sesión pide un código que llega por correo.
 import { RefreshCw, ShieldCheck, ShieldOff } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Switch, View } from 'react-native';
 
 import { CodeInput } from './CodeInput';
 import { showDialog } from './Dialog';
 import { Sheet } from './Sheet';
+import { Text } from './Text';
 import { Button, ErrorNote } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';

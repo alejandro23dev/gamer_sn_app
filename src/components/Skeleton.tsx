@@ -4,7 +4,6 @@ import { useEffect, type ReactNode } from 'react';
 import { View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
-import { GAME_RATIO } from './GameArt';
 import { Empty } from './ui';
 import { useOnline } from '@/hooks/useNetwork';
 import { CARD_RATIO } from '@/lib/theme';
@@ -71,22 +70,6 @@ export function GridSkeleton({ columns, cell }: { columns: number; cell: number 
         <View key={i} style={{ width: cell, marginBottom: 4 }}>
           <Bone w={cell} h={cell * CARD_RATIO} r={14} />
           <Bone w="80%" h={10} style={{ marginTop: 8 }} />
-        </View>
-      ))}
-    </Loader>
-  );
-}
-
-/** Filas de juegos por categoría */
-export function ShelvesSkeleton({ cell }: { cell: number }) {
-  return (
-    <Loader style={{ gap: 20, paddingTop: 20, paddingHorizontal: 20 }}>
-      {range(3).map((row) => (
-        <View key={row} style={{ gap: 12 }}>
-          <Bone w={120} h={12} />
-          <View style={{ flexDirection: 'row', gap: 10, overflow: 'hidden' }}>
-            {range(6).map((i) => <Bone key={i} w={cell} h={cell * GAME_RATIO} r={8} style={{ flexShrink: 0 }} />)}
-          </View>
         </View>
       ))}
     </Loader>

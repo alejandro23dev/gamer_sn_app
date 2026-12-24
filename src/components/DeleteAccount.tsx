@@ -1,10 +1,11 @@
 // Perfil > Seguridad: borrar la cuenta para siempre, confirmando con la contraseña
 import { Lock, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { showDialog } from './Dialog';
 import { Sheet } from './Sheet';
+import { Text } from './Text';
 import { ActionRow, Button, ErrorNote, PasswordField } from './ui';
 import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';

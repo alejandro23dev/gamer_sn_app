@@ -1,10 +1,10 @@
 // Avisos del teléfono: se explica para qué sirven antes de que el sistema pida el permiso,
-// y en Notificaciones hay una fila para activarlos o cambiarlos después.
+// y en Notificaciones hay una fila para activarlos o cambiarlos después. La primera vez sale desde Permissions.tsx.
 import * as Linking from 'expo-linking';
 import { useFocusEffect } from 'expo-router';
 import { Bell } from 'lucide-react-native';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 
 import { showDialog } from './Dialog';
 import { ActionRow } from './ui';
@@ -22,26 +22,21 @@ export async function offerPush(force = false) {
   if (asking || (!force && localStorage.getItem(ASKED_KEY))) return;
   if ((await pushStatus()) !== 'undetermined') return;
   asking = true;
+  const ios = Platform.OS === 'ios';
   try {
     localStorage.setItem(ASKED_KEY, '1');
     const accepted = await showDialog({
-      title: tr('¿Activar los avisos?'),
+      title: ios ? tr('Avisos del teléfono') : tr('¿Activar los avisos?'),
       message: tr('Te avisaremos de mensajes nuevos, solicitudes de amistad, invitaciones y cuándo se ponen a jugar tus amigos. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.'),
-      confirmText: tr('Activar avisos'),
-      cancelText: tr('Ahora no'),
+      // en iOS, solo continuar: Apple rechaza (5.1.1) ofrecer «Activar» o «Ahora no» antes de su propia ventana, que ya deja decir que no
+      confirmText: ios ? tr('Continuar') : tr('Activar avisos'),
+      cancelText: ios ? undefined : tr('Ahora no'),
       icon: Bell,
     });
     if (accepted) await registerPush({ ask: true }).catch((e) => console.log('Push:', e.message));
   } finally {
     asking = false;
   }
-}
-
-/** Pide el aviso previo al entrar en una pantalla donde los avisos tienen sentido */
-export function useOfferPush() {
-  useFocusEffect(useCallback(() => {
-    offerPush().catch(() => {});
-  }, []));
 }
 
 export function PushSetting() {

@@ -14,12 +14,14 @@ import { RowsSkeleton } from '@/components/Skeleton';
 import { Background, Button, Empty, ErrorNote, Header, Pressy, Section, Segmented } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { useEvents } from '@/hooks/useEvents';
+import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
 import { useOnline } from '@/hooks/useNetwork';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { EVENT_PRICE, hasStarted, respondEvent, type GameEvent } from '@/lib/events';
 import { isPro } from '@/lib/pro';
 import { checkSessionError } from '@/lib/session';
 import { tr } from '@/lib/i18n';
+import { useTourTabs } from '@/lib/tour';
 
 const TABS = ['Mis eventos', 'Otros eventos'] as const;
 
@@ -29,11 +31,13 @@ export default function Events() {
   const { data, error, reload } = useEvents();
   const pro = isPro(useAuth().profile);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Mis eventos');
+  useTourTabs('events', setTab);
   const [creating, setCreating] = useState(false);
   const [answering, setAnswering] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
   const events = data?.events ?? [];
+  const isOnline = useOnlinePlayers('events', [...events, ...(data?.others ?? [])].map((e) => e.owner.id));
   const groups: [title: string, list: GameEvent[]][] = [
     [tr('Invitaciones'), events.filter((e) => e.status === 'pending' && !hasStarted(e))],
     [tr('Próximos'), events.filter((e) => (e.status === 'owner' || e.status === 'accepted') && !hasStarted(e))],
@@ -66,7 +70,7 @@ export default function Events() {
           </Pressy>
         )} />
         <View className="pb-1">
-          <Segmented options={TABS} value={tab} onChange={setTab} />
+          <Segmented options={TABS} value={tab} onChange={setTab} tour="events" />
         </View>
         <ErrorNote message={failed ?? error} />
         {tab === 'Otros eventos' ? (
@@ -87,7 +91,7 @@ export default function Events() {
                 <View className="gap-4 px-5">
                   {data.others.map((event, i) => (
                     <Animated.View key={event.id} entering={FadeInDown.delay(Math.min(i, 6) * 50)}>
-                      <EventCard event={event} />
+                      <EventCard event={event} online={isOnline(event.owner.id)} />
                     </Animated.View>
                   ))}
                 </View>
@@ -109,7 +113,7 @@ export default function Events() {
               <View className="gap-4 px-5">
                 {list.map((event) => (
                   <Animated.View key={event.id} entering={FadeInDown.delay(Math.min(index++, 6) * 50)}>
-                    <EventCard event={event} busy={answering === event.id} onRespond={(accept) => respond(event, accept)} />
+                    <EventCard event={event} online={isOnline(event.owner.id)} busy={answering === event.id} onRespond={(accept) => respond(event, accept)} />
                   </Animated.View>
                 ))}
               </View>

@@ -1,11 +1,11 @@
 import { AtSign, Lock, Mail, UserPlus, Users } from 'lucide-react-native';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { AuthScreen } from '@/components/AuthScreen';
 import { AvailabilityNote } from '@/components/AvailabilityNote';
 import { PlatformPicker } from '@/components/platforms';
 import { PrivacyCheck } from '@/components/PrivacyLink';
+import { Text } from '@/components/Text';
 import { Button, ErrorNote, Field, PasswordField, TextLink } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
 import { useAvailability } from '@/hooks/useAvailability';

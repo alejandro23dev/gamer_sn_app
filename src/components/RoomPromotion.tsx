@@ -1,8 +1,9 @@
 // Promoción de una sala, dentro de su configuración: solo la ve su administrador. Las 5 primeras con lo
 // que han puesto, el puesto de la suya y los botones para añadir presupuesto
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Text } from './Text';
 import { Button, ErrorNote, Section } from './ui';
 import { useAuth } from '@/context/Auth';
 import { useCached } from '@/hooks/useCached';

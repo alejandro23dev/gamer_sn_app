@@ -1,8 +1,9 @@
 // Elegir el día y la hora de un evento: un calendario de un mes y la hora en fichas. Todo dibujado aquí, sin
 // selectores nativos: se ve igual en iPhone, Android y la web, y no necesita una compilación nueva de la app.
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { MAX_DAYS_AHEAD, eventTime } from '@/lib/events';
 import { lang, locale, tr } from '@/lib/i18n';

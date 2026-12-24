@@ -1,11 +1,12 @@
 // Cuenta de Steam, Xbox o PlayStation de un jugador: al tocarla se abre su perfil allí
 import * as Linking from 'expo-linking';
 import { ExternalLink, Share2 } from 'lucide-react-native';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { showDialog } from './Dialog';
 import { PlatformBadge } from './platforms';
+import { Text } from './Text';
 import { Pressy } from './ui';
 import { accountView } from '@/lib/accounts';
 import { shareText } from '@/lib/share';

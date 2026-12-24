@@ -2,7 +2,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ChevronLeft, Gamepad2, Play, Power, Trophy, UserPlus } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,6 +12,7 @@ import { InviteSheet } from '@/components/InviteSheet';
 import { GamePlatforms } from '@/components/platforms';
 import { PlayerRow } from '@/components/PlayerRow';
 import { RoomSkeleton, RowsSkeleton } from '@/components/Skeleton';
+import { Text } from '@/components/Text';
 import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';

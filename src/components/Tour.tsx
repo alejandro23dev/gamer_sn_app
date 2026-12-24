@@ -1,15 +1,14 @@
-// Recorrido guiado la primera vez que se entra en la app: un paso por pestaña. Oscurece la
-// pantalla, ilumina su icono y la explica. No se puede omitir: tapa todos los toques, el botón "atrás" solo
+// Recorrido guiado la primera vez que se entra en la app: un paso por sección, que ilumina su icono, y otro para las
+// que tienen pestañas dentro, que las abre una a una y deja ver su contenido. No se puede omitir: tapa todos los toques, el botón "atrás" solo
 // retrocede un paso y, si se cierra la app a medias, continúa donde estaba.
 import { router, usePathname, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import {
-  BackHandler, Keyboard, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions,
-} from 'react-native';
+import { BackHandler, Keyboard, Platform, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { Text } from './Text';
 import { Button, Pressy } from './ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
@@ -17,53 +16,86 @@ import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { tap } from '@/lib/haptics';
 import { colors } from '@/lib/theme';
-import { readTour, saveTour, tourTargets } from '@/lib/tour';
-import { tr } from '@/lib/i18n';
+import { readTour, saveTour, tourTabs, tourTargets } from '@/lib/tour';
+import { tr, type TextKey } from '@/lib/i18n';
+
+type Inner = { tab: TextKey; text: string };
 
 type Step = {
-  route: '/' | '/games' | '/rooms' | '/events' | '/social' | '/ranking' | '/messages' | '/notifications' | '/profile';
-  /** nombre de la pestaña cuyo icono se ilumina */
+  route: '/' | '/rooms' | '/events' | '/publish' | '/social' | '/ranking' | '/profile';
+  /** nombre de la pestaña cuyo icono se ilumina (o `bell`, la campana de Inicio) */
   tab: string;
   title: string;
-  text: string;
+  text?: string;
+  /** las pestañas de dentro de esa pantalla: se ilumina su contenido y se van abriendo solas */
+  inner?: Inner[];
 };
 
 const STEPS: Step[] = [
   {
     route: '/', tab: 'index', title: tr('¡Bienvenido a Players!'),
-    text: tr('En Inicio tienes tus GP, la recompensa diaria, las salas, tus juegos favoritos y a qué juegan tus amigos.'),
+    text: tr('En Inicio ves lo que publican los jugadores y los próximos eventos. Toca tu avatar para decir a qué juegas: tus amigos reciben un aviso.'),
   },
   {
-    route: '/games', tab: 'games', title: tr('Juegos'),
-    text: tr('Marca con la estrella tus juegos favoritos para tenerlos en Inicio. Entra en uno y pulsa «Estoy jugando»: tus amigos reciben un aviso y puedes invitarlos.'),
+    route: '/', tab: 'bell', title: tr('Notificaciones'),
+    text: tr('Mensajes, solicitudes, eventos y cuándo se ponen a jugar tus amigos.'),
   },
   {
     route: '/rooms', tab: 'rooms', title: tr('Salas'),
-    text: tr('Crea tu sala con GP e invita a tus amigos; con PRO también ves y te unes a las salas de todos. Cada sala tiene su propio chat, y puedes silenciarlo.'),
+    text: tr('Grupos para jugar juntos, cada uno con su propio chat. Únete a una o crea la tuya con GP e invita a tus amigos.'),
+  },
+  {
+    route: '/rooms', tab: 'rooms', title: tr('Dentro de {name}', { name: tr('Salas') }),
+    inner: [
+      { tab: 'Mis Salas', text: tr('Las que has creado y en las que estás.') },
+      { tab: 'Otras Salas', text: tr('A las que te invitan. Con PRO, también las públicas de todos.') },
+    ],
   },
   {
     route: '/events', tab: 'events', title: tr('Eventos'),
-    text: tr('Elige un juego, el día y la hora, e invita a tus amigos: cada uno acepta o rechaza y, el día antes, quienes vayan reciben un aviso. Con PRO ves también los eventos de los demás.'),
+    text: tr('Elige un juego, el día y la hora, e invita a tus amigos. El día antes, quienes vayan reciben un aviso.'),
+  },
+  {
+    route: '/events', tab: 'events', title: tr('Dentro de {name}', { name: tr('Eventos') }),
+    inner: [
+      { tab: 'Mis eventos', text: tr('Los que organizas y tus invitaciones, para aceptarlas o rechazarlas.') },
+      { tab: 'Otros eventos', text: tr('Los de los demás jugadores, con PRO.') },
+    ],
+  },
+  {
+    route: '/publish', tab: 'publish', title: tr('Nueva publicación'),
+    text: tr('Comparte algo con todos. La ves tal como quedará: toca el hueco de la foto para añadir una y escribe debajo.'),
+  },
+  {
+    route: '/social', tab: 'social', title: 'Social',
+    text: tr('Tus amigos y tus conversaciones. Trata a todos con respeto: desde el perfil de un jugador puedes reportarlo o bloquearlo.'),
+  },
+  {
+    route: '/social', tab: 'social', title: tr('Dentro de {name}', { name: 'Social' }),
+    inner: [
+      { tab: 'Amigos', text: tr('Quién está en línea. Ancla arriba a tus favoritos.') },
+      { tab: 'Mensajes', text: tr('Tus chats. Mantén pulsado uno para quitarlo de la lista.') },
+      { tab: 'Solicitudes', text: tr('Las que te llegan y las que has enviado.') },
+      { tab: 'Buscar', text: tr('Jugadores por alias, plataforma, país o idioma.') },
+    ],
   },
   {
     route: '/ranking', tab: 'ranking', title: 'Ranking',
     text: tr('Los PRO Player compiten por sus GP. Puedes hacerte PRO desde tu perfil.'),
   },
   {
-    route: '/social', tab: 'social', title: 'Social',
-    text: tr('Tus amigos, las solicitudes y el buscador de jugadores.'),
-  },
-  {
-    route: '/messages', tab: 'messages', title: tr('Mensajes'),
-    text: tr('Chatea con tus amigos. Trata a todos con respeto: desde su perfil puedes reportar o bloquear.'),
-  },
-  {
-    route: '/notifications', tab: 'notifications', title: tr('Notificaciones'),
-    text: tr('Mensajes, solicitudes, eventos y cuándo se ponen a jugar tus amigos.'),
-  },
-  {
     route: '/profile', tab: 'profile', title: tr('Tu perfil'),
-    text: tr('Elige tu avatar, añade tus cuentas de juego y ajusta tu privacidad y seguridad.'),
+    text: tr('Toca tu avatar para cambiarlo y vuelve cada día a por tu recompensa de GP.'),
+  },
+  {
+    route: '/profile', tab: 'profile', title: tr('Dentro de tu perfil'),
+    inner: [
+      { tab: 'Información', text: tr('Alias, plataforma, país, idiomas y vibración.') },
+      { tab: 'Cuentas', text: tr('Steam, Xbox y PlayStation, para que te agreguen.') },
+      { tab: 'Seguridad', text: tr('Privacidad, contraseña y jugadores bloqueados.') },
+      { tab: 'Suscripción', text: tr('Hazte PRO y consulta tu plan.') },
+      { tab: 'Afiliados', text: tr('Invita a jugadores: al confirmarlos, ganáis GP los dos.') },
+    ],
   },
 ];
 
@@ -101,6 +133,8 @@ const PAD = 8;
 const GAP = 14;
 const ARROW = 16;
 const RADIUS = 24;
+/** Cada cuánto se abre sola la siguiente pestaña de dentro */
+const NEXT_TAB = 2600;
 
 /** Rectángulo de esquinas redondeadas como trazado SVG (el agujero del foco) */
 function hole({ x, y, width, height }: Rect, radius: number) {
@@ -124,6 +158,33 @@ function Halo({ rect }: { rect: Rect }) {
         borderRadius: Math.min(RADIUS, rect.height / 2), borderWidth: 2, borderColor: colors.cyan,
       }, pulse]}
     />
+  );
+}
+
+/** Las pestañas de dentro de la pantalla. Se abren solas, una tras otra, hasta que se toca una de la lista */
+function InnerTabs({ name, tabs, maxHeight }: { name: string; tabs: Inner[]; maxHeight: number }) {
+  const [active, setActive] = useState(0);
+  const [auto, setAuto] = useState(true);
+
+  useEffect(() => tourTabs.get(name)?.select(tabs[active].tab), [name, tabs, active]);
+  // al salir, la pantalla se queda en la primera
+  useEffect(() => () => tourTabs.get(name)?.select(tabs[0].tab), [name, tabs]);
+  useEffect(() => {
+    if (!auto) return;
+    const timer = setInterval(() => setActive((i) => (i + 1) % tabs.length), NEXT_TAB);
+    return () => clearInterval(timer);
+  }, [auto, tabs]);
+
+  return (
+    <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight, flexGrow: 0, marginHorizontal: -8 }}>
+      {tabs.map(({ tab, text }, i) => (
+        <Pressy key={tab} label={`${tr(tab)}. ${text}`} onPress={() => { setAuto(false); setActive(i); }}
+          className={`overflow-hidden rounded-2xl px-3 py-2 ${i === active ? 'bg-indigo-500/30' : 'bg-transparent'}`}>
+          <Text className={`text-[15px] font-bold ${i === active ? 'text-cyan-300' : 'text-white'}`}>{tr(tab)}</Text>
+          <Text className="text-[13px] leading-[18px] text-slate-300">{text}</Text>
+        </Pressy>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -164,13 +225,16 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
     return () => back.remove();
   }, [index, go]);
 
-  // Busca el icono del paso y lo sigue mientras la pantalla se mueva
+  // Busca lo que señala el paso (el icono o la fila de pestañas de dentro) y lo sigue mientras la pantalla se mueva
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setInterval>;
 
+    const name = `${step.inner ? 'tabs' : 'tab'}-${step.tab}`;
+
     async function find() {
-      const [rect, origin] = await Promise.all([measure(tourTargets.get(`tab-${step.tab}`)), measure(root.current)]);
+      if (step.inner) tourTabs.get(step.tab)?.reveal?.(true);
+      const [rect, origin] = await Promise.all([measure(tourTargets.get(name)), measure(root.current)]);
       return rect && { ...rect, x: rect.x - (origin?.x ?? 0), y: rect.y - (origin?.y ?? 0) };
     }
 
@@ -199,29 +263,39 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
     return () => {
       cancelled = true;
       clearInterval(timer);
+      if (step.inner) tourTabs.get(step.tab)?.reveal?.(false);
     };
   }, [index, step, windowWidth, windowHeight]);
 
   const shown = spot?.index === index;
   const target = shown ? spot.rect : null;
-  const light = target && {
+  let light: Rect | null = target && {
     x: Math.max(2, target.x - PAD),
     y: Math.max(2, target.y - PAD),
     width: Math.min(size.width - 4, target.width + PAD * 2),
     height: target.height + PAD * 2,
   };
 
-  // La tarjeta va encima del icono; si no se ha encontrado, centrada
+  // La tarjeta va encima del icono (o debajo, si está en lo alto de la pantalla); con pestañas de dentro, abajo del todo; si no se ha encontrado nada, centrada
   const cardWidth = Math.min(size.width - 32, 400);
   const cardHeight = card.index === index ? card.height : 0;
   let top = (size.height - cardHeight) / 2;
   let left = (size.width - cardWidth) / 2;
   let arrowX = 0;
-  if (light) {
+  let below = false;
+  if (light && step.inner) {
+    top = Math.max(insets.top + 8, size.height - Math.max(insets.bottom, 12) - 8 - cardHeight);
+    // se ilumina también el contenido, hasta la tarjeta: así se ve cambiar al pasar de una pestaña a otra
+    light = {
+      x: 8, y: light.y, width: size.width - 16,
+      height: cardHeight ? Math.max(light.height, top - GAP - light.y) : light.height,
+    };
+  } else if (light) {
     const center = light.x + light.width / 2;
     left = Math.min(Math.max(16, center - cardWidth / 2), size.width - 16 - cardWidth);
     arrowX = Math.min(Math.max(24, center - left - ARROW / 2), cardWidth - 24 - ARROW);
-    top = Math.max(insets.top + 8, light.y - GAP - cardHeight);
+    below = light.y + light.height / 2 < size.height / 2;
+    top = below ? light.y + light.height + GAP : Math.max(insets.top + 8, light.y - GAP - cardHeight);
   }
 
   const first = index === 0;
@@ -239,7 +313,7 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
       style={StyleSheet.absoluteFill}>
       <Svg width={size.width} height={size.height} style={StyleSheet.absoluteFill}>
         <Path d={`M0 0H${size.width}V${size.height}H0Z${light ? hole(light, RADIUS) : ''}`}
-          fill="#02030c" fillOpacity={0.86} fillRule="evenodd" />
+          fill="#02030c" fillOpacity={0.74} fillRule="evenodd" />
       </Svg>
       {light && <Halo rect={light} />}
 
@@ -251,7 +325,7 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
           onLayout={(e) => setCard({ index, height: e.nativeEvent.layout.height })}
           style={{ position: 'absolute', top, left, width: cardWidth, opacity: cardHeight ? 1 : 0 }}>
           <Animated.View entering={FadeIn.duration(220)}>
-            {light && <View style={[styles.arrow, { left: arrowX, bottom: -ARROW / 2 }]} />}
+            {light && !step.inner && <View style={[styles.arrow, { left: arrowX }, below ? { top: -ARROW / 2 } : { bottom: -ARROW / 2 }]} />}
             <View className="gap-3 rounded-[26px] border border-white/10 bg-panel p-5">
               <View className="flex-row items-center gap-1" accessibilityLabel={tr('Paso {i} de {n}', { i: index + 1, n: STEPS.length })}>
                 {STEPS.map((s, i) => (
@@ -262,9 +336,13 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
               </View>
               <Text className="text-xl font-black text-white">{step.title}</Text>
               {/* con letra muy grande se desplaza el texto: el botón siempre queda a la vista */}
-              <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: size.height * 0.28, flexGrow: 0 }}>
-                <Text className="text-[15px] leading-6 text-slate-300">{step.text}</Text>
-              </ScrollView>
+              {step.inner ? (
+                <InnerTabs name={step.tab} tabs={step.inner} maxHeight={size.height * 0.36} />
+              ) : (
+                <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: size.height * 0.28, flexGrow: 0 }}>
+                  <Text className="text-[15px] leading-6 text-slate-300">{step.text}</Text>
+                </ScrollView>
+              )}
               <View className="mt-1 flex-row items-center justify-between gap-3">
                 {first ? <View /> : (
                   <Pressy label={tr('Anterior')} onPress={() => go(index - 1)} className="py-3 pr-4">

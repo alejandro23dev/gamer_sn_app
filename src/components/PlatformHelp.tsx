@@ -1,10 +1,11 @@
 // Guías paso a paso para enlazar cada plataforma
 import { Lightbulb } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
 import { Sheet } from './Sheet';
+import { Text } from './Text';
 import { Pressy } from './ui';
 import type { Provider } from '@/lib/types';
 import { tr } from '@/lib/i18n';

@@ -1,33 +1,33 @@
-import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
+// Conversaciones con los amigos (Social > Mensajes). Va dentro del ScrollView de la pantalla.
+// Al mantener pulsada una se puede quitar de la lista.
 import { router, useFocusEffect } from 'expo-router';
-import { MessageCircle } from 'lucide-react-native';
+import { MessageCircle, Trash2 } from 'lucide-react-native';
 import { useCallback, useEffect } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { View } from 'react-native';
 
+import { Text } from './Text';
 import { DeletedMessage } from '@/components/DeletedMessage';
+import { showDialog } from '@/components/Dialog';
 import { PinButton } from '@/components/PinButton';
 import { PlayerRow } from '@/components/PlayerRow';
-import { useOfferPush } from '@/components/PushSetting';
 import { RowsSkeleton } from '@/components/Skeleton';
-import { Background, Empty, ErrorNote, Header, Section } from '@/components/ui';
+import { Empty, Section } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useLocal } from '@/hooks/useLocal';
 import { usePinnedChats } from '@/hooks/usePinnedFriends';
 import { clock } from '@/lib/dates';
-import { getChats, getOutbox } from '@/lib/local';
+import { hideChat, visibleChats } from '@/lib/hiddenChats';
 import { MAX_PINNED } from '@/lib/pins';
-import { overlayChats } from '@/lib/overlay';
 import { tr } from '@/lib/i18n';
 import { localizeContent } from '@/lib/serverText';
 
-export default function Messages() {
+export function ChatList() {
   const { session } = useAuth();
   const { people, ready, syncError, refresh } = useAppData();
-  const tabSpace = useTabSpace();
   const me = session!.user.id;
   // La lista se calcula con los mensajes guardados en el teléfono
-  const saved = useLocal(() => overlayChats(me, getChats(me), getOutbox(me)), me);
+  const saved = useLocal(() => visibleChats(me), me);
   // las ancladas primero; el resto, de la más reciente a la más antigua
   const { pinned, isPinned, toggle, prune, sortChats } = usePinnedChats();
   // con todos los sitios ocupados, solo los anclados conservan la chincheta (para soltarlos)
@@ -35,13 +35,21 @@ export default function Messages() {
   const chats = sortChats(saved);
   const pinnedChats = chats.filter((c) => isPinned(c.partner));
   const otherChats = chats.filter((c) => !isPinned(c.partner));
-  // una conversación anclada que desaparece (p. ej. ya no sois amigos) deja libre su sitio
+  // una conversación anclada que desaparece (p. ej. se ha quitado de la lista) deja libre su sitio
   const partners = ready ? saved.map((c) => c.partner).join(',') : null;
   useEffect(() => {
     if (partners !== null) prune(partners ? partners.split(',') : []);
   }, [partners, prune]);
   useFocusEffect(useCallback(() => void refresh(), [refresh]));
-  useOfferPush();
+
+  async function remove(partner: string, name: string, last: string) {
+    const accepted = await showDialog({
+      title: tr('¿Eliminar el chat?'),
+      message: tr('El chat con {name} se quitará de tu lista. No se borra ningún mensaje: volverá a salir cuando os escribáis y puedes abrirlo desde su perfil.', { name }),
+      confirmText: tr('Eliminar chat'), cancelText: tr('Cancelar'), danger: true, icon: Trash2,
+    });
+    if (accepted) hideChat(me, partner, last);
+  }
 
   const row = (c: (typeof chats)[number], i: number) => {
     const player = people.get(c.partner);
@@ -55,6 +63,7 @@ export default function Messages() {
           </Text>
         )}
         onPress={() => router.push(`/chat/${c.partner}`)}
+        onLongPress={() => remove(c.partner, player.alias, c.last.key)}
         right={(
           // la chincheta (pequeña) arriba a la derecha y, abajo, los no leídos y la hora del último mensaje
           <View className="items-end justify-between self-stretch">
@@ -77,21 +86,15 @@ export default function Messages() {
   };
 
   return (
-    <TabScene name="messages">
-    <Background tint="#2a1649">
-      <Header title={tr('Mensajes')} />
-      <ErrorNote message={syncError} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabSpace }}>
-        {!ready && !chats.length && !syncError && <RowsSkeleton count={7} />}
-        {ready && chats.length === 0 && (
-          <Empty icon={MessageCircle} text={tr('Sin conversaciones. Abre el perfil de un amigo y escríbele.')} />
-        )}
-        {pinnedChats.length > 0 && <Section title={tr('Anclados')} note={pinsFull ? tr('Máx. {n}', { n: MAX_PINNED }) : undefined} />}
-        {pinnedChats.map((c, i) => row(c, i))}
-        {pinnedChats.length > 0 && otherChats.length > 0 && <Section title={tr('Otras conversaciones')} />}
-        {otherChats.map((c, i) => row(c, i))}
-      </ScrollView>
-    </Background>
-    </TabScene>
+    <>
+      {!ready && !chats.length && !syncError && <RowsSkeleton count={6} />}
+      {ready && chats.length === 0 && (
+        <Empty icon={MessageCircle} text={tr('Sin conversaciones. Abre el perfil de un amigo y escríbele.')} />
+      )}
+      {pinnedChats.length > 0 && <Section title={tr('Anclados')} note={pinsFull ? tr('Máx. {n}', { n: MAX_PINNED }) : undefined} />}
+      {pinnedChats.map((c, i) => row(c, i))}
+      {pinnedChats.length > 0 && otherChats.length > 0 && <Section title={tr('Otras conversaciones')} />}
+      {otherChats.map((c, i) => row(c, i))}
+    </>
   );
 }
