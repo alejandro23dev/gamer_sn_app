@@ -22,6 +22,7 @@ import { DailyReward } from '@/components/DailyReward';
 import { GpChip } from '@/components/Gp';
 import { PlatformHelp } from '@/components/PlatformHelp';
 import { PlatformBadge, PlatformPicker } from '@/components/platforms';
+import { PostList } from '@/components/PostList';
 import { PrivacyLink, TermsLink } from '@/components/PrivacyLink';
 import { PickerSheet, Sheet } from '@/components/Sheet';
 import { Subscription } from '@/components/Subscription';
@@ -32,6 +33,7 @@ import { ActionRow, Background, Button, Field, Header, Pressy, Section, Segmente
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useAutoSave } from '@/hooks/useAutoSave';
+import { usePlayerPosts } from '@/hooks/useFeed';
 import { useLocal } from '@/hooks/useLocal';
 import { accountView, cleanSteam, steamPath } from '@/lib/accounts';
 import { readVibration, saveVibration, tap } from '@/lib/haptics';
@@ -45,7 +47,7 @@ import { lang, tr } from '@/lib/i18n';
 
 const DEFAULT_BIO = 'Estoy en Players!'; // igual que en db.sql
 
-const TABS = ['Información', 'Cuentas', 'Seguridad', 'Suscripción', 'Afiliados'] as const;
+const TABS = ['Información', 'Publicaciones', 'Seguridad', 'Suscripción', 'Afiliados'] as const;
 
 type Picker = 'country' | 'lang_primary' | 'lang_secondary';
 
@@ -111,6 +113,8 @@ function ProfileForm({ profile }: { profile: Player }) {
   const [picker, setPicker] = useState<Picker | null>(null);
   const [help, setHelp] = useState<Provider | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Información');
+  // se piden al abrir su pestaña
+  const wall = usePlayerPosts(me, tab === 'Publicaciones');
   // el recorrido de bienvenida sube sus pestañas a la vista. El hueco de más al final deja subirlas aunque haya poco debajo
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const above = useRef(0); // el alto de lo que va encima de las pestañas
@@ -202,7 +206,12 @@ function ProfileForm({ profile }: { profile: Player }) {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
       <ScrollView ref={scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom: touring ? height : tabSpace }}>
+        contentContainerStyle={{ paddingBottom: touring ? height : tabSpace }}
+        // en Publicaciones, al acercarse al final se piden las siguientes
+        scrollEventThrottle={200}
+        onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+          if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 700) wall.loadMore();
+        }}>
         <View onLayout={(e) => { above.current = e.nativeEvent.layout.height; }}>
           {/* la recompensa diaria vivía en Inicio, que ahora es el muro */}
           <DailyReward />
@@ -264,28 +273,6 @@ function ProfileForm({ profile }: { profile: Player }) {
                   value={languageName(secondary.value)} icon={<Languages size={18} color="#64748b" />} />
               </View>
 
-              <Section title={tr('Preferencias')} />
-              <View className="mx-5 flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
-                {vibration ? <Vibrate size={22} color="#22d3ee" /> : <VibrateOff size={22} color="#64748b" />}
-                <View className="flex-1">
-                  <Text className="text-base font-bold text-white">{tr('Vibración')}</Text>
-                  <Text className="text-xs leading-4 text-slate-400">
-                    {vibration ? tr('El teléfono vibra al tocar la app.') : tr('La app no vibra al tocarla.')}
-                  </Text>
-                </View>
-                <Switch accessibilityLabel={tr('Vibración')} value={vibration}
-                  trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
-                  onValueChange={(next) => {
-                    saveVibration(next);
-                    setVibration(next);
-                    tap(); // al activarla se nota en el momento
-                  }} />
-              </View>
-            </>
-          )}
-
-          {tab === 'Cuentas' && (
-            <>
               <Section title={tr('Cuentas enlazadas')} />
               <PlatformCard name="Steam" onHelp={() => setHelp('steam')}>
                 <Field icon={Gamepad2} placeholder={tr('Código de amigo o enlace')} value={steam.value}
@@ -308,8 +295,28 @@ function ProfileForm({ profile }: { profile: Player }) {
               <Text className="mx-6 text-xs text-slate-500">
                 {tr('Estas cuentas no importan amigos. Quien visite tu perfil podrá verlas y abrirlas para añadirte allí.')}
               </Text>
+
+              <Section title={tr('Preferencias')} />
+              <View className="mx-5 flex-row items-center gap-3 rounded-2xl bg-white/5 p-4">
+                {vibration ? <Vibrate size={22} color="#22d3ee" /> : <VibrateOff size={22} color="#64748b" />}
+                <View className="flex-1">
+                  <Text className="text-base font-bold text-white">{tr('Vibración')}</Text>
+                  <Text className="text-xs leading-4 text-slate-400">
+                    {vibration ? tr('El teléfono vibra al tocar la app.') : tr('La app no vibra al tocarla.')}
+                  </Text>
+                </View>
+                <Switch accessibilityLabel={tr('Vibración')} value={vibration}
+                  trackColor={{ true: '#0891b2', false: '#334155' }} thumbColor="#fff"
+                  onValueChange={(next) => {
+                    saveVibration(next);
+                    setVibration(next);
+                    tap(); // al activarla se nota en el momento
+                  }} />
+              </View>
             </>
           )}
+
+          {tab === 'Publicaciones' && <PostList wall={wall} mine online />}
 
           {tab === 'Suscripción' && (
             <>
@@ -361,7 +368,7 @@ function ProfileForm({ profile }: { profile: Player }) {
           )}
         </Animated.View>
 
-        <FeedbackButton />
+        {tab !== 'Publicaciones' && <FeedbackButton />}
       </ScrollView>
 
       <Sheet visible={avatarOpen} title={tr('Tu avatar')} onClose={() => setAvatarOpen(false)}>

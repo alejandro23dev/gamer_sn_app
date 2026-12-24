@@ -1,6 +1,6 @@
 // Cuenta de Steam, Xbox o PlayStation de un jugador: al tocarla se abre su perfil allí
 import * as Linking from 'expo-linking';
-import { ExternalLink, Share2 } from 'lucide-react-native';
+import { ExternalLink, Send } from 'lucide-react-native';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -53,7 +53,7 @@ export function AccountCard({ account }: { account: LinkedAccount }) {
       </Pressy>
       <Pressy label={tr('Copiar o enviar su cuenta de {provider}', { provider })} onPress={() => shareText(copy)}
         className="h-10 w-10 items-center justify-center rounded-full bg-white/10">
-        <Share2 size={17} color="#fff" />
+        <Send size={17} color="#fff" />
       </Pressy>
     </View>
   );

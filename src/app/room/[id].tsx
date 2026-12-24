@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
-  Bell, BellOff, ChevronLeft, DoorOpen, Globe, Lock, LogOut, MessageCircle, RefreshCw, Settings, Share2, Trash2, UserMinus,
+  Bell, BellOff, ChevronLeft, DoorOpen, Globe, Lock, LogOut, MessageCircle, RefreshCw, Send, Settings, Trash2, UserMinus,
   X,
   type LucideIcon,
 } from 'lucide-react-native';
@@ -257,7 +257,7 @@ export default function RoomScreen() {
                     tone="primary" badge={unread} onPress={() => router.push(`/room-chat/${id}`)} />
                   {muteAction(room)}
                   {!room.suspended && (
-                    <Action icon={Share2} label={tr('Invitar a un amigo')} disabled={!online}
+                    <Action icon={Send} label={tr('Invitar a un amigo')} disabled={!online}
                       onPress={() => setInviting(true)} />
                   )}
                   {canRenew(room) && (
@@ -280,7 +280,7 @@ export default function RoomScreen() {
                 <View className="flex-row justify-center gap-2.5">
                   {muteAction(room)}
                   {!room.suspended && room.is_public && (
-                    <Action icon={Share2} label={tr('Invitar a un amigo')} disabled={!online} onPress={() => setInviting(true)} />
+                    <Action icon={Send} label={tr('Invitar a un amigo')} disabled={!online} onPress={() => setInviting(true)} />
                   )}
                   <Action icon={LogOut} label={tr('Salir de la sala')} tone="danger" loading={busy === 'leave'} disabled={!online}
                     onPress={() => leave(room)} />

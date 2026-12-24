@@ -146,13 +146,15 @@ export type Affiliates = { reward: number; referrer: Affiliate | null; affiliate
 export type AppNotification = {
   id: number;
   type: 'message' | 'friend_request' | 'friend_accept' | 'friend_playing' | 'room_message'
-    | 'event_invite' | 'event_accept' | 'event_reminder' | 'event_cancel'
+    | 'event_invite' | 'event_accept' | 'event_reminder' | 'event_cancel' | 'post_like'
     /** el administrador te regala PRO (from eres tú) */
     | 'pro_gift';
   /** en los avisos del chat de una sala, cuál es */
   room?: string | null;
   /** en los avisos de un evento, cuál es */
   event?: string | null;
+  /** en los de Me gusta, la publicación */
+  post?: string | null;
   title: string;
   body: string;
   created_at: string;

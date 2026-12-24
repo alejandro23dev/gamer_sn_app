@@ -66,6 +66,15 @@ export function localizeNotification(notification: AppNotification): AppNotifica
       const game = / está jugando a (.+)$/.exec(body)?.[1];
       return { ...notification, title: tr('¡A jugar!'), body: game ? tr('{name} está jugando a {game}', { name, game }) : body };
     }
+    // db.sql: notify_like
+    case 'post_like': {
+      const n = / y a (\d+) más les gusta tu publicación$/.exec(body)?.[1];
+      return {
+        ...notification,
+        title: tr('Nuevo Me gusta'),
+        body: n ? tr('A {name} y a {n} más les gusta tu publicación', { name, n }) : tr('A {name} le gusta tu publicación', { name }),
+      };
+    }
     // db.sql: admin_gift_pro. «… hasta el 20 de enero de 2027.»
     case 'pro_gift': {
       const match = / hasta el (\d+) de (\p{L}+) de (\d+)\.$/u.exec(body);

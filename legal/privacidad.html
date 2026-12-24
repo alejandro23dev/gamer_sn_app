@@ -30,8 +30,11 @@
       pongas en las salas que crees.</li>
     <li><strong>Publicaciones:</strong> el texto, la foto (una como máximo, solo si decides adjuntarla), los «Me gusta» y los
       comentarios. Las fotos se guardan en nuestro propio servidor, no en Supabase; las reducimos y las volvemos a
-      guardar como JPG, de modo que no conservan datos de ubicación de la cámara. Las publicaciones, con su foto, las ven los demás
+      guardar como JPG, de modo que no conservan datos de ubicación de la cámara. Las publicaciones, con su foto, sus comentarios y quién les ha dado «Me gusta», las ven los demás
       usuarios registrados (salvo los que hayan bloqueado a su autor o haya bloqueado él).</li>
+    <li><strong>Qué publicaciones ves en Inicio:</strong> salen al azar, con más probabilidad para las de tus amigos, las de
+      jugadores a los que sueles dar «Me gusta» o comentar, las de tu idioma, las recientes y las que más gustan. La lista de las que ya has
+      visto se guarda solo en tu teléfono; la app la envía al pedir más para no repetirlas y no se conserva en el servidor.</li>
     <li><strong>Eventos:</strong> el título, el juego, el color, el día y la hora de los eventos que crees, a qué amigos
       invitas y si cada invitado acepta o rechaza. Su organizador y sus invitados lo ven todo. Los usuarios con PRO Player
       pueden ver además el título, el juego, la fecha, el organizador y cuántos van de los próximos eventos, pero no quiénes
@@ -51,7 +54,7 @@
       La foto la eliges tú en el selector del propio teléfono (Android o iOS), y la app recibe únicamente esa: no pide permiso para
       ver toda tu galería, ni la recorre, ni puede ver las demás fotos. Si dices que no, puedes seguir publicando texto, y te lo
       volveremos a preguntar solo si tocas para añadir una foto.</li>
-    <li><strong>Notificaciones (opcional):</strong> para avisarte de mensajes, solicitudes, eventos y de cuándo juegan tus amigos. No se
+    <li><strong>Notificaciones (opcional):</strong> para avisarte de mensajes, solicitudes, eventos, Me gusta y de cuándo juegan tus amigos. No se
       usan para publicidad. Puedes activarlas o quitarlas cuando quieras en los Ajustes del teléfono; la app funciona igual sin ellas.</li>
   </ul>
   <p>No accedemos a tu ubicación, contactos, cámara, micrófono ni calendario, ni a otros archivos del teléfono, y no usamos servicios de
@@ -105,7 +108,7 @@
 
   <h2>6. Datos guardados en tu teléfono</h2>
   <p>Para funcionar sin conexión, la app guarda en el dispositivo una copia de tu perfil, amigos, chats,
-    publicaciones recientes con sus fotos y notificaciones, además de los cambios pendientes de enviar y de tu respuesta sobre la galería. La copia descargada se borra al cerrar sesión;
+    publicaciones recientes con sus fotos, cuáles has visto ya y notificaciones, además de los cambios pendientes de enviar y de tu respuesta sobre la galería. La copia descargada se borra al cerrar sesión;
     desinstalar la app lo borra todo.</p>
 
   <h2>7. Conservación y eliminación</h2>
@@ -155,8 +158,11 @@
       create.</li>
     <li><strong>Posts:</strong> the text, the photo (one at most, only if you choose to attach it), likes and comments.
       Photos are stored on our own server, not on Supabase; we resize them and save them again as JPG, so they do not keep
-      camera location data. Posts and their photos are visible to other registered users (except those who blocked the author or
+      camera location data. Posts, with their photo, comments and who liked them, are visible to other registered users (except those who blocked the author or
       were blocked by them).</li>
+    <li><strong>Which posts you see in Home:</strong> they are shown at random, with a higher chance for posts from your friends, from players
+      whose posts you usually like or comment on, in your language, recent ones and those people like most. The list of posts you have already
+      seen is stored only on your phone; the app sends it when asking for more so they are not repeated, and it is not kept on the server.</li>
     <li><strong>Events:</strong> the title, game, color, date and time of the events you create, which friends you invite
       and whether each guest accepts or declines. The host and the guests see everything. PRO Player users can also see the
       title, game, date, host and number of people going of upcoming events, but not who the guests are.</li>
@@ -175,7 +181,7 @@
       the phone's own picker (Android or iOS) and the app receives only that one: it does not request permission to view your whole
       gallery, does not browse it and cannot see your other photos. If you say no you can still post text, and we will only ask again
       if you tap to add a photo.</li>
-    <li><strong>Notifications (optional):</strong> to tell you about messages, requests, events and when your friends are playing. They
+    <li><strong>Notifications (optional):</strong> to tell you about messages, requests, events, likes and when your friends are playing. They
       are not used for advertising. You can turn them on or off at any time in your phone's Settings; the app works without them.</li>
   </ul>
   <p>We do not access your location, contacts, camera, microphone or calendar, nor other files on your phone, and we do not use third-party
@@ -230,7 +236,7 @@
 
   <h2>6. Data stored on your phone</h2>
   <p>To work offline, the app stores on the device a copy of your profile, friends, chats, recent posts with their
-    photos and notifications, plus changes waiting to be sent and your answer about the gallery. The downloaded copy is deleted when you sign out; uninstalling the app deletes
+    photos, which ones you have already seen and notifications, plus changes waiting to be sent and your answer about the gallery. The downloaded copy is deleted when you sign out; uninstalling the app deletes
     everything.</p>
 
   <h2>7. Retention and deletion</h2>

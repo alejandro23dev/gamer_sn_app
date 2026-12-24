@@ -92,6 +92,8 @@ export function useNotifications() {
         router.navigate(`/room-chat/${data.room}`);
       } else if (data.type === 'friend_playing') {
         router.navigate(`/game/${data.game}`);
+      } else if (data.type === 'post_like') {
+        router.navigate(`/post/${data.post}`);
       } else if (data.type === 'pro_gift') {
         // la cuenta se pone al día y se ven las ventajas
         syncNow(userId).then(refresh);

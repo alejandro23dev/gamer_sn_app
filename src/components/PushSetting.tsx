@@ -27,7 +27,7 @@ export async function offerPush(force = false) {
     localStorage.setItem(ASKED_KEY, '1');
     const accepted = await showDialog({
       title: ios ? tr('Avisos del teléfono') : tr('¿Activar los avisos?'),
-      message: tr('Te avisaremos de mensajes nuevos, solicitudes de amistad, invitaciones y cuándo se ponen a jugar tus amigos. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.'),
+      message: tr('Te avisaremos de mensajes nuevos, solicitudes de amistad, invitaciones, Me gusta y cuándo se ponen a jugar tus amigos. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.'),
       // en iOS, solo continuar: Apple rechaza (5.1.1) ofrecer «Activar» o «Ahora no» antes de su propia ventana, que ya deja decir que no
       confirmText: ios ? tr('Continuar') : tr('Activar avisos'),
       cancelText: ios ? undefined : tr('Ahora no'),

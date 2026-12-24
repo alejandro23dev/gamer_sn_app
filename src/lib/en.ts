@@ -112,6 +112,11 @@ export const en = {
   'Compartir': 'Share',
   '{name} en Players': '{name} on Players',
   'Publicaciones': 'Posts',
+  'Publicando': 'Posting',
+  'Estás al día: no quedan más publicaciones.': 'You\'re all caught up: no more posts.',
+  'Aún no ha publicado nada.': 'No posts yet.',
+  'Aún no has publicado nada.': 'You haven\'t posted anything yet.',
+  'Crear una publicación': 'Create a post',
   'Todavía no hay publicaciones. Sé el primero en publicar algo.': 'No posts yet. Be the first to post something.',
   '¿A qué juegas?': 'What are you playing?',
   'Elige el juego al que estás jugando. Tus amigos lo verán en tu perfil.': "Pick the game you're playing. Your friends will see it on your profile.",
@@ -143,6 +148,8 @@ export const en = {
   'Toca para añadir una foto': 'Tap to add a photo',
   'Es opcional: también puedes publicar solo texto.': 'Optional: you can also post just text.',
   'Quitar Me gusta': 'Unlike',
+  'Ver quién ha dado Me gusta': 'See who liked it',
+  'Aún no hay ningún Me gusta.': 'No likes yet.',
   'Quitar la foto': 'Remove photo',
   'Reportar la publicación': 'Report the post',
   'Reportar publicación': 'Report post',
@@ -187,6 +194,9 @@ export const en = {
   'Añadir amigo': 'Add friend',
   'Aceptar solicitud': 'Accept request',
   'Cancelar solicitud enviada': 'Cancel sent request',
+  '{name} aún no ha respondido. ¿Quieres cancelar la solicitud?': '{name} hasn\'t replied yet. Do you want to cancel the request?',
+  'Cancelar solicitud': 'Cancel request',
+  'Solicitud enviada': 'Request sent',
   'Enviar mensaje': 'Send message',
   'Eliminar amigo': 'Remove friend',
   '¿Quitar a {name} de sus amigos?': 'Remove {name} from your friends?',
@@ -317,7 +327,6 @@ export const en = {
   'El que usa tu teléfono': 'The one your phone uses',
 
   // ---------- mi perfil ----------
-  'Cuentas': 'Accounts',
   'Seguridad': 'Security',
   'Suscripción': 'Subscription',
   'Estoy en Players!': "I'm on Players!",
@@ -572,8 +581,8 @@ export const en = {
   'Jugadores por alias, plataforma, país o idioma.': 'Players by alias, platform, country or language.',
   'Toca tu avatar para cambiarlo y vuelve cada día a por tu recompensa de GP.':
     'Tap your avatar to change it, and come back every day for your GP reward.',
-  'Alias, plataforma, país, idiomas y vibración.': 'Alias, platform, country, languages and vibration.',
-  'Steam, Xbox y PlayStation, para que te agreguen.': 'Steam, Xbox and PlayStation, so people can add you.',
+  'Alias, plataforma, país, idiomas y tus cuentas de Steam, Xbox y PlayStation.': 'Alias, platform, country, languages and your Steam, Xbox and PlayStation accounts.',
+  'Todo lo que has publicado, con sus Me gusta y comentarios.': 'Everything you have posted, with its likes and comments.',
   'Privacidad, contraseña y jugadores bloqueados.': 'Privacy, password and blocked players.',
   'Hazte PRO y consulta tu plan.': 'Go PRO and check your plan.',
   'Invita a jugadores: al confirmarlos, ganáis GP los dos.': 'Invite players: once you confirm them, you both earn GP.',
@@ -880,7 +889,7 @@ export const en = {
     'Home shows what players are posting and the upcoming events. Tap your avatar to say what you\'re playing: your friends get a notification.',
   'Elige un juego, el día y la hora, e invita a tus amigos. El día antes, quienes vayan reciben un aviso.':
     'Pick a game, a date and a time, and invite your friends. The day before, everyone going gets a reminder.',
-  'Mensajes, solicitudes, eventos y cuándo se ponen a jugar tus amigos.': 'Messages, requests, events and when your friends start playing.',
+  'Mensajes, solicitudes, eventos, Me gusta y cuándo se ponen a jugar tus amigos.': 'Messages, requests, events, likes and when your friends start playing.',
   'Elige a qué juego vais a jugar.': 'Choose the game you\'ll play.',
   'Juego': 'Game',
   'Elegir juego': 'Choose a game',
@@ -968,7 +977,7 @@ export const en = {
   'en menos de una hora': 'in less than an hour',
   'Tu evento «{event}» empieza {when}': 'Your event “{event}” starts {when}',
   'El evento «{event}» de {name} empieza {when}': '{name}\'s event “{event}” starts {when}',
-  'Aún no tienes notificaciones. Aquí verás mensajes, solicitudes, eventos y cuándo juegan tus amigos.': 'No notifications yet. Here you\'ll see messages, requests, events and when your friends are playing.',
+  'Aún no tienes notificaciones. Aquí verás mensajes, solicitudes, eventos, Me gusta y cuándo juegan tus amigos.': 'No notifications yet. Here you\'ll see messages, requests, events, likes and when your friends are playing.',
 
   // ---------- juegos ----------
   'Buscar juego o género': 'Search game or genre',
@@ -994,6 +1003,9 @@ export const en = {
   'Ver el juego': 'View the game',
   'Ir a {game}': 'Go to {game}',
   '¡A jugar!': "Let's play!",
+  'Nuevo Me gusta': 'New like',
+  'A {name} le gusta tu publicación': '{name} likes your post',
+  'A {name} y a {n} más les gusta tu publicación': '{name} and {n} more like your post',
   '{name} está jugando a {game}': '{name} is playing {game}',
   'Disponible en {name}': 'Available on {name}',
   'Un jugador': 'Single player',
@@ -1004,8 +1016,8 @@ export const en = {
   'Juego del año': 'Game of the Year',
   'Los demás ven cuándo estás conectado y a qué juegas.': "Others can see when you're online and what you're playing.",
   'Apareces desconectado y nadie ve a qué juegas.': "You appear offline and nobody sees what you're playing.",
-  'Te avisaremos de mensajes nuevos, solicitudes de amistad, invitaciones y cuándo se ponen a jugar tus amigos. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.':
-    "We'll let you know about new messages, friend requests, invitations and when your friends start playing. We don't send ads. You can change this at any time in your phone's Settings.",
+  'Te avisaremos de mensajes nuevos, solicitudes de amistad, invitaciones, Me gusta y cuándo se ponen a jugar tus amigos. No enviamos publicidad. Puedes cambiarlo cuando quieras en los Ajustes del teléfono.':
+    "We'll let you know about new messages, friend requests, invitations, likes and when your friends start playing. We don't send ads. You can change this at any time in your phone's Settings.",
   // géneros (vienen de la base de datos)
   'Battle royale': 'Battle royale',
   'RPG': 'RPG',

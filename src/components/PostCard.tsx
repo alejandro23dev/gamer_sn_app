@@ -17,6 +17,7 @@ import { Avatar } from './Avatar';
 import { showDialog } from './Dialog';
 import { InviteSheet } from './InviteSheet';
 import { LikeHeart } from './LikeHeart';
+import { LikersSheet } from './LikersSheet';
 import { PlatformBadge } from './platforms';
 import { ReportSheet } from './ReportSheet';
 import { Sheet } from './Sheet';
@@ -37,6 +38,8 @@ const LIKE_LIGHT = '#a5b4fc';
 /** Tamaño de los iconos de abajo */
 const ICON = 27;
 const GREY = '#cbd5e1';
+/** Del color del fondo a nada, cada vez más despacio para que no se note dónde acaba */
+const EDGE = ['#05060f', '#05060f8c', '#05060f33', '#05060f00'] as const;
 
 /** La forma con la que se ve una foto: ni más alta que 4:5 ni más ancha que 16:9 */
 export const photoRatio = (width: number, height: number) =>
@@ -58,6 +61,16 @@ function Viewer({ url, onClose }: { url: string; onClose: () => void }) {
         </View>
       </View>
     </Modal>
+  );
+}
+
+/** La foto se funde un poco con el fondo por arriba y por abajo. Va encima de ella y deja pasar los toques */
+export function PhotoEdges() {
+  return (
+    <>
+      <LinearGradient colors={EDGE} style={[styles.edge, { top: 0 }]} pointerEvents="none" />
+      <LinearGradient colors={EDGE} start={{ x: 0, y: 1 }} end={{ x: 0, y: 0 }} style={[styles.edge, { bottom: 0 }]} pointerEvents="none" />
+    </>
   );
 }
 
@@ -121,6 +134,7 @@ function PostImage({ url, children }: { url: string; children: ReactNode }) {
           style={{ width: '100%', aspectRatio: ratio, backgroundColor: '#ffffff0d' }}
           onLoad={(e) => setRatio(photoRatio(e.source.width, e.source.height))}
           onError={() => setFailed(true)} />
+        <PhotoEdges />
       </Pressable>
       {top}
       {open && <Viewer url={url} onClose={() => setOpen(false)} />}
@@ -158,8 +172,11 @@ function Action({ onPress, label, children }: {
   return onPress ? <Pressy label={label} onPress={onPress}>{body}</Pressy> : <View accessible accessibilityLabel={label}>{body}</View>;
 }
 
-/** El corazón: al dar Me gusta late, se inclina y suelta chispas; al quitarlo se encoge un poco */
-function LikeButton({ post, onLike }: { post: Post; onLike: (post: Post) => void }) {
+/**
+ * El corazón: al dar Me gusta late, se inclina y suelta chispas; al quitarlo se encoge un poco. El número es otro botón:
+ * enseña quién lo ha dado
+ */
+function LikeButton({ post, onLike, onCount }: { post: Post; onLike: (post: Post) => void; onCount: () => void }) {
   const scale = useSharedValue(1);
   const tilt = useSharedValue(0);
   const burst = useSharedValue(0);
@@ -178,30 +195,26 @@ function LikeButton({ post, onLike }: { post: Post; onLike: (post: Post) => void
   }
 
   return (
-    <Action label={post.liked ? tr('Quitar Me gusta') : tr('Me gusta')} onPress={press}>
-      <View style={{ width: ICON, height: ICON }}>
-        <Animated.View style={heart}>
-          {post.liked ? <LikeHeart size={ICON} /> : <Heart size={ICON} color={GREY} />}
-        </Animated.View>
-        {Array.from({ length: BURST }, (_, i) => (
-          <Spark key={i} progress={burst} angle={(i / BURST) * Math.PI * 2} color={i % 2 ? LIKE : LIKE_LIGHT} />
-        ))}
-      </View>
+    <View className="flex-row items-center">
+      <Action label={post.liked ? tr('Quitar Me gusta') : tr('Me gusta')} onPress={press}>
+        <View style={{ width: ICON, height: ICON }}>
+          <Animated.View style={heart}>
+            {post.liked ? <LikeHeart size={ICON} /> : <Heart size={ICON} color={GREY} />}
+          </Animated.View>
+          {Array.from({ length: BURST }, (_, i) => (
+            <Spark key={i} progress={burst} angle={(i / BURST) * Math.PI * 2} color={i % 2 ? LIKE : LIKE_LIGHT} />
+          ))}
+        </View>
+      </Action>
       {post.likes > 0 && (
-        <Animated.Text key={post.likes} entering={FadeInUp.duration(180)}
-          style={{ color: '#fff', fontFamily: FONT, fontSize: 16, lineHeight: 24, fontWeight: '700' }}>
-          {post.likes}
-        </Animated.Text>
+        // más ancho que el número, para acertar con el dedo sin tocar el corazón
+        <Pressy label={`${tr('Ver quién ha dado Me gusta')} (${post.likes})`} onPress={onCount} className="-mr-2 min-w-[38px] py-2 pr-4">
+          <Animated.Text key={post.likes} entering={FadeInUp.duration(180)}
+            style={{ color: '#fff', fontFamily: FONT, fontSize: 16, lineHeight: 27, fontWeight: '700' }}>
+            {post.likes}
+          </Animated.Text>
+        </Pressy>
       )}
-    </Action>
-  );
-}
-
-/** Los mismos botones, solo dibujados: para la vista previa de lo que se va a publicar */
-export function PostIcons() {
-  return (
-    <View className="flex-row items-center gap-3 px-2 pt-1.5 opacity-40" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {[Heart, MessageCircle, Send].map((Icon, i) => <View key={i} className="px-2 py-2"><Icon size={ICON} color={GREY} /></View>)}
     </View>
   );
 }
@@ -232,13 +245,15 @@ function MenuRow({ icon: Icon, text, danger, onPress }: {
   );
 }
 
-export function PostCard({ post, index = 0, online, detail, onLike, onDeleted, onBlocked }: {
+export function PostCard({ post, index = 0, online, detail, inProfile, onLike, onDeleted, onBlocked }: {
   post: Post;
   index?: number;
   /** su autor está en línea */
   online?: boolean;
   /** la pantalla de la publicación: el botón de comentar no hace falta y el texto sale entero */
   detail?: boolean;
+  /** se ve dentro del perfil de su autor: tocar su nombre no lleva a ningún sitio */
+  inProfile?: boolean;
   onLike: (post: Post) => void;
   onDeleted: (id: string) => void;
   /** se ha bloqueado a su autor */
@@ -248,6 +263,7 @@ export function PostCard({ post, index = 0, online, detail, onLike, onDeleted, o
   const [menu, setMenu] = useState(false);
   const [reporting, setReporting] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [likers, setLikers] = useState(false);
   const open = () => router.push(`/post/${post.id}`);
 
   async function remove() {
@@ -288,7 +304,7 @@ export function PostCard({ post, index = 0, online, detail, onLike, onDeleted, o
   const photo = post.image_url;
   const header = (
     <PostHeader author={post.author} date={ago(post.created_at)} photo={!!photo} online={online}
-      onAuthor={() => router.push(post.mine ? '/profile' : `/player/${post.author.id}`)}>
+      onAuthor={inProfile ? undefined : () => router.push(post.mine ? '/profile' : `/player/${post.author.id}`)}>
       <Pressy label={tr('Más opciones')} onPress={() => setMenu(true)}
         className={`h-9 w-9 items-center justify-center rounded-full ${photo ? 'bg-black/50' : 'bg-white/5'}`}>
         <MoreHorizontal size={20} color={photo ? '#fff' : '#94a3b8'} />
@@ -307,7 +323,7 @@ export function PostCard({ post, index = 0, online, detail, onLike, onDeleted, o
 
       {/* los tres botones, juntos a la izquierda */}
       <View className="flex-row items-center gap-3 px-2 pt-1.5">
-        <LikeButton post={post} onLike={onLike} />
+        <LikeButton post={post} onLike={onLike} onCount={() => setLikers(true)} />
         <Action label={tr('Comentar')} onPress={detail ? undefined : open}>
           <MessageCircle size={ICON} color={GREY} />
           {post.comments > 0 && <Text className="text-base font-bold text-white">{post.comments}</Text>}
@@ -330,6 +346,7 @@ export function PostCard({ post, index = 0, online, detail, onLike, onDeleted, o
           )}
         </View>
       </Sheet>
+      {likers && <LikersSheet post={post.id} onClose={() => setLikers(false)} />}
       {/* se envía dentro de la app, al chat de un amigo */}
       <InviteSheet visible={sharing} onClose={() => setSharing(false)} title={tr('Enviar a un amigo')}
         action={tr('Enviar')} intro={tr('Vas a enviarle en un mensaje la publicación de')} name={post.author.alias}
@@ -348,6 +365,7 @@ export function PostCard({ post, index = 0, online, detail, onLike, onDeleted, o
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
+  edge: { position: 'absolute', left: 0, right: 0, height: 36 },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   shadow: { textShadowColor: '#000000b3', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
 });

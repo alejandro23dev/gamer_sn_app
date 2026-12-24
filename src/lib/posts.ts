@@ -9,6 +9,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { unwrap } from './api';
 import { UploadError } from './errors';
 import { newId } from './id';
+import { announceLiked } from './postsLive';
 import { checkSessionError } from './session';
 import { supabase } from './supabase';
 import type { Player } from './types';
@@ -19,7 +20,7 @@ export const photosEnabled = UPLOAD_URL !== '';
 
 export const MAX_POST = 500;
 export const MAX_COMMENT = 300;
-/** Cuántas publicaciones llegan de una vez */
+/** Cuántas publicaciones de un jugador llegan de una vez */
 export const PAGE = 15;
 /** Lado más largo de la foto que se sube, en píxeles. El hosting la vuelve a reducir si hiciera falta */
 const MAX_SIDE = 1600;
@@ -50,9 +51,6 @@ export type PostComment = {
   mine: boolean;
 };
 
-/** all: las de todos; friends: las tuyas y las de tus amigos */
-export type FeedScope = 'all' | 'friends';
-
 async function call<T>(request: PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>) {
   try {
     return unwrap(await request) as T;
@@ -62,10 +60,20 @@ async function call<T>(request: PromiseLike<{ data: unknown; error: { message: s
   }
 }
 
-/** Una página, de la más nueva a la más antigua. Para la siguiente, la última que ya se tiene */
-export const feedPosts = (scope: FeedScope, after?: Post) =>
-  call<Post[]>(supabase.rpc('feed_posts', {
-    p_before: after?.created_at ?? null, p_before_id: after?.id ?? null, p_friends: scope === 'friends', p_limit: PAGE,
+/**
+ * El muro: `limit` publicaciones al azar, con más papeletas para lo que te puede interesar (algortimo_publicaciones.txt).
+ * `exclude`: las que ya están en pantalla; `seen`: las que viste otras veces. Si llegan menos de `limit`, no quedan más
+ */
+export const randomPosts = (exclude: string[], seen: string[], limit: number) =>
+  call<Post[]>(supabase.rpc('random_posts', { p_exclude: exclude, p_seen: seen, p_limit: limit }));
+
+/** Cómo están ahora estas publicaciones (hasta 200). Las que no vuelven ya no se pueden ver */
+export const refreshPosts = (ids: string[]) => call<Post[]>(supabase.rpc('refresh_posts', { p_ids: ids }));
+
+/** Una página de las de un jugador, de la más nueva a la más antigua. Para la siguiente, la última que ya se tiene */
+export const playerPosts = (user: string, after?: Post) =>
+  call<Post[]>(supabase.rpc('player_posts', {
+    p_user: user, p_before: after?.created_at ?? null, p_before_id: after?.id ?? null, p_limit: PAGE,
   }));
 
 /** null: ya no existe o no puedes verla */
@@ -75,8 +83,21 @@ export const getPost = (id: string) => call<Post | null>(supabase.rpc('get_post'
 export const sharePost = (friend: string, id: string) =>
   call<void>(supabase.rpc('share_post', { p_friend: friend, p_post: id }));
 
-export const likePost = (id: string, like: boolean) =>
-  call<{ liked: boolean; likes: number }>(supabase.rpc('toggle_like', { p_post: id, p_like: like }));
+export async function likePost(id: string, like: boolean) {
+  const result = await call<{ liked: boolean; likes: number }>(supabase.rpc('toggle_like', { p_post: id, p_like: like }));
+  announceLiked(id, result); // las demás pantallas donde sale también lo enseñan
+  return result;
+}
+
+/** Quién ha dado Me gusta y cuándo */
+export type Liker = PostAuthor & { is_online: boolean; liked_at: string };
+export const LIKERS_PAGE = 30;
+
+/** Del más reciente al más antiguo. Para los siguientes, el último que ya se tiene */
+export const listLikers = (id: string, after?: Liker) =>
+  call<Liker[]>(supabase.rpc('post_likers', {
+    p_post: id, p_before: after?.liked_at ?? null, p_before_id: after?.id ?? null, p_limit: LIKERS_PAGE,
+  }));
 
 export const listComments = (id: string) => call<PostComment[]>(supabase.rpc('list_post_comments', { p_post: id }));
 

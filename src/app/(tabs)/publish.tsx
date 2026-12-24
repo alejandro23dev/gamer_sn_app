@@ -4,11 +4,12 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { ImagePlus, Send, X } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { allowPhotos } from '@/components/Permissions';
-import { PhotoTop, PostHeader, PostIcons, Separator, photoRatio } from '@/components/PostCard';
+import { PhotoEdges, PhotoTop, PostHeader, Separator, photoRatio } from '@/components/PostCard';
+import { Publishing } from '@/components/Publishing';
 import { Text, TextInput } from '@/components/Text';
 import { Background, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
@@ -20,6 +21,9 @@ import { MAX_POST, photosEnabled, pickImage, publishPost, type PickedImage } fro
 import { announcePublished } from '@/lib/postsLive';
 import { checkSessionError } from '@/lib/session';
 import { colors } from '@/lib/theme';
+
+/** Lo mínimo que se ve la ventana «Publicando»: solo texto se publica en un instante y sería un parpadeo */
+const MIN_SHOWN = 1200;
 
 export default function Publish() {
   const { profile } = useAuth();
@@ -68,7 +72,10 @@ export default function Publish() {
     setBusy(true);
     setError(null);
     try {
-      const post = await publishPost(text, image);
+      const [post] = await Promise.all([
+        publishPost(text, image),
+        new Promise((resolve) => setTimeout(resolve, MIN_SHOWN)),
+      ]);
       setText('');
       setImage(null);
       success();
@@ -98,12 +105,8 @@ export default function Publish() {
         <Header title={tr('Nueva publicación')} subtitle={tr('Así se verá en el muro')} right={(
           <Pressy label={tr('Publicar')} disabled={busy} onPress={submit}
             className={`h-10 min-w-[112px] flex-row items-center justify-center gap-2 rounded-full bg-indigo-500 px-4 ${empty ? 'opacity-50' : ''}`}>
-            {busy ? <ActivityIndicator color="#fff" /> : (
-              <>
-                <Send size={17} color="#fff" />
-                <Text className="text-base font-bold text-white">{tr('Publicar')}</Text>
-              </>
-            )}
+            <Send size={17} color="#fff" />
+            <Text className="text-base font-bold text-white">{tr('Publicar')}</Text>
           </Pressy>
         )} />
         <ErrorNote message={error} />
@@ -115,8 +118,11 @@ export default function Publish() {
                 <Pressable accessibilityRole="button" disabled={busy} onPress={choose}
                   accessibilityLabel={image ? tr('Cambiar la foto') : tr('Añadir una foto')}>
                   {image ? (
-                    <Image source={{ uri: image.uri }} contentFit="cover" transition={200}
-                      style={{ width: '100%', aspectRatio: photoRatio(image.width, image.height), backgroundColor: '#ffffff0d' }} />
+                    <>
+                      <Image source={{ uri: image.uri }} contentFit="cover" transition={200}
+                        style={{ width: '100%', aspectRatio: photoRatio(image.width, image.height), backgroundColor: '#ffffff0d' }} />
+                      <PhotoEdges />
+                    </>
                   ) : (
                     <View className="items-center justify-center gap-2 bg-indigo-500/10 pt-12" style={{ width: '100%', aspectRatio: 1.25 }}>
                       <View className="h-16 w-16 items-center justify-center rounded-full bg-indigo-500/30">
@@ -140,14 +146,12 @@ export default function Publish() {
               placeholder={tr('¿Qué quieres compartir?')} placeholderTextColor={colors.muted}
               value={text} onChangeText={setText} multiline scrollEnabled={false} maxLength={MAX_POST} editable={!busy}
               onContentSizeChange={() => keyboard && showText()} />
-            <View className="flex-row items-center justify-between pr-4">
-              <PostIcons />
-              <Text className="text-xs text-slate-500">{text.length}/{MAX_POST}</Text>
-            </View>
+            <Text className="px-4 pt-1 text-right text-xs text-slate-500">{text.length}/{MAX_POST}</Text>
             <Separator />
           </ScrollView>
         </KeyboardAvoidingView>
       </Background>
+      <Publishing visible={busy} />
     </TabScene>
   );
 }

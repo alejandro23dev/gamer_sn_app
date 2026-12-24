@@ -227,6 +227,24 @@ export function Section({ title, note }: { title: string; /** al lado del títul
   );
 }
 
+/** Botón redondo con solo un icono. `label` es lo que lee el lector de pantalla */
+export function IconAction({ icon: Icon, label, onPress, tone = 'plain', loading, disabled }: {
+  icon: LucideIcon;
+  label: string;
+  onPress: () => void;
+  tone?: 'plain' | 'primary' | 'danger';
+  loading?: boolean;
+  disabled?: boolean;
+}) {
+  const box = { plain: 'bg-white/10', primary: 'bg-indigo-500', danger: 'bg-red-500/20' }[tone];
+  return (
+    <Pressy label={label} disabled={disabled || loading} onPress={onPress}
+      className={`h-14 w-14 items-center justify-center rounded-full ${box} ${disabled ? 'opacity-50' : ''}`}>
+      {loading ? <ActivityIndicator color="#fff" /> : <Icon size={23} color={tone === 'danger' ? '#fca5a5' : '#fff'} />}
+    </Pressy>
+  );
+}
+
 /** Fila que se toca para hacer algo: icono, título, explicación y flecha */
 export function ActionRow({ icon: Icon, title, subtitle, onPress, tone = 'plain' }: {
   icon: LucideIcon;
@@ -274,10 +292,10 @@ export function Segmented<T extends TextKey>({ options, value, onChange, tour }:
   /** nombre de la pantalla, para que el recorrido de bienvenida las señale */
   tour?: string;
 }) {
-  // con cinco o más no caben a partes iguales: cada una ocupa según su texto
+  // con cinco o más no caben a partes iguales: cada una ocupa según su texto, y con menos margen caben en pantallas de 360
   const many = options.length > 4;
   return (
-    <View ref={tour ? tourRef(`tabs-${tour}`) : undefined} collapsable={false} className="mx-5 flex-row rounded-full bg-white/5 p-1">
+    <View ref={tour ? tourRef(`tabs-${tour}`) : undefined} collapsable={false} className={`${many ? 'mx-3' : 'mx-5'} flex-row rounded-full bg-white/5 p-1`}>
       {options.map((option) => (
         <Pressy key={option} style={many ? { flexGrow: 1, flexShrink: 1 } : { flex: 1 }}
           label={tr(option)} onPress={() => onChange(option)}

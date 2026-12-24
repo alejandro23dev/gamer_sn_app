@@ -38,7 +38,7 @@ const STEPS: Step[] = [
   },
   {
     route: '/', tab: 'bell', title: tr('Notificaciones'),
-    text: tr('Mensajes, solicitudes, eventos y cuándo se ponen a jugar tus amigos.'),
+    text: tr('Mensajes, solicitudes, eventos, Me gusta y cuándo se ponen a jugar tus amigos.'),
   },
   {
     route: '/rooms', tab: 'rooms', title: tr('Salas'),
@@ -90,8 +90,8 @@ const STEPS: Step[] = [
   {
     route: '/profile', tab: 'profile', title: tr('Dentro de tu perfil'),
     inner: [
-      { tab: 'Información', text: tr('Alias, plataforma, país, idiomas y vibración.') },
-      { tab: 'Cuentas', text: tr('Steam, Xbox y PlayStation, para que te agreguen.') },
+      { tab: 'Información', text: tr('Alias, plataforma, país, idiomas y tus cuentas de Steam, Xbox y PlayStation.') },
+      { tab: 'Publicaciones', text: tr('Todo lo que has publicado, con sus Me gusta y comentarios.') },
       { tab: 'Seguridad', text: tr('Privacidad, contraseña y jugadores bloqueados.') },
       { tab: 'Suscripción', text: tr('Hazte PRO y consulta tu plan.') },
       { tab: 'Afiliados', text: tr('Invita a jugadores: al confirmarlos, ganáis GP los dos.') },

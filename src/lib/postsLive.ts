@@ -10,6 +10,8 @@ export type PostEvent =
   | { type: 'counts'; id: string; likes: number; comments: number }
   | { type: 'created'; id: string; author: string }
   | { type: 'deleted'; id: string }
+  /** le has dado o quitado el Me gusta en este teléfono */
+  | { type: 'liked'; id: string; liked: boolean; likes: number }
   /** la acabas de publicar tú en este teléfono */
   | { type: 'published'; id: string; post: Post };
 
@@ -22,6 +24,8 @@ const emit = (event: PostEvent) => listeners.forEach((listener) => listener(even
 
 /** Enseña al momento, arriba del muro, lo que se acaba de publicar */
 export const announcePublished = (post: Post) => emit({ type: 'published', id: post.id, post });
+
+export const announceLiked = (id: string, result: { liked: boolean; likes: number }) => emit({ type: 'liked', id, ...result });
 
 /** Lo que llega es { event, payload }; según la versión, lo nuestro puede venir dentro de otro `payload` */
 const body = (message: unknown) => {

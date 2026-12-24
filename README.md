@@ -162,7 +162,7 @@ Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `
 ## Notificaciones
 
 La campana de *Inicio* (arriba a la derecha) abre la pantalla que muestra las 25 últimas: mensajes, solicitudes de amistad (recibidas y
-aceptadas) y cuándo se ponen a jugar tus amigos. Las apunta `db.sql` al enviar cada aviso push, aunque el
+aceptadas), «Me gusta» de tus publicaciones y cuándo se ponen a jugar tus amigos. Las apunta `db.sql` al enviar cada aviso push, aunque el
 teléfono no tenga los avisos activados, y se guardan en la copia local para verlas sin conexión. Varios
 mensajes de un mismo chat ocupan una sola línea. Al mantener pulsada una se puede eliminar (o todas, con
 el icono de la papelera); sin conexión se borra al volver.
@@ -229,11 +229,11 @@ plugin `expo-font` de `app.json`, así que hace falta una compilación nueva; en
 
 ## Cuentas enlazadas
 
-En el perfil cada jugador escribe su código de amigo de Steam (o el enlace de su perfil), su
+En *Perfil > Información*, debajo del país y los idiomas, cada jugador escribe su código de amigo de Steam (o el enlace de su perfil), su
 gamertag de Xbox y su Online ID de PlayStation. No se verifican ni se importan amigos. No hay que
 configurar nada en Supabase aparte de `db.sql`.
 
-Cualquiera que visite su perfil ve esas cuentas y puede tocarlas (`src/lib/accounts.ts`):
+Cualquiera que visite su perfil ve esas cuentas en *Información* y puede tocarlas (`src/lib/accounts.ts`):
 
 | Cuenta | Al tocarla |
 | --- | --- |
@@ -303,6 +303,10 @@ La app usa el idioma del teléfono: español si está en español y, con cualqui
 | Solicitud de amistad | Aceptar · Rechazar | Abre el perfil |
 | Solicitud aceptada | | Abre el perfil |
 | Un amigo se pone a jugar | | Abre el juego |
+| A alguien le gusta tu publicación | | Abre la publicación |
+
+De «Me gusta» llega como mucho **uno por hora de cada jugador** (se cambia en `notify_like`, en `db.sql`), y los de una misma
+publicación ocupan una sola línea: «A Ana y a 3 más les gusta tu publicación».
 
 Los avisos de un mismo chat se agrupan, no suenan si ya estás en ese chat y se borran al leerlo.
 Android tiene un canal para *Mensajes* y otro para *Amistades*, que se pueden silenciar por separado.
@@ -366,12 +370,13 @@ Orden para publicarlo: primero ejecuta `db.sql` y después publica la app.
 
 ## Publicaciones
 
-El muro de *Inicio* mezcla las publicaciones de los jugadores (texto y, si quieren, **una sola foto**, con «Me gusta» y comentarios)
-con lo que pasa en la app: amigos jugando, eventos, salas promocionadas, amistades nuevas y el Juego del año. Se filtra por
-*Todo*, *Amigos*, *Publicaciones*, *Salas* y *Eventos*.
+El muro de *Inicio* enseña las publicaciones de los jugadores (texto y, si quieren, **una sola foto**, con «Me gusta» y comentarios)
+**al azar**: 3 al abrir la app y más al bajar, sin repetir. Es un sorteo en el que pesan más los amigos, lo reciente y lo que gusta;
+cómo funciona y cómo se ajusta está en [algortimo_publicaciones.txt](algortimo_publicaciones.txt).
 
 Se publica desde el botón del centro de la barra (`src/app/(tabs)/publish.tsx`), sobre una vista previa con la misma forma que
-tendrá en el muro: se toca el hueco de la foto para elegirla y el texto se escribe debajo.
+tendrá en el muro: se toca el hueco de la foto para elegirla y el texto se escribe debajo. Mientras se publica, una ventana
+(`src/components/Publishing.tsx`) tapa la pantalla. Las tuyas están también en *Perfil > Publicaciones*.
 
 **Las fotos no ocupan espacio en Supabase.** La app reduce la foto en el teléfono (1600 px, JPG) y la manda a tu hosting
 ([hosting/](hosting/)), que comprueba la sesión con Supabase, la vuelve a dibujar y guarda el archivo. En la base de datos
@@ -398,11 +403,12 @@ publica.
 
 - Hasta 500 letras por publicación y 300 por comentario. Pasan por el filtro de palabras prohibidas.
 - Límites: 10 publicaciones por hora y 30 al día, 40 comentarios por hora, 15 fotos subidas por hora y 500 guardadas por jugador.
-- Se ven todas las publicaciones salvo las de jugadores bloqueados (en cualquier sentido) o suspendidos. En *Amigos*, solo las tuyas
-  y las de tus amigos.
+- Se ven todas las publicaciones salvo las de jugadores bloqueados (en cualquier sentido) o suspendidos. En el
+  perfil de cada jugador, pestaña *Publicaciones*, están las suyas, de la más nueva a la más antigua.
 - Quien publica puede eliminarla (se borra su foto del hosting). Quien no, puede **reportarla** (tabla `post_reports`, con copia
   del texto y la foto; se revisa en Supabase > Table Editor) o bloquear a su autor. El autor y el de la publicación pueden borrar comentarios.
-- No hay avisos de «Me gusta» ni de comentarios todavía.
+- Al tocar el número de «Me gusta» se ve quién los ha dado (`post_likers`), sin los jugadores bloqueados ni los suspendidos.
+- Los «Me gusta» avisan a su autor (ver *Notificaciones push*); los comentarios todavía no.
 
 ### En vivo
 

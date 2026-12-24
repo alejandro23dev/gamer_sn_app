@@ -34,11 +34,12 @@ export default function Home() {
   const [statusOpen, setStatusOpen] = useState(false);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const wall = useFeed('all');
+  const wall = useFeed();
   // al publicar se vuelve aquí: que se vea lo publicado, que sale arriba del todo
   useEffect(() => listenPosts((event) => {
     if (event.type === 'published') scroller.current?.scrollTo({ y: 0, animated: false });
   }), []);
+  const viewport = useRef(0); // el alto de lo que se ve
   const events = useEvents();
   const myGame = profile?.current_game_id ? gameById.get(profile.current_game_id) : null;
 
@@ -83,6 +84,9 @@ export default function Home() {
             onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
               if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 700) wall.loadMore();
             }}
+            // si las primeras no llenan la pantalla no se podría bajar: se piden más hasta que la llenen
+            onLayout={({ nativeEvent }) => { viewport.current = nativeEvent.layout.height; }}
+            onContentSizeChange={(_, height) => { if (height < viewport.current + 100 && !wall.error) wall.loadMore(); }}
             refreshControl={
               <RefreshControl tintColor="#fff" refreshing={refreshing}
                 onRefresh={async () => {
@@ -105,13 +109,16 @@ export default function Home() {
               <Empty icon={Newspaper} text={tr('Todavía no hay publicaciones. Sé el primero en publicar algo.')} />
             )}
             {wall.loadingMore && <View className="py-4"><ActivityIndicator color="#fff" /></View>}
+            {wall.done && wall.posts.length > 0 && (
+              <Text className="px-8 pb-6 text-center text-sm text-slate-500">{tr('Estás al día: no quedan más publicaciones.')}</Text>
+            )}
           </ScrollView>
           {/* aviso de lo que han publicado mientras tanto: al tocarlo se traen y se sube al principio */}
           {wall.fresh > 0 && (
             <Animated.View entering={FadeInUp.duration(250)} exiting={FadeOutUp.duration(200)}
               className="absolute left-0 right-0 items-center" style={{ top: 8 }} pointerEvents="box-none">
               <Pressy label={tr('Nuevas publicaciones')}
-                onPress={() => { scroller.current?.scrollTo({ y: 0, animated: true }); wall.reload(); }}
+                onPress={() => { scroller.current?.scrollTo({ y: 0, animated: true }); wall.showFresh(); }}
                 className="flex-row items-center gap-2 rounded-full bg-indigo-500 px-4 py-2.5">
                 <ArrowUp size={16} color="#fff" strokeWidth={3} />
                 <Text className="text-sm font-black text-white" style={{ color: '#fff' }}>{tr('Nuevas publicaciones')}</Text>

@@ -1,0 +1,140 @@
+CÓMO SE ELIGEN LAS PUBLICACIONES DE INICIO
+==========================================
+
+EN POCAS PALABRAS
+
+  El muro es un sorteo. Cada publicación entra con más o menos papeletas según lo
+  que te puede interesar, y se van sacando al azar. Lo de tus amigos, lo reciente y
+  lo que gusta sale más, pero cualquier publicación puede salir en cualquier momento.
+
+  - Al abrir la app salen 3 de golpe.
+  - Al bajar llegan más, de 5 en 5, antes de que llegues al final.
+  - Mientras bajas no se repite ninguna.
+  - Cada vez que abres la app salen otras y en otro orden.
+
+  Se parece a Instagram en la idea (elegir candidatas, puntuarlas, dar variedad y no
+  repetir), pero es mucho más sencillo: Instagram usa inteligencia artificial y miles
+  de datos; aquí son unas pocas reglas que se leen y se cambian a mano.
+
+
+LOS PASOS
+
+  1. CANDIDATAS. No se miran todas las publicaciones, que con el tiempo serían
+     demasiadas. Entran al sorteo:
+       - las 300 más recientes,
+       - las 100 más recientes de tus amigos,
+       - hasta 100 de cualquier época, cogidas al azar.
+     Lo que ya tienes en pantalla no entra. Por eso, al ir bajando, las 300 "más
+     recientes" son cada vez más antiguas, y al final se ven todas.
+
+  2. LO QUE NUNCA SALE.
+       - Las de jugadores que has bloqueado o que te han bloqueado.
+       - Las de cuentas suspendidas.
+       - Las que has reportado.
+
+  3. PESO. Es el número de papeletas de cada una. Está explicado abajo.
+
+  4. SORTEO. Se sacan al azar según el peso. Con el doble de peso, una publicación
+     tiene más o menos el doble de posibilidades. No es una lista ordenada: una de
+     peso 2 puede salir antes que una de peso 10.
+
+  5. VARIEDAD. Para que un jugador que publica mucho no llene el muro, en cada tanda
+     su segunda publicación tiene la mitad de posibilidades, la tercera un tercio, etc.
+     Además, la app procura no poner dos seguidas del mismo autor.
+
+
+EL PESO
+
+  PESO = (1 + FRESCURA + ÉXITO) x lo que multiplica
+
+  Lo que suma:
+
+    Base        1     Todas la tienen: ninguna se queda sin posibilidades.
+    Frescura    0-2   Recién publicada suma 2. A los 2 días, 0,7. A la semana, casi nada.
+    Éxito       0-2   Según sus "Me gusta" y comentarios (un comentario vale por dos
+                      "Me gusta"). Sube deprisa al principio y luego se frena, para que
+                      las muy famosas no lo ocupen todo. Llega a 2 con unos 27 "Me gusta".
+
+  Lo que multiplica:
+
+    Es de un amigo                           x 2
+    Sueles interactuar con su autor          x 1 a x 2   (*)
+    Su autor habla tu idioma principal       x 1,25
+    Ya le has dado "Me gusta"                x 0,3
+    Ya la viste otro día                     x 0,1
+    Es tuya                                  x 0,1       (las tuyas están en tu perfil)
+
+    (*) Cuentan los últimos 60 días. Cada "Me gusta" que le has dado suma 1 punto y cada
+        comentario 2. Cada punto añade un 10 %, con un máximo de 10 puntos.
+
+
+EJEMPLOS
+
+  A) Publicación de un amigo, de hace un momento, sin "Me gusta". Habla tu idioma y le
+     has dado 5 "Me gusta" este mes.
+       (1 + 2 + 0) x 2 x 1,5 x 1,25 = 11,25
+
+  B) Publicación de un desconocido, de hace 2 días, con 10 "Me gusta". Otro idioma.
+       (1 + 0,74 + 1,44) = 3,18
+
+  C) Publicación de un desconocido, de hace un mes y sin "Me gusta".
+       (1 + 0 + 0) = 1
+
+  D) La publicación A, si ya la viste ayer (ha perdido algo de frescura).
+       (1 + 1,21 + 0) x 2 x 1,5 x 1,25 x 0,1 = 0,83
+
+  A sale unas 3,5 veces más que B y unas 11 veces más que C. Pero C también sale a veces:
+  es lo que permite descubrir a gente nueva.
+
+
+CUÁNDO CAMBIAN LAS PUBLICACIONES
+
+  Salen otras:
+    - al abrir la app,
+    - al tirar del muro hacia abajo,
+    - al volver a la app después de más de 30 minutos.
+
+  No cambian al entrar en un perfil o en una publicación y volver, ni al cambiar de
+  pestaña: sigues donde estabas y solo se ponen al día los "Me gusta" y los comentarios.
+
+  Fuera del sorteo:
+    - Lo que publicas tú aparece arriba del todo en ese momento.
+    - Si alguien publica mientras miras el muro, sale el aviso "Nuevas publicaciones".
+      Al tocarlo se ponen arriba esas mismas, sin sortearlas.
+
+  Cuando ya las has visto todas sale "Estás al día: no quedan más publicaciones".
+  Con pocas publicaciones en la app esto pasa enseguida, y al volver a abrirla se
+  repiten: es normal y mejora solo cuando hay más.
+
+  Sin conexión se ven las primeras del último sorteo, guardadas en el teléfono.
+
+
+PRIVACIDAD
+
+  La lista de lo que ya has visto (las últimas 200) se guarda solo en tu teléfono. La app
+  la manda al pedir más para no repetir, y el servidor la usa en ese momento y no la guarda.
+  No se usan tu ubicación, tus mensajes ni datos de otras apps.
+
+
+DÓNDE ESTÁ Y CÓMO CAMBIARLO
+
+  El sorteo:  database/db.sql, función random_posts. Después de cambiarla hay que ejecutar
+              db.sql en Supabase. No hace falta publicar una versión nueva de la app.
+
+    Lo que quieres cambiar                  Qué tocar en random_posts
+    --------------------------------------  -------------------------------------------
+    Que lo nuevo pese más o menos           el 2 de "2 * exp(...)"
+    Que lo nuevo dure más tiempo            el 48 (horas) de esa misma línea
+    Que lo popular pese más o menos         el 2 y el 0.6 de "least(2, 0.6 * ln(...))"
+    Que los amigos salgan más o menos       "then 2 else 1" en la línea de friends
+    El peso de tu idioma                    el 1.25
+    Que se repita más lo ya visto           el 0.1 de la línea de p_seen (1 = da igual)
+    Azar puro, todas con lo mismo           poner solo "1 as weight" en vez de la cuenta
+    Cuántas candidatas entran               los "limit 300" y "limit 100"
+
+  La app:     src/hooks/useFeed.ts. Aquí sí hace falta actualizar la app.
+
+    FIRST       3      las que salen de golpe
+    NEXT        5      las que llegan cada vez al bajar
+    MAX_SEEN    200    cuántas ya vistas recuerda el teléfono
+    STALE_MS    30 min tiempo fuera de la app para que salgan otras
