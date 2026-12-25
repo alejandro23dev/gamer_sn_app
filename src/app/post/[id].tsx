@@ -17,10 +17,11 @@ import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
 import { ago } from '@/lib/dates';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
+import { likeOffset } from '@/lib/likes';
 import {
-  MAX_COMMENT, addComment, deleteComment, getPost, likePost, listComments, type Post, type PostComment,
+  MAX_COMMENT, addComment, deleteComment, getPost, listComments, toggleLike, type Post, type PostComment,
 } from '@/lib/posts';
-import { listenPosts } from '@/lib/postsLive';
+import { listenLikes, listenPosts } from '@/lib/postsLive';
 import { checkSessionError } from '@/lib/session';
 
 export default function PostScreen() {
@@ -57,26 +58,19 @@ export default function PostScreen() {
     return listenPosts((event) => {
       if (event.type === 'deleted' && event.id === id) return setPost(null);
       if (event.type !== 'counts' || event.id !== id) return;
-      setPost((p) => p && { ...p, likes: event.likes, comments: event.comments });
+      setPost((p) => p && { ...p, likes: event.likes + likeOffset(id), comments: event.comments });
       if (event.comments !== shown.current.comments) listComments(id).then(setComments).catch(() => {});
     });
   }, [id]);
 
+  useEffect(() => listenLikes((liked, result) => {
+    if (liked === id) setPost((p) => p && { ...p, ...result });
+  }), [id]);
+
   // al abrirla y al volver a ella
   useFocusEffect(useCallback(() => void load(), [load]));
 
-  async function like(current: Post) {
-    const want = !current.liked;
-    setPost({ ...current, liked: want, likes: current.likes + (want ? 1 : -1) });
-    try {
-      const result = await likePost(current.id, want);
-      setPost((p) => p && { ...p, liked: result.liked, likes: result.likes });
-    } catch (e) {
-      checkSessionError(e);
-      setPost(current);
-      setError(friendlyError(e));
-    }
-  }
+  const like = (current: Post) => toggleLike(current, (e) => setError(friendlyError(e)));
 
   async function send() {
     const content = text.trim();

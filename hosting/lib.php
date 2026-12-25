@@ -1,8 +1,10 @@
 <?php
-// Funciones comunes de upload.php, delete.php y cleanup.php. No se sirve por web (ver .htaccess).
+// Funciones comunes de upload.php, upload-video.php, delete.php y cleanup.php. No se sirve por web (ver .htaccess).
 
 const UPLOADS_DIR = __DIR__ . '/uploads';
 const DATA_DIR = __DIR__ . '/data';
+/** Los videos a medio subir: dentro de data/, que no se ve desde fuera */
+const PARTS_DIR = DATA_DIR . '/parts';
 
 function config(): array
 {
@@ -67,13 +69,19 @@ function ensure_dir(string $dir): void
     }
 }
 
-/** Cuenta un uso de $key y dice si cabe en $max cada $window segundos. Se apoya en un archivo con bloqueo */
-function allow(string $key, int $max, int $window): bool
+/** Cierra data/ al público */
+function protect_data(): void
 {
     ensure_dir(DATA_DIR);
     if (!is_file(DATA_DIR . '/.htaccess')) {
-        file_put_contents(DATA_DIR . '/.htaccess', "Require all denied\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
+        file_put_contents(DATA_DIR . '/.htaccess', "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n");
     }
+}
+
+/** Cuenta un uso de $key y dice si cabe en $max cada $window segundos. Se apoya en un archivo con bloqueo */
+function allow(string $key, int $max, int $window): bool
+{
+    protect_data();
     $handle = fopen(DATA_DIR . '/' . preg_replace('/[^a-z0-9-]/i', '', $key) . '.json', 'c+');
     if (!$handle) {
         return false;

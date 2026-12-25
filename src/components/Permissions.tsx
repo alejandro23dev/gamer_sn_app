@@ -1,7 +1,7 @@
 // Los permisos, siempre explicados antes con una ventana propia. Al entrar por primera vez salen uno detrás de otro, pero
 // solo con la app a la vista: nunca durante el recorrido (lo decide app/_layout.tsx) ni encima de un anuncio (Dialog.tsx).
 //
-// La galería: ni Android ni iOS necesitan un permiso del sistema para elegir una foto, porque la elige el jugador en el
+// La galería: ni Android ni iOS necesitan un permiso del sistema para elegir una foto o un video, porque los elige el jugador en el
 // selector del teléfono y la app solo recibe esa. Pedir el de toda la galería (READ_MEDIA_IMAGES) hace que Google Play
 // rechace la app, y Apple pide lo mismo (norma 5.1.1). Por eso aquí se pide con una ventana nuestra y se recuerda.
 import { Images } from 'lucide-react-native';
@@ -26,8 +26,8 @@ export async function allowPhotos(): Promise<boolean> {
   if (Platform.OS === 'web' || localStorage.getItem(PHOTOS_KEY) === 'yes') return true;
   const ios = Platform.OS === 'ios';
   const accepted = await showDialog({
-    title: ios ? tr('Fotos en tus publicaciones') : tr('¿Permitir el acceso a tu galería?'),
-    message: tr('Para añadir una foto a una publicación se abrirá tu galería. Players solo recibe la foto que tú elijas: no ve las demás ni entra en tu galería por su cuenta.'),
+    title: ios ? tr('Fotos y videos en tus publicaciones') : tr('¿Permitir el acceso a tu galería?'),
+    message: tr('Para añadir una foto o un video a una publicación se abrirá tu galería. Players solo recibe lo que tú elijas: no ve lo demás ni entra en tu galería por su cuenta.'),
     // Apple rechaza las ventanas previas a un acceso que ofrecen «Permitir» o «Ahora no»: solo se puede continuar
     confirmText: ios ? tr('Continuar') : tr('Permitir'),
     cancelText: ios ? undefined : tr('Ahora no'),

@@ -5,6 +5,7 @@ import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { readStep, writeStep, type AuthStep } from '@/lib/authStep';
 import { SuspendedError } from '@/lib/errors';
+import { clearLikes, flushLikes } from '@/lib/likes';
 import { clearCache, clearPending, getPending, readCache } from '@/lib/local';
 import { unregisterPush } from '@/lib/notifications';
 import { overlayProfile } from '@/lib/overlay';
@@ -95,6 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const leave = useCallback(async () => {
     setRawSession(null);
     cancelPulls();
+    clearLikes();
     if (userId) clearCache(userId);
     await supabase.auth.signOut({ scope: 'local' });
   }, [userId]);
@@ -104,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (online && userId) {
       // Último intento de subir cambios, sin bloquear más de 4 s
       await Promise.race([
-        syncNow(userId)
+        Promise.all([syncNow(userId), flushLikes()])
           // en este orden: primero deja de jugar y al final se desconecta
           .then(() => supabase.rpc('set_playing'))
           .then(() => Promise.allSettled([unregisterPush(), goOffline()])),

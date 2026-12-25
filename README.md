@@ -120,6 +120,8 @@ Supabase puede señalar la vista `player_status` como "security definer": es int
 
 ## Mensajes
 
+- **Sonidos** al enviar y al recibir (`assets/chat/`): «[Message Sent](https://freesound.org/s/760370/)» y
+  «[Message Receive](https://freesound.org/s/760369/)», de Froey_ en Freesound, de dominio público (CC0).
 - **Estados** en tus mensajes: reloj (pendiente), ✓ enviado, ✓✓ recibido y ✓✓ de color leído.
   Al tocar un mensaje tuyo se ve la hora de cada uno.
 - **Recibido** significa que la app del otro jugador lo ha descargado. Con su app cerrada,
@@ -213,11 +215,10 @@ teléfono y por cuenta; para volver a verlo hay que borrar los datos de la app o
 | Permiso | Cuándo se pide |
 | --- | --- |
 | Notificaciones | La primera vez, con una ventana que lo explica (`PushSetting.tsx`), y desde *Notificaciones* |
-| Galería | La primera vez, detrás del anterior, y de nuevo al tocar para añadir una foto si se dijo que no (`Permissions.tsx`) |
+| Galería | La primera vez, detrás del anterior, y de nuevo al tocar para añadir una foto o un video si se dijo que no (`Permissions.tsx`) |
 
 Salen solo con la app a la vista: nunca con el splash, el recorrido, la elección de plataforma (`useFirstPermissions`
-en `src/app/_layout.tsx`) o un anuncio delante (`Dialog.tsx`). La galería **no usa un permiso del sistema**: se abre el selector de fotos de Android o iOS, que solo entrega
-la foto elegida, y la ventana es de la app. No añadas `READ_MEDIA_IMAGES`: Google Play rechaza las apps que lo piden sin ser una galería,
+en `src/app/_layout.tsx`) o un anuncio delante (`Dialog.tsx`). La galería **no usa un permiso del sistema**: se abre el selector de fotos de Android o iOS, que solo entrega lo elegido, y la ventana es de la app. No añadas `READ_MEDIA_IMAGES`: Google Play rechaza las apps que lo piden sin ser una galería,
 y por eso está en `android.blockedPermissions`, junto a la cámara y el micrófono. En iOS las ventanas previas solo llevan *Continuar*,
 porque Apple rechaza las que ofrecen «Permitir» o «Ahora no» (norma 5.1.1).
 
@@ -370,18 +371,29 @@ Orden para publicarlo: primero ejecuta `db.sql` y después publica la app.
 
 ## Publicaciones
 
-El muro de *Inicio* enseña las publicaciones de los jugadores (texto y, si quieren, **una sola foto**, con «Me gusta» y comentarios)
+El muro de *Inicio* enseña las publicaciones de los jugadores (texto y, si quieren, **una sola foto o un solo video**, con «Me gusta» y comentarios)
 **al azar**: 3 al abrir la app y más al bajar, sin repetir. Es un sorteo en el que pesan más los amigos, lo reciente y lo que gusta;
 cómo funciona y cómo se ajusta está en [algortimo_publicaciones.txt](algortimo_publicaciones.txt).
 
 Se publica desde el botón del centro de la barra (`src/app/(tabs)/publish.tsx`), sobre una vista previa con la misma forma que
-tendrá en el muro: se toca el hueco de la foto para elegirla y el texto se escribe debajo. Mientras se publica, una ventana
+tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y el texto se escribe debajo. Mientras se publica, una ventana
 (`src/components/Publishing.tsx`) tapa la pantalla. Las tuyas están también en *Perfil > Publicaciones*.
 
 **Las fotos no ocupan espacio en Supabase.** La app reduce la foto en el teléfono (1600 px, JPG) y la manda a tu hosting
 ([hosting/](hosting/)), que comprueba la sesión con Supabase, la vuelve a dibujar y guarda el archivo. En la base de datos
 (tabla `posts`) solo queda su dirección, y solo se acepta una que cuelgue de `post_image_prefix()` y de la carpeta de quien
 publica.
+
+**Videos.** Uno por publicación, de hasta 60 segundos (`src/lib/video.ts`). El teléfono lo deja a 720p en H.264 antes de subirlo (unos
+20 MB por minuto): en iOS lo hace el selector y en Android un módulo propio, [modules/video-shrink](modules/video-shrink), que usa la
+misma versión de Media3 que `expo-video` (**al subir de SDK, cámbiala en su `build.gradle`**). La app saca una portada, la sube como una foto
+y manda el video a `upload-video.php` en trozos de 2 MB: no depende del tope de subida de PHP y, si se corta, sigue por donde iba. El
+hosting comprueba que es un video, le quita la ubicación y lo guarda con el nombre de su portada (`.mp4` en vez de `.jpg`), así que quien
+borra una borra el otro. En el muro solo se ve la portada; el video se descarga al tocarla (`src/components/VideoViewer.tsx`). Las
+versiones de la app sin videos enseñan la portada como una foto. En la web no se pueden elegir videos.
+
+Para activarlos en una instalación anterior: sube a tu hosting los archivos de [hosting/](hosting/) (sin tocar `uploads/` ni `data/`),
+ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en ese orden**.
 
 ### Puesta en marcha (una vez)
 
@@ -402,12 +414,14 @@ publica.
 ### Reglas
 
 - Hasta 500 letras por publicación y 300 por comentario. Pasan por el filtro de palabras prohibidas.
-- Límites: 10 publicaciones por hora y 30 al día, 40 comentarios por hora, 15 fotos subidas por hora y 500 guardadas por jugador.
+- Límites: 10 publicaciones por hora y 30 al día, 40 comentarios por hora, 15 fotos subidas por hora y 500 guardadas por jugador, y 6 videos por hora y 50 guardados (se cambian en `hosting/config.php`).
 - Se ven todas las publicaciones salvo las de jugadores bloqueados (en cualquier sentido) o suspendidos. En el
   perfil de cada jugador, pestaña *Publicaciones*, están las suyas, de la más nueva a la más antigua.
-- Quien publica puede eliminarla (se borra su foto del hosting). Quien no, puede **reportarla** (tabla `post_reports`, con copia
+- Quien publica puede eliminarla (se borra su foto o video del hosting). Quien no, puede **reportarla** (tabla `post_reports`, con copia
   del texto y la foto; se revisa en Supabase > Table Editor) o bloquear a su autor. El autor y el de la publicación pueden borrar comentarios.
-- Al tocar el número de «Me gusta» se ve quién los ha dado (`post_likers`), sin los jugadores bloqueados ni los suspendidos.
+- Un «Me gusta» se ve al momento, pero la petición sale entre 3 y 5 segundos después, al azar (`src/lib/likes.ts`): si antes se quita, no se
+  pide nada. Si la app pasa a segundo plano, sale en el acto.
+- Al dejar pulsado el corazón se ve quién los ha dado (`post_likers`), sin los jugadores bloqueados ni los suspendidos.
 - Los «Me gusta» avisan a su autor (ver *Notificaciones push*); los comentarios todavía no.
 
 ### En vivo

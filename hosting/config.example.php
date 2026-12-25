@@ -20,6 +20,13 @@ return [
     'uploads_per_hour' => 15,
     'max_files_per_user' => 500,
 
+    // Videos: lo que puede pesar uno (la app los manda comprimidos, a 720p), lo que puede durar (con algo de margen: la app deja
+    // 60), cuántos puede subir un jugador por hora y cuántos puede tener guardados
+    'max_video_bytes' => 60 * 1024 * 1024,
+    'max_video_seconds' => 65,
+    'videos_per_hour' => 6,
+    'max_videos_per_user' => 50,
+
     // cleanup.php solo toca archivos con más horas que estas (por si se acaba de subir una y aún no se ha publicado)
     'cleanup_min_age_hours' => 24,
 ];

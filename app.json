@@ -69,7 +69,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Players usa la foto que elijas para añadirla a tu publicación.",
+          "photosPermission": "Players usa la foto o el video que elijas para añadirlo a tu publicación.",
           "cameraPermission": "Players no usa la cámara: las fotos se eligen de tu galería.",
           "microphonePermission": false
         }

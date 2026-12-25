@@ -7,6 +7,7 @@ import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { PLAY, useLogoId } from './Logo';
 import { Text } from './Text';
+import { Pressy } from './ui';
 import { tr } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 import { useWindow } from '@/lib/windows';
@@ -50,7 +51,8 @@ function PlayLoader({ size }: { size: number }) {
   );
 }
 
-export function Publishing({ visible }: { visible: boolean }) {
+/** `detail`: por dónde va (un video tarda). `onCancel`: con él sale el botón de cancelar */
+export function Publishing({ visible, detail, onCancel }: { visible: boolean; detail?: string | null; onCancel?: () => void }) {
   useWindow(visible);
   return (
     // el botón de atrás no la cierra: se está publicando
@@ -61,7 +63,14 @@ export function Publishing({ visible }: { visible: boolean }) {
             accessible accessibilityRole="progressbar" accessibilityLabel={tr('Publicando')} accessibilityLiveRegion="polite">
             <PlayLoader size={120} />
             <Text className="text-lg font-black text-white">{tr('Publicando')}</Text>
+            {/* ancho fijo: que la ventana no baile al cambiar el porcentaje */}
+            {!!detail && <Text className="w-[200px] text-center text-sm text-slate-300">{detail}</Text>}
           </View>
+          {!!onCancel && (
+            <Pressy label={tr('Cancelar')} onPress={onCancel} className="mt-4 h-11 items-center justify-center rounded-full bg-white/10">
+              <Text className="text-base font-bold text-white">{tr('Cancelar')}</Text>
+            </Pressy>
+          )}
         </Animated.View>
       </View>
     </Modal>

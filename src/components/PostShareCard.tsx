@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { Text } from './Text';
 import { Pressy } from './ui';
+import { PlayBadge } from './VideoViewer';
 import { useCached } from '@/hooks/useCached';
 import { tr } from '@/lib/i18n';
 import { getPost } from '@/lib/posts';
@@ -19,8 +20,11 @@ export function PostShareCard({ postId, author, mine }: { postId: string; author
   return (
     <View style={{ width: 232 }} className="gap-2.5">
       {post?.image_url ? (
-        <Image source={{ uri: post.image_url }} contentFit="cover" transition={200}
-          style={{ width: 232, height: 130, borderRadius: 18, backgroundColor: '#ffffff0d' }} />
+        <View>
+          <Image source={{ uri: post.image_url }} contentFit="cover" transition={200}
+            style={{ width: 232, height: 130, borderRadius: 18, backgroundColor: '#ffffff0d' }} />
+          {!!post.video_url && <PlayBadge size={44} />}
+        </View>
       ) : gone ? (
         <View style={{ width: 232, height: 70 }} className="items-center justify-center gap-1 rounded-2xl bg-black/20">
           <ImageOff size={22} color="#94a3b8" />

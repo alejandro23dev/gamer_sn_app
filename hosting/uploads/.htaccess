@@ -1,8 +1,9 @@
-# Aquí solo se sirven imágenes: nada se ejecuta, no se listan carpetas y el navegador no adivina otro tipo
+# Aquí solo se sirven imágenes y videos: nada se ejecuta, no se listan carpetas y el navegador no adivina otro tipo
 Options -Indexes -ExecCGI
 <IfModule mod_mime.c>
   RemoveHandler .php .phtml .phar .pl .py .cgi
   RemoveType .php .phtml .phar
+  AddType video/mp4 .mp4
 </IfModule>
 
 <FilesMatch "(?i)\.(php|phtml|phar|pl|py|cgi|sh|htaccess)$">
@@ -22,7 +23,7 @@ Options -Indexes -ExecCGI
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
   # el nombre es único y nunca cambia: puede guardarse para siempre
-  <FilesMatch "\.jpg$">
+  <FilesMatch "\.(jpg|mp4)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>

@@ -56,6 +56,12 @@ const UPLOAD_ERRORS: Record<string, string> = {
   too_large: tr('La foto es demasiado grande.'),
   invalid_image: tr('Esa foto no se puede usar. Elige otra (JPG, PNG o WebP).'),
   quota_exceeded: tr('Has llegado al máximo de fotos guardadas. Elimina alguna publicación.'),
+  unreadable: tr('No se pudo abrir ese archivo. Elige otro.'),
+  invalid_video: tr('Ese video no se puede usar. Prueba con otro.'),
+  video_too_long: tr('El video es demasiado largo: como máximo, 60 segundos.'),
+  video_too_large: tr('El video pesa demasiado. Prueba con uno más corto.'),
+  video_rate_limited: tr('Estás subiendo videos muy rápido. Espera un poco.'),
+  video_quota_exceeded: tr('Has llegado al máximo de videos guardados. Elimina alguna publicación.'),
   unauthorized: tr('Tu sesión ha caducado. Vuelve a iniciar sesión.'),
 };
 
@@ -108,7 +114,7 @@ export function friendlyError(error: unknown): string {
   if (code === 'NX016') return tr('No tienes GP suficientes.');
   if (code === 'NX017') return tr('Vas muy rápido. Espera un poco antes de volver a intentarlo.');
   if (code === 'NX018') return tr('La foto no es válida. Prueba con otra.');
-  if (code === 'NX019') return tr('Escribe algo o añade una foto.');
+  if (code === 'NX019') return tr('Escribe algo o añade una foto o un video.');
   if (code === 'NX020') return tr('Esta publicación ya no está disponible.');
   if (code === 'NX015') return tr('Elige a qué juego vais a jugar.');
   if (code === 'NX014') return tr('Este evento ya no está disponible.');

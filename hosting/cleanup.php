@@ -5,6 +5,7 @@
 //
 // Se ejecuta SOLO desde la terminal o desde una tarea programada (cron) del hosting, por ejemplo cada noche:
 //     php /ruta/a/hosting/cleanup.php
+// Un video sigue la suerte de su portada, que se llama igual. También quita los videos que se quedaron a medio subir.
 // Con --dry-run solo cuenta lo que borraría. Si fuera a borrar casi todo (señal de que upload_base_url no coincide con
 // post_image_prefix() de db.sql), se detiene; con --force sigue igualmente.
 require __DIR__ . '/lib.php';
@@ -75,6 +76,25 @@ foreach ($unused as $url) {
         unlink($candidates[$url]);
     }
 }
+
+// los videos cuya portada ya no está, y los que se quedaron a medias
+$videos = 0;
+foreach (glob(UPLOADS_DIR . '/*/*.mp4') ?: [] as $path) {
+    $cover = preg_replace('/\.mp4$/', '.jpg', $path);
+    $gone = !is_file($cover) || ($dry && in_array($cover, array_intersect_key($candidates, array_flip($unused)), true));
+    if ($gone && filemtime($path) < $minAge) {
+        $videos++;
+        if (!$dry) {
+            unlink($path);
+        }
+    }
+}
+foreach (glob(PARTS_DIR . '/*.part') ?: [] as $path) {
+    if (!$dry && filemtime($path) < $minAge) {
+        unlink($path);
+    }
+}
+echo $videos . ($dry ? " videos se borrarían.\n" : " videos borrados.\n");
 echo count($unused) . ($dry ? " se borrarían.\n" : " borradas.\n");
 
 // carpetas de jugadores que se han quedado vacías

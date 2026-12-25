@@ -1,4 +1,4 @@
-# Solo upload.php y delete.php deben poder abrirse desde fuera
+# Solo upload.php, upload-video.php y delete.php deben poder abrirse desde fuera
 Options -Indexes
 
 <FilesMatch "^(config\.php|config\.example\.php|lib\.php|cleanup\.php|README\.md)$">

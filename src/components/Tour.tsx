@@ -64,7 +64,7 @@ const STEPS: Step[] = [
   },
   {
     route: '/publish', tab: 'publish', title: tr('Nueva publicación'),
-    text: tr('Comparte algo con todos. La ves tal como quedará: toca el hueco de la foto para añadir una y escribe debajo.'),
+    text: tr('Comparte algo con todos. La ves tal como quedará: toca el hueco de arriba para añadir una foto o un video y escribe debajo.'),
   },
   {
     route: '/social', tab: 'social', title: 'Social',

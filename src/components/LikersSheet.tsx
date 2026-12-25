@@ -1,4 +1,4 @@
-// Quién ha dado Me gusta a una publicación. Se abre tocando el número que hay junto al corazón
+// Quién ha dado Me gusta a una publicación. Se abre dejando pulsado el corazón
 import { router } from 'expo-router';
 import { ChevronRight, Heart } from 'lucide-react-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -15,6 +15,7 @@ import { useOnline } from '@/hooks/useNetwork';
 import { ago } from '@/lib/dates';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
+import { flush } from '@/lib/likes';
 import { LIKERS_PAGE, listLikers, type Liker } from '@/lib/posts';
 
 export function LikersSheet({ post, onClose }: { post: string; onClose: () => void }) {
@@ -28,7 +29,8 @@ export function LikersSheet({ post, onClose }: { post: string; onClose: () => vo
   const load = useCallback((after?: Liker) => {
     if (asking.current) return;
     asking.current = true;
-    listLikers(post, after).then((page) => {
+    // si acabas de darle, primero se manda el tuyo: así sales en la lista
+    flush(post).then(() => listLikers(post, after)).then((page) => {
       setLikers((current) => [...(after ? current ?? [] : []), ...page]);
       setDone(page.length < LIKERS_PAGE);
       setError(null);

@@ -7,8 +7,9 @@ import { useAuth } from '@/context/Auth';
 import { friendlyError } from '@/lib/errors';
 import { announceFirstPosts } from '@/lib/firstPosts';
 import { readCache, writeCache } from '@/lib/local';
-import { PAGE, likePost, playerPosts, randomPosts, refreshPosts, type Post } from '@/lib/posts';
-import { listenPosts } from '@/lib/postsLive';
+import { likeOffset } from '@/lib/likes';
+import { PAGE, playerPosts, randomPosts, refreshPosts, toggleLike, type Post } from '@/lib/posts';
+import { listenLikes, listenPosts } from '@/lib/postsLive';
 import { checkSessionError } from '@/lib/session';
 
 /** Lo común a todas las listas de publicaciones: el Me gusta, quitar una y los cambios en vivo de las que se ven */
@@ -20,28 +21,19 @@ function usePostList(listening: boolean, initial: () => Post[]) {
     setPosts((current) => current.map((p) => (p.id === id ? edit(p) : p))), []);
   const remove = useCallback((id: string) => setPosts((current) => current.filter((p) => p.id !== id)), []);
 
+  // los Me gusta de este teléfono, también sin conexión
+  useEffect(() => listenLikes((id, result) => change(id, (p) => ({ ...p, ...result }))), [change]);
+
   useEffect(() => {
     if (!listening) return;
     return listenPosts((event) => {
-      if (event.type === 'counts') change(event.id, (p) => ({ ...p, likes: event.likes, comments: event.comments }));
-      else if (event.type === 'liked') change(event.id, (p) => ({ ...p, liked: event.liked, likes: event.likes }));
+      if (event.type === 'counts') change(event.id, (p) => ({ ...p, likes: event.likes + likeOffset(event.id), comments: event.comments }));
       else if (event.type === 'deleted') remove(event.id);
     });
   }, [listening, change, remove]);
 
   /** Me gusta al momento; si el servidor lo rechaza, vuelve a como estaba */
-  const like = useCallback(async (post: Post) => {
-    const want = !post.liked;
-    change(post.id, (p) => ({ ...p, liked: want, likes: p.likes + (want ? 1 : -1) }));
-    try {
-      const result = await likePost(post.id, want);
-      change(post.id, (p) => ({ ...p, liked: result.liked, likes: result.likes }));
-    } catch (e) {
-      checkSessionError(e);
-      change(post.id, (p) => ({ ...p, liked: post.liked, likes: post.likes }));
-      setError(friendlyError(e));
-    }
-  }, [change]);
+  const like = useCallback((post: Post) => toggleLike(post, (e) => setError(friendlyError(e))), []);
 
   return {
     posts, setPosts, error, setError, like, remove,

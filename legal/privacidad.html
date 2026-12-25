@@ -28,9 +28,8 @@
       estás jugando y cuándo estuviste en línea.</li>
     <li><strong>Salas:</strong> el nombre, la descripción, los tipos de juegos, los colores y la privacidad que
       pongas en las salas que crees.</li>
-    <li><strong>Publicaciones:</strong> el texto, la foto (una como máximo, solo si decides adjuntarla), los «Me gusta» y los
-      comentarios. Las fotos se guardan en nuestro propio servidor, no en Supabase; las reducimos y las volvemos a
-      guardar como JPG, de modo que no conservan datos de ubicación de la cámara. Las publicaciones, con su foto, sus comentarios y quién les ha dado «Me gusta», las ven los demás
+    <li><strong>Publicaciones:</strong> el texto, la foto o el vídeo (uno como máximo, solo si decides adjuntarlo), los «Me gusta» y los
+      comentarios. Las fotos y los vídeos se guardan en nuestro propio servidor, no en Supabase; las fotos las reducimos y las volvemos a guardar como JPG, y los vídeos los comprimimos y les quitamos los datos añadidos por el teléfono, de modo que no conservan la ubicación de la cámara. Las publicaciones, con su foto o vídeo, sus comentarios y quién les ha dado «Me gusta», las ven los demás
       usuarios registrados (salvo los que hayan bloqueado a su autor o haya bloqueado él).</li>
     <li><strong>Qué publicaciones ves en Inicio:</strong> salen al azar, con más probabilidad para las de tus amigos, las de
       jugadores a los que sueles dar «Me gusta» o comentar, las de tu idioma, las recientes y las que más gustan. La lista de las que ya has
@@ -44,16 +43,16 @@
     <li><strong>Moderación:</strong> si reportas a un usuario, se guarda el motivo, tu comentario y una copia
       de los últimos 30 mensajes entre ambos. Si reportas una sala, se guarda el motivo, tu comentario, su nombre y
       descripción y una copia de los últimos 30 mensajes de su chat. Si reportas una publicación, se guarda el motivo, tu
-      comentario y una copia de su texto y de su foto.</li>
+      comentario y una copia de su texto y de su foto o vídeo.</li>
     <li><strong>Datos técnicos:</strong> identificador de notificaciones del teléfono, identificador de la
       sesión activa y, al enviarte correos con códigos, tu dirección IP para evitar abusos.</li>
   </ul>
   <h3 id="permisos">Permisos del teléfono</h3>
   <ul>
-    <li><strong>Galería (opcional):</strong> solo para añadir una foto a una publicación. Antes de abrirla te lo preguntamos en la app.
-      La foto la eliges tú en el selector del propio teléfono (Android o iOS), y la app recibe únicamente esa: no pide permiso para
-      ver toda tu galería, ni la recorre, ni puede ver las demás fotos. Si dices que no, puedes seguir publicando texto, y te lo
-      volveremos a preguntar solo si tocas para añadir una foto.</li>
+    <li><strong>Galería (opcional):</strong> solo para añadir una foto o un vídeo a una publicación. Antes de abrirla te lo preguntamos en la app.
+      Los eliges tú en el selector del propio teléfono (Android o iOS), y la app recibe únicamente lo elegido: no pide permiso para
+      ver toda tu galería, ni la recorre, ni puede ver lo demás. Si dices que no, puedes seguir publicando texto, y te lo
+      volveremos a preguntar solo si tocas para añadir una foto o un vídeo.</li>
     <li><strong>Notificaciones (opcional):</strong> para avisarte de mensajes, solicitudes, eventos, Me gusta y de cuándo juegan tus amigos. No se
       usan para publicidad. Puedes activarlas o quitarlas cuando quieras en los Ajustes del teléfono; la app funciona igual sin ellas.</li>
   </ul>
@@ -69,7 +68,7 @@
     <li>Enviarte correos necesarios (códigos de verificación y avisos de seguridad). No enviamos publicidad
       por correo.</li>
   </ul>
-  <p>Nos basamos en el acuerdo que aceptas al crear la cuenta (para que la app funcione), en tu consentimiento (las fotos que decides
+  <p>Nos basamos en el acuerdo que aceptas al crear la cuenta (para que la app funcione), en tu consentimiento (las fotos y los vídeos que decides
     publicar, las notificaciones y los datos opcionales del perfil; puedes retirarlo borrando esos datos o desactivando el permiso)
     y en nuestro interés legítimo de proteger a la comunidad y evitar abusos.</p>
 
@@ -91,7 +90,7 @@
   <p>No vendemos tus datos. Los tratan por nuestra cuenta estos proveedores, solo para que la app funcione:</p>
   <ul>
     <li><a href="https://supabase.com/privacy">Supabase</a>: base de datos, inicio de sesión y servidor.</li>
-    <li>Nuestro proveedor de alojamiento web: guarda las fotos de las publicaciones. Como cualquier servidor, puede registrar la
+    <li>Nuestro proveedor de alojamiento web: guarda las fotos y los vídeos de las publicaciones. Como cualquier servidor, puede registrar la
       dirección IP desde la que se suben o se ven.</li>
     <li><a href="https://resend.com/legal/privacy-policy">Resend</a>: envío de correos con códigos y avisos.</li>
     <li><a href="https://expo.dev/privacy">Expo</a>,
@@ -108,13 +107,13 @@
 
   <h2>6. Datos guardados en tu teléfono</h2>
   <p>Para funcionar sin conexión, la app guarda en el dispositivo una copia de tu perfil, amigos, chats,
-    publicaciones recientes con sus fotos, cuáles has visto ya y notificaciones, además de los cambios pendientes de enviar y de tu respuesta sobre la galería. La copia descargada se borra al cerrar sesión;
+    publicaciones recientes con sus fotos y los vídeos que hayas visto, cuáles has visto ya y notificaciones, además de los cambios pendientes de enviar y de tu respuesta sobre la galería. La copia descargada se borra al cerrar sesión;
     desinstalar la app lo borra todo.</p>
 
   <h2>7. Conservación y eliminación</h2>
   <p>Conservamos tus datos mientras tengas la cuenta, salvo los mensajes de chat (también los de las salas) y las notificaciones, que se
     eliminan a los 90 días. De las notificaciones, además, solo se guardan las 25 últimas. Los eventos se eliminan dos días después
-    de empezar. Las publicaciones y sus fotos se conservan hasta que las eliminas tú, un moderador o la cuenta (la foto se borra del
+    de empezar. Las publicaciones, con sus fotos y vídeos, se conservan hasta que las eliminas tú, un moderador o la cuenta (la foto o el vídeo se borra del
     servidor en un máximo de 24 horas).
     Puedes <a href="/eliminar-cuenta.html">eliminar tu cuenta y sus datos</a> en cualquier momento. Los reportes
     de moderación se conservan, sin enlace a la cuenta eliminada, mientras sean necesarios para proteger a la
@@ -138,7 +137,7 @@
 
   <div lang="en">
   <h1 id="english">Privacy policy</h1>
-  <p class="fecha">Last updated: December 24, 2026</p>
+  <p class="fecha">Last updated: December 25, 2026</p>
 
   <p>This policy explains what data the <strong>Players</strong> app processes, what it is used for, who it is
     shared with and how you can delete it. Contact for any privacy matter:
@@ -156,9 +155,8 @@
       playing and when you were last online.</li>
     <li><strong>Rooms:</strong> the name, description, game types, colors and privacy you set on the rooms you
       create.</li>
-    <li><strong>Posts:</strong> the text, the photo (one at most, only if you choose to attach it), likes and comments.
-      Photos are stored on our own server, not on Supabase; we resize them and save them again as JPG, so they do not keep
-      camera location data. Posts, with their photo, comments and who liked them, are visible to other registered users (except those who blocked the author or
+    <li><strong>Posts:</strong> the text, the photo or video (one at most, only if you choose to attach it), likes and comments.
+      Photos and videos are stored on our own server, not on Supabase; we resize photos and save them again as JPG, and we compress videos and remove the data added by the phone, so they do not keep camera location data. Posts, with their photo or video, comments and who liked them, are visible to other registered users (except those who blocked the author or
       were blocked by them).</li>
     <li><strong>Which posts you see in Home:</strong> they are shown at random, with a higher chance for posts from your friends, from players
       whose posts you usually like or comment on, in your language, recent ones and those people like most. The list of posts you have already
@@ -171,16 +169,16 @@
     <li><strong>Moderation:</strong> if you report a user, we store the reason, your comment and a copy of the last
       30 messages between you. If you report a room, we store the reason, your comment, its name and description and a
       copy of the last 30 messages of its chat. If you report a post, we store the reason, your comment and a copy of its text
-      and photo.</li>
+      and photo or video.</li>
     <li><strong>Technical data:</strong> your phone's notification identifier, the active session identifier and,
       when we email you codes, your IP address to prevent abuse.</li>
   </ul>
   <h3 id="permissions">Phone permissions</h3>
   <ul>
-    <li><strong>Gallery (optional):</strong> only to add a photo to a post. The app asks you before opening it. You choose the photo in
+    <li><strong>Gallery (optional):</strong> only to add a photo or video to a post. The app asks you before opening it. You choose it in
       the phone's own picker (Android or iOS) and the app receives only that one: it does not request permission to view your whole
-      gallery, does not browse it and cannot see your other photos. If you say no you can still post text, and we will only ask again
-      if you tap to add a photo.</li>
+      gallery, does not browse it and cannot see anything else in it. If you say no you can still post text, and we will only ask again
+      if you tap to add a photo or video.</li>
     <li><strong>Notifications (optional):</strong> to tell you about messages, requests, events, likes and when your friends are playing. They
       are not used for advertising. You can turn them on or off at any time in your phone's Settings; the app works without them.</li>
   </ul>
@@ -197,7 +195,7 @@
     <li>Sending you necessary emails (verification codes and security notices). We do not send advertising by
       email.</li>
   </ul>
-  <p>We rely on the agreement you accept when creating your account (so the app can work), on your consent (the photos you choose to
+  <p>We rely on the agreement you accept when creating your account (so the app can work), on your consent (the photos and videos you choose to
     post, notifications and optional profile data; you can withdraw it by deleting that data or turning the permission off) and on our
     legitimate interest in protecting the community and preventing abuse.</p>
 
@@ -219,7 +217,7 @@
   <p>We do not sell your data. These providers process it on our behalf, only so the app works:</p>
   <ul>
     <li><a href="https://supabase.com/privacy">Supabase</a>: database, sign-in and server.</li>
-    <li>Our web hosting provider: stores the photos in posts. Like any server, it may log the IP address they are uploaded or viewed
+    <li>Our web hosting provider: stores the photos and videos in posts. Like any server, it may log the IP address they are uploaded or viewed
       from.</li>
     <li><a href="https://resend.com/legal/privacy-policy">Resend</a>: sending emails with codes and notices.</li>
     <li><a href="https://expo.dev/privacy">Expo</a>,
@@ -236,12 +234,12 @@
 
   <h2>6. Data stored on your phone</h2>
   <p>To work offline, the app stores on the device a copy of your profile, friends, chats, recent posts with their
-    photos, which ones you have already seen and notifications, plus changes waiting to be sent and your answer about the gallery. The downloaded copy is deleted when you sign out; uninstalling the app deletes
+    photos and the videos you have watched, which posts you have already seen and notifications, plus changes waiting to be sent and your answer about the gallery. The downloaded copy is deleted when you sign out; uninstalling the app deletes
     everything.</p>
 
   <h2>7. Retention and deletion</h2>
   <p>We keep your data while you have the account, except chat messages (room chats included) and notifications, which are deleted after
-    90 days (only the latest 25 notifications are kept). Events are deleted two days after they start. Posts and their photos are kept until you, a moderator or the account deletes them (the photo is removed from the server within 24 hours). You can delete your account and its data at any time.
+    90 days (only the latest 25 notifications are kept). Events are deleted two days after they start. Posts, with their photos and videos, are kept until you, a moderator or the account deletes them (the photo or video is removed from the server within 24 hours). You can delete your account and its data at any time.
     Moderation reports are kept, unlinked from the deleted account, for as long as they are needed to protect the
     community. Our providers' backups may retain data for a limited time.</p>
 

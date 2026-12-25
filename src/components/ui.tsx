@@ -23,10 +23,12 @@ type PressyProps = {
   style?: StyleProp<ViewStyle>;
   disabled?: boolean;
   label?: string;
+  /** para los lectores de pantalla: qué más se puede hacer con él */
+  hint?: string;
 };
 
 /** Botón con rebote y vibración, base de todo lo tocable */
-export function Pressy({ onPress, onLongPress, children, className, style, disabled, label }: PressyProps) {
+export function Pressy({ onPress, onLongPress, children, className, style, disabled, label, hint }: PressyProps) {
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -35,6 +37,7 @@ export function Pressy({ onPress, onLongPress, children, className, style, disab
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={hint}
       onPressIn={() => (scale.set(withSpring(0.95, { damping: 15, stiffness: 300 })))}
       onPressOut={() => (scale.set(withSpring(1, { damping: 12, stiffness: 220 })))}
       onPress={() => {
