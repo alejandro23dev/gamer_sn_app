@@ -164,7 +164,10 @@ async function hostingCall(file: string, body: FormData | Uint8Array<ArrayBuffer
       method: 'POST', headers: { 'X-Access-Token': token, ...type }, body, signal: abort.signal,
     });
     const answer = (await response.json().catch(() => null)) as HostingAnswer | null;
-    if (!response.ok || !answer?.ok) throw new UploadError(answer?.error ?? 'failed');
+    if (!response.ok || !answer?.ok) {
+      if (__DEV__) console.warn('[hosting]', file.split('?')[0], response.status, answer?.error ?? 'sin respuesta válida');
+      throw new UploadError(answer?.error ?? 'failed');
+    }
     return answer;
   } catch (e) {
     // si se corta por el tiempo, es un fallo de conexión

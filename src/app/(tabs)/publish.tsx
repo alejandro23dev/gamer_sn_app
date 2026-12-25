@@ -29,7 +29,7 @@ import { checkSessionError } from '@/lib/session';
 import { colors } from '@/lib/theme';
 import type { Game } from '@/lib/types';
 import { MIN_TRIM, cleanTrim, type Trim } from '@/lib/trim';
-import { MAX_VIDEO_SECONDS, pickMedia, trimVideo, type PickedMedia } from '@/lib/video';
+import { MAX_VIDEO_SECONDS, canTrimVideos, pickMedia, trimVideo, type PickedMedia } from '@/lib/video';
 
 /** Lo mínimo que se ve la ventana «Publicando»: solo texto se publica en un instante y sería un parpadeo */
 const MIN_SHOWN = 1200;
@@ -175,7 +175,7 @@ export default function Publish() {
   }
 
   const video = !!image?.video;
-  const canTrim = video && (image?.duration ?? 0) > MIN_TRIM * 2;
+  const canTrim = canTrimVideos && video && (image?.duration ?? 0) > MIN_TRIM * 2;
   const progress = !video || !step ? null
     : step.step === 'shrink' ? tr('Preparando el video…') : tr('Subiendo el video: {n} %', { n: Math.round(step.done * 100) });
 
@@ -222,7 +222,9 @@ export default function Publish() {
                       </View>
                       <Text className="text-base font-bold text-white">{tr('Toca para añadir una foto o un video')}</Text>
                       <Text className="px-8 text-center text-xs text-slate-400">
-                        {tr('Es opcional. De un video se publican {n} segundos como máximo: puedes recortarlo.', { n: MAX_VIDEO_SECONDS })}
+                        {canTrimVideos
+                          ? tr('Es opcional. De un video se publican {n} segundos como máximo: puedes recortarlo.', { n: MAX_VIDEO_SECONDS })
+                          : tr('Es opcional. Los videos, de {n} segundos como máximo.', { n: MAX_VIDEO_SECONDS })}
                       </Text>
                     </View>
                   )}
@@ -230,7 +232,7 @@ export default function Publish() {
                 {/* mientras se elige o se publica no se reproduce: el teléfono necesita el decodificador para prepararlo */}
                 {image?.video && (
                   <InlineVideo url={image.video} cover={image.uri} trim={image.trim} enabled={!busy && !picking}
-                    onOpen={() => setTrimming(true)} openHint={tr('Mantén pulsado para recortarlo')}>
+                    onOpen={() => { if (canTrim) setTrimming(true); }} openHint={canTrim ? tr('Mantén pulsado para recortarlo') : ''}>
                     <PhotoEdges />
                   </InlineVideo>
                 )}

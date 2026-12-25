@@ -146,6 +146,7 @@ export const en = {
   'Publicar': 'Post',
   'Así se verá en el muro': 'This is how it will look',
   'Toca para añadir una foto o un video': 'Tap to add a photo or video',
+  'Es opcional. Los videos, de {n} segundos como máximo.': 'Optional. Videos can be up to {n} seconds long.',
   'Es opcional. De un video se publican {n} segundos como máximo: puedes recortarlo.': 'Optional. Up to {n} seconds of a video are posted: you can trim it.',
   'Listo': 'Done',
   '{n} s': '{n} s',

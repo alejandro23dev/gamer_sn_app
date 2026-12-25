@@ -22,6 +22,8 @@ export type PickedMedia = PickedImage & {
 
 /** Lo que puede durar un video, en segundos. El hosting deja algo más (`max_video_seconds` en hosting/config.php) */
 export const MAX_VIDEO_SECONDS = 60;
+/** Recortar necesita nuestro módulo nativo: en Expo Go no está, y entonces no se ofrece */
+export const canTrimVideos = !!VideoShrink;
 /** Los móviles redondean: un video de «1:00» puede durar unas décimas más */
 const MARGIN = 1.5;
 /** Lado corto del video que se sube y sus bits por segundo: unos 20 MB por minuto */
@@ -80,6 +82,8 @@ export async function pickMedia(): Promise<PickedMedia | null> {
   const asset = result.canceled ? null : result.assets[0];
   if (!asset) return null;
   if (asset.type !== 'video') return { uri: asset.uri, width: asset.width, height: asset.height };
+  // sin poder recortarlo, uno largo no sirve
+  if (!canTrimVideos && (asset.duration ?? 0) > (MAX_VIDEO_SECONDS + MARGIN) * 1000) throw new UploadError('video_too_long');
   try {
     const cover = await coverOf(asset.uri);
     // si es demasiado largo, de entrada se queda el principio: publish.tsx abre enseguida el recorte
@@ -107,7 +111,10 @@ export async function shrinkVideo(uri: string, trim?: Trim, signal?: AbortSignal
   signal?.throwIfAborted();
   // en iOS ya viene comprimido del selector
   if (!trim && (!VideoShrink || Platform.OS === 'ios')) return uri;
-  if (!VideoShrink) throw new UploadError('invalid_video');
+  if (!VideoShrink) {
+    if (__DEV__) console.warn('[video] para recortar hace falta una compilación propia: en Expo Go no se puede');
+    throw new UploadError('invalid_video');
+  }
   const cancel = () => { VideoShrink?.cancelAsync().catch(() => {}); };
   signal?.addEventListener('abort', cancel);
   try {
