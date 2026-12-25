@@ -15,6 +15,7 @@ import { DialogHost, showDialog } from '@/components/Dialog';
 import { useFirstPermissions } from '@/components/Permissions';
 import { PlatformGate } from '@/components/PlatformGate';
 import { Text } from '@/components/Text';
+import { ToastHost } from '@/components/Toast';
 import { Tour, useTour } from '@/components/Tour';
 import { UpdateRequired } from '@/components/UpdateRequired';
 import { AppDataProvider } from '@/context/AppData';
@@ -128,6 +129,7 @@ function Navigator() {
         <AdOverlay key={userId} free={!splash && !tour.active} onDone={adsDone} />
       )}
       {blocked && <UpdateRequired storeUrl={storeUrl} />}
+      <ToastHost />
       <DialogHost />
       {splash && <AnimatedSplash onDone={hideSplash} />}
     </View>

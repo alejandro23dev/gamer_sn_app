@@ -1,4 +1,4 @@
-// Comprime un video en el propio teléfono (Media3 Transformer, de Google): H.264 y AAC, que se ven en cualquier móvil.
+// Comprime (y recorta) un video en el propio teléfono (Media3 Transformer, de Google): H.264 y AAC, que se ven en cualquier móvil.
 package expo.modules.videoshrink
 
 import android.content.Context
@@ -48,8 +48,9 @@ class VideoShrinkModule : Module() {
     Name("VideoShrink")
 
     // Devuelve la dirección del video comprimido, en la caché. `shortSide`: lado corto máximo, en píxeles (nunca se agranda)
-    AsyncFunction("shrinkAsync") { source: Uri, shortSide: Int, bitrate: Int, promise: Promise ->
-      shrink(source, shortSide, bitrate, promise)
+    // `start` y `end`: el trozo que se queda, en segundos. Los dos a 0: entero
+    AsyncFunction("shrinkAsync") { source: Uri, shortSide: Int, bitrate: Int, start: Double, end: Double, promise: Promise ->
+      shrink(source, shortSide, bitrate, start, end, promise)
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("cancelAsync") { cancel() }.runOnQueue(Queues.MAIN)
@@ -67,7 +68,7 @@ class VideoShrinkModule : Module() {
     current.promise.reject(ShrinkException("Cancelado"))
   }
 
-  private fun shrink(source: Uri, shortSide: Int, bitrate: Int, promise: Promise) {
+  private fun shrink(source: Uri, shortSide: Int, bitrate: Int, start: Double, end: Double, promise: Promise) {
     cancel()
     // lo que quedara de otras veces ya se subió o se descartó
     val folder = File(context.cacheDir, "video-shrink").apply {
@@ -80,7 +81,16 @@ class VideoShrinkModule : Module() {
     if (shortSideOf(source) > shortSide) {
       effects.add(Presentation.createForShortSide(shortSide))
     }
-    val item = EditedMediaItem.Builder(MediaItem.fromUri(source))
+    val media = MediaItem.Builder().setUri(source)
+    if (end > start) {
+      media.setClippingConfiguration(
+        MediaItem.ClippingConfiguration.Builder()
+          .setStartPositionMs((start * 1000).toLong())
+          .setEndPositionMs((end * 1000).toLong())
+          .build()
+      )
+    }
+    val item = EditedMediaItem.Builder(media.build())
       .setEffects(Effects(emptyList(), effects))
       .build()
     // un video en HDR se pasa a colores normales: H.264 no lo admite

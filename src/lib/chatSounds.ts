@@ -7,7 +7,8 @@ import { useCallback } from 'react';
 const RECEIVED = require('../../assets/chat/recibido.wav');
 const SENT = require('../../assets/chat/enviado.wav');
 
-function prepare(player: VideoPlayer) {
+/** Lo común a los sonidos cortos de la app (también el de Toast.tsx) */
+export function prepare(player: VideoPlayer) {
   // no corta la música ni el podcast que el jugador tenga puesto; con el móvil en silencio no suena
   player.audioMixingMode = 'mixWithOthers';
   player.volume = 0.8;

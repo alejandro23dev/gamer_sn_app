@@ -7,22 +7,22 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ban, Flag, Heart, ImageOff, MessageCircle, MoreHorizontal, Send, Trash2, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing, FadeInDown, FadeInUp, interpolate, useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming,
-  type SharedValue,
-} from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from './Avatar';
 import { showDialog } from './Dialog';
+import { PostText } from './GameMentions';
+import { InlineVideo } from './InlineVideo';
 import { InviteSheet } from './InviteSheet';
 import { LikersSheet } from './LikersSheet';
 import { PlatformBadge } from './platforms';
 import { ReportSheet } from './ReportSheet';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
+import { showToast } from './Toast';
 import { Pressy } from './ui';
-import { PlayBadge, VideoViewer } from './VideoViewer';
+import { VideoViewer } from './VideoViewer';
 import { useAuth } from '@/context/Auth';
 import { ago } from '@/lib/dates';
 import { friendlyError } from '@/lib/errors';
@@ -32,13 +32,13 @@ import { POST_REPORT_REASONS, blockUser, reportPost } from '@/lib/moderation';
 import { deletePost, sharePost, type Post, type PostAuthor } from '@/lib/posts';
 import { useWindow } from '@/lib/windows';
 
-/** El corazón con Me gusta y sus chispas */
+/** El corazón con Me gusta */
 const LIKE = '#fff';
 /** Tamaño de los iconos de abajo */
 const ICON = 27;
 const GREY = '#cbd5e1';
 /** El sitio de las cuentas (Me gusta y comentarios). Es siempre el mismo, haya o no número: los iconos nunca se mueven */
-const COUNT = 42;
+const COUNT = 34;
 
 /** 999, 1.2K, 15K, 2M: para que quepa siempre en COUNT */
 function short(n: number) {
@@ -138,15 +138,19 @@ function PostImage({ url, video, children }: { url: string; video?: string | nul
   }
   return (
     <View className="mb-1">
-      {/* sin Pressy: al tocarla se abre, pero no se encoge ni vibra */}
-      <Pressable accessibilityRole="button" accessibilityLabel={video ? tr('Ver el video') : tr('Ver la foto')} onPress={() => setOpen(true)}>
+      {/* sin Pressy: al tocarla se abre, pero no se encoge ni vibra. Con video, los toques son para él (InlineVideo) */}
+      <Pressable accessible={!video} accessibilityRole="button" accessibilityLabel={tr('Ver la foto')} onPress={() => setOpen(true)}>
         <Image source={{ uri: url }} contentFit="cover" transition={200}
           style={{ width: '100%', aspectRatio: ratio, backgroundColor: '#ffffff0d' }}
           onLoad={(e) => setRatio(photoRatio(e.source.width, e.source.height))}
           onError={() => setFailed(true)} />
-        <PhotoEdges />
-        {!!video && <PlayBadge />}
+        {!video && <PhotoEdges />}
       </Pressable>
+      {!!video && (
+        <InlineVideo url={video} cover={url} onOpen={() => setOpen(true)} openHint={tr('Mantén pulsado para verlo a pantalla completa')}>
+          <PhotoEdges />
+        </InlineVideo>
+      )}
       {top}
       {open && (video
         ? <VideoViewer url={video} cover={url} onClose={() => setOpen(false)} />
@@ -158,23 +162,6 @@ function PostImage({ url, video, children }: { url: string; video?: string | nul
 
 // ---------- botones ----------
 
-const BURST = 7;
-
-/** Una chispa del estallido del corazón: sale hacia su ángulo y se apaga */
-function Spark({ progress, angle, color }: { progress: SharedValue<number>; angle: number; color: string }) {
-  const style = useAnimatedStyle(() => {
-    const distance = interpolate(progress.value, [0, 1], [3, 28]);
-    return {
-      opacity: interpolate(progress.value, [0, 0.12, 1], [0, 1, 0]),
-      transform: [
-        { translateX: Math.cos(angle) * distance }, { translateY: Math.sin(angle) * distance },
-        { scale: interpolate(progress.value, [0, 1], [0.5, 1.1]) },
-      ],
-    };
-  });
-  return <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: ICON / 2 - 3, top: ICON / 2 - 3, width: 6, height: 6, borderRadius: 3, backgroundColor: color }, style]} />;
-}
-
 /** Los botones de abajo: el icono, sin fondo */
 function Action({ onPress, onLongPress, label, hint, children }: {
   onPress?: () => void;
@@ -183,47 +170,20 @@ function Action({ onPress, onLongPress, label, hint, children }: {
   hint?: string;
   children: ReactNode;
 }) {
-  const body = <View className="flex-row items-center px-2 py-2">{children}</View>;
+  const body = <View className="flex-row items-center px-1 py-2">{children}</View>;
   return onPress ? <Pressy label={label} hint={hint} onPress={onPress} onLongPress={onLongPress}>{body}</Pressy> : <View accessible accessibilityLabel={label}>{body}</View>;
 }
 
-/**
- * El corazón, con su cuenta. Un toque da o quita el Me gusta: al darlo late, se inclina y suelta chispas; al quitarlo se encoge un
- * poco. Dejarlo pulsado enseña quién lo ha dado
- */
+/** El corazón, con su cuenta. Un toque da o quita el Me gusta; dejarlo pulsado enseña quién lo ha dado */
 function LikeButton({ post, onLike, onHold }: { post: Post; onLike: (post: Post) => void; onHold: () => void }) {
-  const scale = useSharedValue(1);
-  const tilt = useSharedValue(0);
-  const burst = useSharedValue(0);
-  const heart = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }, { rotate: `${tilt.value}deg` }] }));
-
-  function press() {
-    if (post.liked) {
-      scale.set(withSequence(withTiming(0.75, { duration: 90 }), withSpring(1, { damping: 10 })));
-    } else {
-      scale.set(withSequence(withTiming(0.65, { duration: 80 }), withSpring(1.4, { damping: 5, stiffness: 280 }), withSpring(1, { damping: 9 })));
-      tilt.set(withSequence(withTiming(-16, { duration: 70 }), withTiming(14, { duration: 100 }), withSpring(0, { damping: 6 })));
-      burst.set(0);
-      burst.set(withTiming(1, { duration: 560, easing: Easing.out(Easing.quad) }));
-    }
-    onLike(post);
-  }
-
   const action = post.liked ? tr('Quitar Me gusta') : tr('Me gusta');
   return (
     <Action label={post.likes ? `${action} (${post.likes})` : action} hint={tr('Mantén pulsado para ver quién ha dado Me gusta')}
-      onPress={press} onLongPress={onHold}>
-      <View style={{ width: ICON, height: ICON }}>
-        <Animated.View style={heart}>
-          <Heart size={ICON} color={post.liked ? LIKE : GREY} fill={post.liked ? LIKE : 'none'} />
-        </Animated.View>
-        {Array.from({ length: BURST }, (_, i) => (
-          <Spark key={i} progress={burst} angle={(i / BURST) * Math.PI * 2} color={i % 2 ? LIKE : GREY} />
-        ))}
-      </View>
+      onPress={() => onLike(post)} onLongPress={onHold}>
+      <Heart size={ICON} color={post.liked ? LIKE : GREY} fill={post.liked ? LIKE : 'none'} />
       <View style={styles.count}>
         {post.likes > 0 && (
-          <Animated.Text key={post.likes} entering={FadeInUp.duration(180)} numberOfLines={1} maxFontSizeMultiplier={1} style={styles.number}>
+          <Animated.Text key={post.likes} entering={FadeInUp.duration(180)} numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1} style={styles.number}>
             {short(post.likes)}
           </Animated.Text>
         )}
@@ -290,7 +250,7 @@ export function PostCard({ post, index = 0, online, detail, inProfile, onLike, o
     try {
       await deletePost(post.id);
       onDeleted(post.id);
-      if (detail) router.back();
+      showToast({ text: tr('Publicación eliminada'), icon: Trash2 });
     } catch (e) {
       showDialog({ title: tr('No se pudo eliminar'), message: friendlyError(e), danger: true });
     }
@@ -308,7 +268,6 @@ export function PostCard({ post, index = 0, online, detail, inProfile, onLike, o
     try {
       await blockUser(me, post.author);
       onBlocked(post.author.id);
-      if (detail) router.back();
     } catch (e) {
       showDialog({ title: tr('No se pudo bloquear'), message: friendlyError(e), danger: true });
     }
@@ -325,26 +284,28 @@ export function PostCard({ post, index = 0, online, detail, inProfile, onLike, o
     </PostHeader>
   );
 
+  const text = (
+    <PostText content={post.content} numberOfLines={detail ? undefined : 8}
+      className={`px-4 text-[16px] leading-6 text-slate-100 ${photo ? 'pb-1 pt-2' : 'pb-3'}`} />
+  );
+
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 50).duration(300)}>
       {photo ? <PostImage url={photo} video={post.video_url}>{header}</PostImage> : header}
-      {!!post.content && (
-        <Pressy label={post.content} disabled={detail} onPress={open}>
-          <Text className={`px-4 text-[16px] leading-6 text-slate-100 ${photo ? 'pb-1 pt-2' : 'pb-3'}`} numberOfLines={detail ? undefined : 8}>{post.content}</Text>
-        </Pressy>
-      )}
+      {!!post.content && (detail ? text : <Pressy label={post.content} onPress={open}>{text}</Pressy>)}
 
       {/* los tres botones, a la izquierda y siempre en el mismo sitio: sus cuentas tienen un ancho fijo */}
-      <View className="flex-row items-center px-2 pt-1.5">
+      <View className="flex-row items-center px-3 pt-1.5">
         <LikeButton post={post} onLike={onLike} onHold={() => setLikers(true)} />
         <Action label={tr('Comentar')} onPress={detail ? undefined : open}>
           <MessageCircle size={ICON} color={GREY} />
           <View style={styles.count}>
-            {post.comments > 0 && <Text numberOfLines={1} maxFontSizeMultiplier={1} style={styles.number}>{short(post.comments)}</Text>}
+            {post.comments > 0 && <Text numberOfLines={1} ellipsizeMode="tail" maxFontSizeMultiplier={1} style={styles.number}>{short(post.comments)}</Text>}
           </View>
         </Action>
         <Action label={tr('Enviar a un amigo')} onPress={() => setSharing(true)}>
-          <Send size={ICON - 1} color={GREY} />
+          {/* sin cuenta al lado: algo más ancho, para acertar con el dedo */}
+          <View style={{ width: 40 }}><Send size={ICON - 1} color={GREY} /></View>
         </Action>
       </View>
       <Separator />
@@ -382,7 +343,7 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
   edge: { position: 'absolute', left: 0, right: 0, height: 36 },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
-  count: { width: COUNT, marginLeft: 8 },
-  number: { color: '#fff', fontFamily: FONT, fontSize: 16, lineHeight: 27, fontWeight: '700' },
+  count: { width: COUNT, marginLeft: 5 },
+  number: { color: '#fff', fontFamily: FONT, fontSize: 14, lineHeight: 27, fontWeight: '700' },
   shadow: { textShadowColor: '#000000b3', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
 });

@@ -6,6 +6,7 @@ import Animated, { Easing, ZoomIn, useAnimatedProps, useSharedValue, withRepeat,
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
 import { PLAY, useLogoId } from './Logo';
+import { PublishRules } from './PublishRules';
 import { Text } from './Text';
 import { Pressy } from './ui';
 import { tr } from '@/lib/i18n';
@@ -51,14 +52,23 @@ function PlayLoader({ size }: { size: number }) {
   );
 }
 
-/** `detail`: por dónde va (un video tarda). `onCancel`: con él sale el botón de cancelar */
-export function Publishing({ visible, detail, onCancel }: { visible: boolean; detail?: string | null; onCancel?: () => void }) {
+/**
+ * `detail`: por dónde va (un video tarda). `onCancel`: con él sale el botón de cancelar. `rules`: aún no se publica, primero hay que
+ * aceptar las normas. Es la misma ventana porque iOS no enseña bien una que se abre mientras se cierra otra
+ */
+export function Publishing({ visible: busy, detail, onCancel, rules }: {
+  visible: boolean;
+  detail?: string | null;
+  onCancel?: () => void;
+  rules?: { onAccept: () => void; onCancel: () => void };
+}) {
+  const visible = busy || !!rules;
   useWindow(visible);
   return (
     // el botón de atrás no la cierra: se está publicando
-    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => {}}>
-      <View className="flex-1 items-center justify-center bg-black/75 px-8">
-        <Animated.View entering={ZoomIn.duration(220)}>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={() => rules?.onCancel()}>
+      <View className="flex-1 items-center justify-center bg-black/75 px-6">
+        {rules ? <PublishRules {...rules} /> : <Animated.View entering={ZoomIn.duration(220)}>
           <View className="items-center gap-2 rounded-[28px] border border-white/10 bg-panel px-12 pb-7 pt-6"
             accessible accessibilityRole="progressbar" accessibilityLabel={tr('Publicando')} accessibilityLiveRegion="polite">
             <PlayLoader size={120} />
@@ -71,7 +81,7 @@ export function Publishing({ visible, detail, onCancel }: { visible: boolean; de
               <Text className="text-base font-bold text-white">{tr('Cancelar')}</Text>
             </Pressy>
           )}
-        </Animated.View>
+        </Animated.View>}
       </View>
     </Modal>
   );

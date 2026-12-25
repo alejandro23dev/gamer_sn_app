@@ -20,6 +20,7 @@ import { Background, Empty, ErrorNote, Header, IconAction, Pressy, Section, Segm
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { friendAction, unwrap } from '@/lib/api';
+import { checkVideos } from '@/lib/autoplay';
 import { friendlyError } from '@/lib/errors';
 import { countryName, flag, languageName } from '@/lib/places';
 import { supabase } from '@/lib/supabase';
@@ -86,8 +87,10 @@ export default function PlayerScreen() {
         // en Publicaciones, al acercarse al final se piden las siguientes
         scrollEventThrottle={200}
         onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+          checkVideos();
           if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 700) wall.loadMore();
-        }}>
+        }}
+        onContentSizeChange={checkVideos}>
         <ErrorNote message={actionError ?? error} />
         {!player && !error && (data
           ? <Empty icon={UserX} text={tr('Este jugador no está disponible.')} />

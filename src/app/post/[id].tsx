@@ -14,6 +14,7 @@ import { Text } from '@/components/Text';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useOnline } from '@/hooks/useNetwork';
 import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
+import { checkVideos } from '@/lib/autoplay';
 import { ago } from '@/lib/dates';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
@@ -117,7 +118,8 @@ export default function PostScreen() {
           <Empty icon={Newspaper} text={tr('Esta publicación ya no está disponible.')} />
         ) : (
           <>
-            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}>
+            <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}
+              scrollEventThrottle={200} onScroll={checkVideos} onContentSizeChange={checkVideos}>
               <PostCard post={post} detail online={isOnline(post.author.id)} onLike={like} onDeleted={() => router.back()} onBlocked={() => router.back()} />
               {comments.length === 0 && (
                 <Empty icon={MessageCircle} text={tr('Aún no hay comentarios. Sé el primero.')} />

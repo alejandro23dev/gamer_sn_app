@@ -248,7 +248,7 @@ export async function publishPost(content: string, media: PickedMedia | null, on
   try {
     if (media?.video) {
       onStep?.({ step: 'shrink' });
-      const file = await shrinkVideo(media.video, signal);
+      const file = await shrinkVideo(media.video, media.trim, signal);
       onStep?.({ step: 'upload', done: 0 });
       image = await uploadImage(media, signal);
       video = await uploadVideo(file, image, (done) => onStep?.({ step: 'upload', done }), signal);

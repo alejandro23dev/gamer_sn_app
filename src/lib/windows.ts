@@ -41,5 +41,7 @@ export function setAdShowing(showing: boolean) {
   changed();
 }
 
+export const adShowing = () => ad;
+
 /** Hay un anuncio en pantalla: lo que salga solo tiene que esperar a que se vaya */
-export const useAdShowing = () => useSyncExternalStore(onWindows, () => ad, () => false);
+export const useAdShowing = () => useSyncExternalStore(onWindows, adShowing, () => false);

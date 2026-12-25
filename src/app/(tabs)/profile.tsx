@@ -36,6 +36,7 @@ import { useAutoSave } from '@/hooks/useAutoSave';
 import { usePlayerPosts } from '@/hooks/useFeed';
 import { useLocal } from '@/hooks/useLocal';
 import { accountView, cleanSteam, steamPath } from '@/lib/accounts';
+import { checkVideos } from '@/lib/autoplay';
 import { readVibration, saveVibration, tap } from '@/lib/haptics';
 import { countPending, getPending, readCache, setPending } from '@/lib/local';
 import { overlayAccounts } from '@/lib/overlay';
@@ -210,8 +211,10 @@ function ProfileForm({ profile }: { profile: Player }) {
         // en Publicaciones, al acercarse al final se piden las siguientes
         scrollEventThrottle={200}
         onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+          checkVideos();
           if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 700) wall.loadMore();
-        }}>
+        }}
+        onContentSizeChange={checkVideos}>
         <View onLayout={(e) => { above.current = e.nativeEvent.layout.height; }}>
           {/* la recompensa diaria vivía en Inicio, que ahora es el muro */}
           <DailyReward />

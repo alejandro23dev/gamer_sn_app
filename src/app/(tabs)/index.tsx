@@ -18,6 +18,7 @@ import { useAuth } from '@/context/Auth';
 import { useEvents } from '@/hooks/useEvents';
 import { useFeed } from '@/hooks/useFeed';
 import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
+import { checkVideos } from '@/lib/autoplay';
 import { hasStarted } from '@/lib/events';
 import { tr } from '@/lib/i18n';
 import { listenPosts } from '@/lib/postsLive';
@@ -82,11 +83,15 @@ export default function Home() {
             // al acercarse al final se piden las publicaciones siguientes
             scrollEventThrottle={200}
             onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+              checkVideos();
               if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 700) wall.loadMore();
             }}
             // si las primeras no llenan la pantalla no se podría bajar: se piden más hasta que la llenen
             onLayout={({ nativeEvent }) => { viewport.current = nativeEvent.layout.height; }}
-            onContentSizeChange={(_, height) => { if (height < viewport.current + 100 && !wall.error) wall.loadMore(); }}
+            onContentSizeChange={(_, height) => {
+              checkVideos();
+              if (height < viewport.current + 100 && !wall.error) wall.loadMore();
+            }}
             refreshControl={
               <RefreshControl tintColor="#fff" refreshing={refreshing}
                 onRefresh={async () => {

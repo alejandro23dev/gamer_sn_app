@@ -384,12 +384,23 @@ tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y 
 (tabla `posts`) solo queda su dirección, y solo se acepta una que cuelgue de `post_image_prefix()` y de la carpeta de quien
 publica.
 
+**Normas al publicar.** Cada vez que se toca *Publicar* salen las normas (`src/components/PublishRules.tsx`) y hay que aceptarlas; el botón
+*Sí, estoy de acuerdo* tarda 10 segundos en poder tocarse (`SECONDS`).
+
+**Juegos mencionados.** Al escribir `#` en una publicación sale la lista de juegos. En el texto se guarda `#` y el nombre, sin nada más en
+el servidor: la app lo busca en el catálogo, lo pone en negrita y al tocarlo abre el juego (`src/lib/mentions.ts`, `GameMentions.tsx`). Si a
+un juego se le cambia el nombre, sus menciones antiguas pasan a ser texto normal.
+
 **Videos.** Uno por publicación, de hasta 60 segundos (`src/lib/video.ts`). El teléfono lo deja a 720p en H.264 antes de subirlo (unos
-20 MB por minuto): en iOS lo hace el selector y en Android un módulo propio, [modules/video-shrink](modules/video-shrink), que usa la
+20 MB por minuto): en iOS lo hace el selector y en Android un módulo propio, [modules/video-shrink](modules/video-shrink), que también **recorta** en
+los dos (`VideoTrimmer.tsx`; con más de 60 segundos el recorte se abre solo). En Android usa la
 misma versión de Media3 que `expo-video` (**al subir de SDK, cámbiala en su `build.gradle`**). La app saca una portada, la sube como una foto
 y manda el video a `upload-video.php` en trozos de 2 MB: no depende del tope de subida de PHP y, si se corta, sigue por donde iba. El
 hosting comprueba que es un video, le quita la ubicación y lo guarda con el nombre de su portada (`.mp4` en vez de `.jpg`), así que quien
-borra una borra el otro. En el muro solo se ve la portada; el video se descarga al tocarla (`src/components/VideoViewer.tsx`). Las
+borra una borra el otro. En el muro se reproduce solo, en bucle y sin sonido, el video que está más a la vista: uno cada vez, y los
+demás enseñan su portada sin gastar datos (`src/lib/autoplay.ts` e `InlineVideo.tsx`). Al activar el sonido en uno, los siguientes
+también suenan hasta cerrar la app. Un toque lo para o lo sigue; dejándolo pulsado se abre a
+pantalla completa, con sonido y por donde iba (`VideoViewer.tsx`). Las
 versiones de la app sin videos enseñan la portada como una foto. En la web no se pueden elegir videos.
 
 Para activarlos en una instalación anterior: sube a tu hosting los archivos de [hosting/](hosting/) (sin tocar `uploads/` ni `data/`),
@@ -417,7 +428,8 @@ ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en e
 - Límites: 10 publicaciones por hora y 30 al día, 40 comentarios por hora, 15 fotos subidas por hora y 500 guardadas por jugador, y 6 videos por hora y 50 guardados (se cambian en `hosting/config.php`).
 - Se ven todas las publicaciones salvo las de jugadores bloqueados (en cualquier sentido) o suspendidos. En el
   perfil de cada jugador, pestaña *Publicaciones*, están las suyas, de la más nueva a la más antigua.
-- Quien publica puede eliminarla (se borra su foto o video del hosting). Quien no, puede **reportarla** (tabla `post_reports`, con copia
+- Quien publica puede eliminarla (se borra su foto o video del hosting). Al hacerlo sale un aviso abajo con un sonido
+  (`src/components/Toast.tsx`; «[Cancel/miss chime](https://freesound.org/s/405548/)», de Raclure en Freesound, CC0). Quien no, puede **reportarla** (tabla `post_reports`, con copia
   del texto y la foto; se revisa en Supabase > Table Editor) o bloquear a su autor. El autor y el de la publicación pueden borrar comentarios.
 - Un «Me gusta» se ve al momento, pero la petición sale entre 3 y 5 segundos después, al azar (`src/lib/likes.ts`): si antes se quita, no se
   pide nada. Si la app pasa a segundo plano, sale en el acto.
