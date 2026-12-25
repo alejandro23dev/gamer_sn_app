@@ -27,7 +27,7 @@ const target = ({ type, from, room, event, post }: AppNotification, playing?: st
   (type === 'pro_gift' ? { pathname: '/profile', params: { tab: 'Suscripción' } }
     : type === 'room_message' ? `/room-chat/${room}`
     : type === 'event_cancel' ? '/events'
-    : type === 'post_like' ? `/post/${post}`
+    : type === 'post_like' || type === 'post_tag' ? `/post/${post}`
     : type.startsWith('event_') ? `/event/${event}`
     // si ese amigo sigue jugando, a su juego; si ya lo dejó, a su perfil
     : type === 'friend_playing' && playing ? `/game/${playing}`

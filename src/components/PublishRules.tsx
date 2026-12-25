@@ -10,7 +10,7 @@ import { Button } from './ui';
 import { tr } from '@/lib/i18n';
 
 /** Lo mínimo que se ve antes de poder aceptar */
-const SECONDS = 10;
+const SECONDS = 5;
 
 function Rule({ icon: Icon, color, text }: { icon: LucideIcon; color: string; text: string }) {
   return (

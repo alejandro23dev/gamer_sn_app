@@ -20,7 +20,7 @@ import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
 import { likeOffset } from '@/lib/likes';
 import {
-  MAX_COMMENT, addComment, deleteComment, getPost, listComments, toggleLike, type Post, type PostComment,
+  MAX_COMMENT, addComment, deleteComment, getPost, listComments, toggleLike, type Post, type PostComment, postPeople,
 } from '@/lib/posts';
 import { listenLikes, listenPosts } from '@/lib/postsLive';
 import { checkSessionError } from '@/lib/session';
@@ -35,7 +35,7 @@ export default function PostScreen() {
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const isOnline = useOnlinePlayers('post', [...(post ? [post.author.id] : []), ...comments.map((c) => c.author.id)]);
+  const isOnline = useOnlinePlayers('post', [...(post ? postPeople(post) : []), ...comments.map((c) => c.author.id)]);
 
   const load = useCallback(async () => {
     try {
@@ -120,7 +120,8 @@ export default function PostScreen() {
           <>
             <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 12 }}
               scrollEventThrottle={200} onScroll={checkVideos} onContentSizeChange={checkVideos}>
-              <PostCard post={post} detail online={isOnline(post.author.id)} onLike={like} onDeleted={() => router.back()} onBlocked={() => router.back()} />
+              <PostCard post={post} detail online={isOnline(post.author.id)} friendOnline={!!post.friend && isOnline(post.friend.id)}
+                onLike={like} onDeleted={() => router.back()} onBlocked={() => router.back()} />
               {comments.length === 0 && (
                 <Empty icon={MessageCircle} text={tr('Aún no hay comentarios. Sé el primero.')} />
               )}

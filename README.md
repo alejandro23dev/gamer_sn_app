@@ -164,7 +164,7 @@ Lo aplica la base de datos. Todos los alias de cada jugador quedan en la tabla `
 ## Notificaciones
 
 La campana de *Inicio* (arriba a la derecha) abre la pantalla que muestra las 25 últimas: mensajes, solicitudes de amistad (recibidas y
-aceptadas), «Me gusta» de tus publicaciones y cuándo se ponen a jugar tus amigos. Las apunta `db.sql` al enviar cada aviso push, aunque el
+aceptadas), «Me gusta» de tus publicaciones, cuándo te etiquetan y cuándo se ponen a jugar tus amigos. Las apunta `db.sql` al enviar cada aviso push, aunque el
 teléfono no tenga los avisos activados, y se guardan en la copia local para verlas sin conexión. Varios
 mensajes de un mismo chat ocupan una sola línea. Al mantener pulsada una se puede eliminar (o todas, con
 el icono de la papelera); sin conexión se borra al volver.
@@ -305,6 +305,7 @@ La app usa el idioma del teléfono: español si está en español y, con cualqui
 | Solicitud aceptada | | Abre el perfil |
 | Un amigo se pone a jugar | | Abre el juego |
 | A alguien le gusta tu publicación | | Abre la publicación |
+| Un amigo te etiqueta | | Abre la publicación |
 
 De «Me gusta» llega como mucho **uno por hora de cada jugador** (se cambia en `notify_like`, en `db.sql`), y los de una misma
 publicación ocupan una sola línea: «A Ana y a 3 más les gusta tu publicación».
@@ -385,11 +386,16 @@ tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y 
 publica.
 
 **Normas al publicar.** Cada vez que se toca *Publicar* salen las normas (`src/components/PublishRules.tsx`) y hay que aceptarlas; el botón
-*Sí, estoy de acuerdo* tarda 10 segundos en poder tocarse (`SECONDS`).
+*Sí, estoy de acuerdo* tarda 5 segundos en poder tocarse (`SECONDS`).
 
 **Juegos mencionados.** Al escribir `#` en una publicación sale la lista de juegos. En el texto se guarda `#` y el nombre, sin nada más en
 el servidor: la app lo busca en el catálogo, lo pone en negrita y al tocarlo abre el juego (`src/lib/mentions.ts`, `GameMentions.tsx`). Si a
 un juego se le cambia el nombre, sus menciones antiguas pasan a ser texto normal.
+
+**Amigo etiquetado.** En *Publicar*, junto a tu nombre, *Etiquetar amigo* abre la lista de amigos (`TagSheet.tsx`). Se etiqueta a uno: arriba
+sale «Ana y Neo», con los dos avatares en el sitio de uno (`PostHeader`), y tocar a cada uno lleva a su perfil. El servidor comprueba que
+sois amigos (`create_post`, tabla `post_tags`) y le manda un aviso (`notify_tag`). Para activarlo en una instalación anterior, vuelve a
+ejecutar [db.sql](database/db.sql).
 
 **Videos.** Uno por publicación, de hasta 60 segundos (`src/lib/video.ts`). El teléfono lo deja a 720p en H.264 antes de subirlo (unos
 20 MB por minuto): en iOS lo hace el selector y en Android un módulo propio, [modules/video-shrink](modules/video-shrink), que también **recorta** en

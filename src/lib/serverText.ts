@@ -75,6 +75,9 @@ export function localizeNotification(notification: AppNotification): AppNotifica
         body: n ? tr('A {name} y a {n} más les gusta tu publicación', { name, n }) : tr('A {name} le gusta tu publicación', { name }),
       };
     }
+    // db.sql: notify_tag
+    case 'post_tag':
+      return { ...notification, title: tr('Te han etiquetado'), body: tr('{name} te ha etiquetado en una publicación', { name }) };
     // db.sql: admin_gift_pro. «… hasta el 20 de enero de 2027.»
     case 'pro_gift': {
       const match = / hasta el (\d+) de (\p{L}+) de (\d+)\.$/u.exec(body);

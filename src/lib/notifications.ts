@@ -21,7 +21,7 @@ const Notifications: typeof NotificationsType | null = unsupported
 
 const TYPES = [
   'message', 'friend_request', 'friend_accept', 'friend_playing', 'room_message',
-  'event_invite', 'event_accept', 'event_reminder', 'event_cancel', 'pro_gift', 'post_like',
+  'event_invite', 'event_accept', 'event_reminder', 'event_cancel', 'pro_gift', 'post_like', 'post_tag',
 ] as const;
 const ACTIONS = ['reply', 'accept', 'reject'] as const;
 const TOKEN_KEY = 'push-token';
@@ -58,7 +58,7 @@ function readData(notification: NotificationsType.Notification): PushData | null
   const isId = (value: unknown) => typeof value === 'string' && /^[0-9a-f-]{36}$/i.test(value);
   const valid = !!data && TYPES.includes(data.type as PushData['type']) && isId(data.from) && isId(data.to)
     && (data.type !== 'room_message' || isId(data.room)) && (data.type !== 'friend_playing' || isId(data.game))
-    && (!String(data.type).startsWith('event_') || isId(data.event)) && (data.type !== 'post_like' || isId(data.post));
+    && (!String(data.type).startsWith('event_') || isId(data.event)) && (!String(data.type).startsWith('post_') || isId(data.post));
   return valid ? (data as PushData) : null;
 }
 

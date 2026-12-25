@@ -93,27 +93,63 @@ export function PhotoTop({ shade = true, children }: { shade?: boolean; children
   );
 }
 
+/** El avatar de quien publica y, si hay un amigo etiquetado, cada uno de los dos que ocupan su sitio */
+const AVATAR = 44;
+const DUO = 29;
+
 /** Quién publica. Con foto va dentro de ella, arriba; la sombra deja leer las letras sobre cualquier foto. `children`: el botón de la derecha */
-export function PostHeader({ author, date, photo, online, onAuthor, children }: {
+export function PostHeader({ author, friend, date, photo, online, friendOnline, onAuthor, onFriend, beside, children }: {
   author: PostAuthor;
+  /** el amigo etiquetado: «Ana y Neo», con los dos avatares en el sitio de uno */
+  friend?: PostAuthor | null;
   date: string;
   photo: boolean;
   online?: boolean;
+  friendOnline?: boolean;
   onAuthor?: () => void;
+  onFriend?: () => void;
+  /** al lado del nombre */
+  beside?: ReactNode;
   children?: ReactNode;
 }) {
   const shadow = photo ? styles.shadow : undefined;
+  const name = (who: PostAuthor) => <Text className="text-base font-black text-white" numberOfLines={1} style={shadow}>{who.alias}</Text>;
   return (
     <View className="flex-row items-center gap-3 px-4 pb-3" style={{ paddingTop: photo ? 16 : 0 }} pointerEvents="box-none">
-      <Pressy label={author.alias} disabled={!onAuthor} onPress={onAuthor}>
-        <Avatar icon={author.avatar_icon} color={author.avatar_color} size={44} online={online} player={author} />
-      </Pressy>
-      <View className="flex-1" pointerEvents="none">
-        <View className="flex-row items-center gap-1.5">
-          <Text className="shrink text-base font-black text-white" numberOfLines={1} style={shadow}>{author.alias}</Text>
-          <PlatformBadge platform={author.platform} size={14} />
+      {friend ? (
+        <View style={{ width: AVATAR, height: AVATAR }}>
+          <Pressy style={{ width: DUO }} label={author.alias} disabled={!onAuthor} onPress={onAuthor}>
+            {/* la corona, a la izquierda: a la derecha la taparía el otro avatar */}
+            <Avatar icon={author.avatar_icon} color={author.avatar_color} size={DUO} online={online} player={author} crown="left" />
+          </Pressy>
+          <Pressy style={{ position: 'absolute', right: 0, bottom: 0 }} label={friend.alias} disabled={!onFriend} onPress={onFriend}>
+            <Avatar icon={friend.avatar_icon} color={friend.avatar_color} size={DUO} online={friendOnline} player={friend} />
+          </Pressy>
         </View>
-        <Text className={`text-xs ${photo ? 'text-white' : 'text-slate-500'}`} style={shadow}>{date}</Text>
+      ) : (
+        <Pressy label={author.alias} disabled={!onAuthor} onPress={onAuthor}>
+          <Avatar icon={author.avatar_icon} color={author.avatar_color} size={AVATAR} online={online} player={author} />
+        </Pressy>
+      )}
+      <View className="flex-1" pointerEvents="box-none">
+        <View className="flex-row items-center gap-1.5" pointerEvents="box-none">
+          {friend ? (
+            <>
+              <Pressy style={{ flexShrink: 1 }} label={author.alias} disabled={!onAuthor} onPress={onAuthor}>{name(author)}</Pressy>
+              <Text className={`text-base ${photo ? 'text-white' : 'text-slate-300'}`} style={shadow}>{tr('y')}</Text>
+              <Pressy style={{ flexShrink: 1 }} label={friend.alias} disabled={!onFriend} onPress={onFriend}>{name(friend)}</Pressy>
+            </>
+          ) : (
+            <View className="shrink flex-row items-center gap-1.5" pointerEvents="none">
+              <View className="shrink">{name(author)}</View>
+              <PlatformBadge platform={author.platform} size={14} />
+            </View>
+          )}
+          {beside}
+        </View>
+        <View pointerEvents="none">
+          <Text className={`text-xs ${photo ? 'text-white' : 'text-slate-500'}`} style={shadow}>{date}</Text>
+        </View>
       </View>
       {children}
     </View>
@@ -218,11 +254,13 @@ function MenuRow({ icon: Icon, text, danger, onPress }: {
   );
 }
 
-export function PostCard({ post, index = 0, online, detail, inProfile, onLike, onDeleted, onBlocked }: {
+export function PostCard({ post, index = 0, online, friendOnline, detail, inProfile, onLike, onDeleted, onBlocked }: {
   post: Post;
   index?: number;
   /** su autor está en línea */
   online?: boolean;
+  /** el amigo etiquetado está en línea */
+  friendOnline?: boolean;
   /** la pantalla de la publicación: el botón de comentar no hace falta y el texto sale entero */
   detail?: boolean;
   /** se ve dentro del perfil de su autor: tocar su nombre no lleva a ningún sitio */
@@ -274,8 +312,10 @@ export function PostCard({ post, index = 0, online, detail, inProfile, onLike, o
   }
 
   const photo = post.image_url;
+  const { friend } = post;
   const header = (
-    <PostHeader author={post.author} date={ago(post.created_at)} photo={!!photo} online={online}
+    <PostHeader author={post.author} friend={friend} date={ago(post.created_at)} photo={!!photo} online={online} friendOnline={friendOnline}
+      onFriend={() => router.push(friend?.id === me ? '/profile' : `/player/${friend?.id}`)}
       onAuthor={inProfile ? undefined : () => router.push(post.mine ? '/profile' : `/player/${post.author.id}`)}>
       <Pressy label={tr('Más opciones')} onPress={() => setMenu(true)}
         className={`h-9 w-9 items-center justify-center rounded-full ${photo ? 'bg-black/50' : 'bg-white/5'}`}>

@@ -21,6 +21,7 @@ import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
 import { checkVideos } from '@/lib/autoplay';
 import { hasStarted } from '@/lib/events';
 import { tr } from '@/lib/i18n';
+import { postPeople } from '@/lib/posts';
 import { listenPosts } from '@/lib/postsLive';
 import { tourRef } from '@/lib/tour';
 
@@ -56,7 +57,7 @@ export default function Home() {
       .slice(0, MAX_EVENTS);
   }, [events.data]);
 
-  const isOnline = useOnlinePlayers('home', [...wall.posts.map((p) => p.author.id), ...stories.map((e) => e.owner.id)]);
+  const isOnline = useOnlinePlayers('home', [...wall.posts.flatMap(postPeople), ...stories.map((e) => e.owner.id)]);
 
   const postActions = { like: wall.like, remove: wall.remove, removeBy: wall.removeBy };
 
@@ -107,7 +108,8 @@ export default function Home() {
               <PostsSkeleton />
             ) : wall.posts.length ? (
               wall.posts.map((post, i) => (
-                <PostCard key={post.id} post={post} index={i} online={isOnline(post.author.id)} onLike={postActions.like}
+                <PostCard key={post.id} post={post} index={i} online={isOnline(post.author.id)}
+                  friendOnline={!!post.friend && isOnline(post.friend.id)} onLike={postActions.like}
                   onDeleted={postActions.remove} onBlocked={postActions.removeBy} />
               ))
             ) : !wall.error && (

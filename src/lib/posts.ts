@@ -51,7 +51,12 @@ export type Post = {
   comments: number;
   liked: boolean;
   mine: boolean;
+  /** el amigo etiquetado. No viene en lo guardado por versiones anteriores ni si falta actualizar db.sql */
+  friend?: PostAuthor | null;
 };
+
+/** Quién sale arriba en una publicación: su autor y el amigo etiquetado */
+export const postPeople = (post: Post) => (post.friend ? [post.author.id, post.friend.id] : [post.author.id]);
 
 export type PostComment = {
   id: number;
@@ -243,9 +248,9 @@ export async function removeImage(url: string) {
 export type PublishStep = { step: 'shrink' } | { step: 'upload'; done: number };
 
 /**
- * Publica. Con foto o video, primero los sube; si la publicación falla de verdad o se cancela (`signal`), los quita del hosting
+ * Publica, con un amigo etiquetado si se quiere (`friend`, su id). Con foto o video, primero los sube; si la publicación falla de verdad o se cancela (`signal`), los quita del hosting
  */
-export async function publishPost(content: string, media: PickedMedia | null, onStep?: (step: PublishStep) => void, signal?: AbortSignal) {
+export async function publishPost(content: string, media: PickedMedia | null, friend?: string, onStep?: (step: PublishStep) => void, signal?: AbortSignal) {
   let image: string | null = null;
   let video: string | null = null;
   try {
@@ -262,9 +267,9 @@ export async function publishPost(content: string, media: PickedMedia | null, on
     throw e;
   }
   try {
-    // p_video solo si hay: sin él, vale también con un db.sql de antes de los videos
+    // p_video y p_friend solo si hay: sin ellos, vale también con un db.sql anterior
     return await call<Post>(supabase.rpc('create_post', {
-      p_id: newId(), p_content: content.trim(), p_image: image, ...(video ? { p_video: video } : null),
+      p_id: newId(), p_content: content.trim(), p_image: image, ...(video ? { p_video: video } : null), ...(friend ? { p_friend: friend } : null),
     }));
   } catch (e) {
     // sin `code` es un fallo de conexión: puede que sí se publicara, y entonces la foto no se toca

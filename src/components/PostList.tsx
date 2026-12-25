@@ -9,6 +9,7 @@ import { PostsSkeleton } from './PostsSkeleton';
 import { Button, Empty, ErrorNote } from './ui';
 import type { usePlayerPosts } from '@/hooks/useFeed';
 import { useOnline } from '@/hooks/useNetwork';
+import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
 import { OFFLINE_ERROR } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
 
@@ -21,6 +22,7 @@ export function PostList({ wall, mine, online, onBlocked }: {
   onBlocked?: () => void;
 }) {
   const connected = useOnline();
+  const isOnline = useOnlinePlayers('player-posts', wall.posts.flatMap((p) => p.friend?.id ?? []));
   // sin conexión y sin nada guardado no se sabe si hay publicaciones: no se dice que no las haya
   const error = wall.error ?? (!connected && !wall.posts.length ? OFFLINE_ERROR : null);
   return (
@@ -30,7 +32,8 @@ export function PostList({ wall, mine, online, onBlocked }: {
         <PostsSkeleton />
       ) : wall.posts.length ? (
         wall.posts.map((post, i) => (
-          <PostCard key={post.id} post={post} index={i} online={online} inProfile onLike={wall.like} onDeleted={wall.remove}
+          <PostCard key={post.id} post={post} index={i} online={online} inProfile
+            friendOnline={!!post.friend && isOnline(post.friend.id)} onLike={wall.like} onDeleted={wall.remove}
             onBlocked={onBlocked ?? wall.removeBy} />
         ))
       ) : !error && (

@@ -2,7 +2,7 @@
 // para elegir una foto o un video (uno, y no es obligatorio) y el texto va debajo. Lo que esté a medias sigue ahí al cambiar de pestaña.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ImagePlus, Scissors, Send, X } from 'lucide-react-native';
+import { ImagePlus, Scissors, Send, UserPlus, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -12,6 +12,7 @@ import { InlineVideo } from '@/components/InlineVideo';
 import { allowPhotos } from '@/components/Permissions';
 import { PhotoEdges, PhotoTop, PostHeader, Separator, photoRatio } from '@/components/PostCard';
 import { Publishing } from '@/components/Publishing';
+import { TagSheet } from '@/components/TagSheet';
 import { Text, TextInput } from '@/components/Text';
 import { Background, ErrorNote, Header, Pressy } from '@/components/ui';
 import { VideoTrimmer } from '@/components/VideoTrimmer';
@@ -27,7 +28,7 @@ import { MAX_POST, photosEnabled, publishPost, type PublishStep } from '@/lib/po
 import { announcePublished } from '@/lib/postsLive';
 import { checkSessionError } from '@/lib/session';
 import { colors } from '@/lib/theme';
-import type { Game } from '@/lib/types';
+import type { Game, Player } from '@/lib/types';
 import { MIN_TRIM, cleanTrim, type Trim } from '@/lib/trim';
 import { MAX_VIDEO_SECONDS, canTrimVideos, pickMedia, trimVideo, type PickedMedia } from '@/lib/video';
 
@@ -54,6 +55,9 @@ export default function Publish() {
   const [writing, setWriting] = useState(false);
   const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [image, setImage] = useState<PickedMedia | null>(null);
+  /** el amigo etiquetado */
+  const [friend, setFriend] = useState<Player | null>(null);
+  const [tagging, setTagging] = useState(false);
   const [picking, setPicking] = useState(false);
   const [trimming, setTrimming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -156,11 +160,12 @@ export default function Publish() {
     setError(null);
     try {
       const [post] = await Promise.all([
-        publishPost(text, image, setStep, abort.signal),
+        publishPost(text, image, friend?.id, setStep, abort.signal),
         new Promise((resolve) => setTimeout(resolve, MIN_SHOWN)),
       ]);
       setText('');
       setImage(null);
+      setFriend(null);
       success();
       announcePublished(post);
       router.navigate('/');
@@ -180,7 +185,20 @@ export default function Publish() {
     : step.step === 'shrink' ? tr('Preparando el video…') : tr('Subiendo el video: {n} %', { n: Math.round(step.done * 100) });
 
   const header = profile && (
-    <PostHeader author={profile} date={tr('ahora')} photo={!!image} online>
+    <PostHeader author={profile} friend={friend} date={tr('ahora')} photo={!!image} online friendOnline={online && friend?.is_online}
+      onFriend={() => setTagging(true)}
+      beside={busy ? undefined : friend ? (
+        <Pressy label={tr('Quitar a {name}', { name: friend.alias })} onPress={() => setFriend(null)}
+          className={`h-7 w-7 items-center justify-center rounded-full ${image ? 'bg-black/50' : 'bg-white/10'}`}>
+          <X size={15} color="#fff" />
+        </Pressy>
+      ) : (
+        <Pressy label={tr('Etiquetar a un amigo')} onPress={() => { Keyboard.dismiss(); setTagging(true); }}
+          className={`h-7 flex-row items-center gap-1.5 rounded-full px-2.5 ${image ? 'bg-black/50' : 'bg-white/10'}`}>
+          <UserPlus size={14} color="#fff" />
+          <Text className="text-xs font-bold text-white" numberOfLines={1}>{tr('Etiquetar amigo')}</Text>
+        </Pressy>
+      )}>
       {image && !busy && (
         <Pressy label={video ? tr('Quitar el video') : tr('Quitar la foto')} onPress={() => setImage(null)}
           className="h-9 w-9 items-center justify-center rounded-full bg-black/50">
@@ -281,6 +299,7 @@ export default function Publish() {
         <VideoTrimmer url={image.video} cover={image.uri} duration={image.duration!} trim={image.trim}
           onDone={cut} onClose={() => setTrimming(false)} />
       )}
+      {tagging && <TagSheet onPick={setFriend} onClose={() => setTagging(false)} />}
       <Publishing visible={busy} rules={asking ? { onAccept: publish, onCancel: () => setAsking(false) } : undefined} detail={progress} onCancel={video ? () => cancel.current?.abort() : undefined} />
     </TabScene>
   );
