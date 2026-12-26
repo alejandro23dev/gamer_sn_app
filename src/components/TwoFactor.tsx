@@ -1,4 +1,4 @@
-// Verificación en dos pasos (Perfil > Seguridad). Con ella, además de la contraseña,
+// Verificación en dos pasos (Ajustes > Seguridad). Con ella, además de la contraseña,
 // cada inicio de sesión pide un código que llega por correo.
 import { RefreshCw, ShieldCheck, ShieldOff } from 'lucide-react-native';
 import { useEffect, useState } from 'react';

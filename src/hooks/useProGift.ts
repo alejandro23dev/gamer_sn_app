@@ -38,7 +38,7 @@ export function useProGift() {
         icon: Headphones,
       });
       open.current = false;
-      if (see) router.navigate({ pathname: '/profile', params: { tab: 'Suscripción' } });
+      if (see) router.navigate('/settings/subscription');
     };
     return onProGift({ show, check: () => void pull(userId).catch(() => {}) });
   }, [userId, refreshProfile]);

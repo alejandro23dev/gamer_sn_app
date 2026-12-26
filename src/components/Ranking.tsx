@@ -1,4 +1,4 @@
-// Pestaña Ranking. Solo para PRO Player: a los demás se les enseña bloqueado y
+// El ranking (src/app/ranking.tsx). Solo para PRO Player: a los demás se les enseña bloqueado y
 // no se pide ningún dato (además, el servidor lo rechaza). No se guarda en el teléfono.
 // Se ve el podio (los 3 primeros) y, al fondo, tu puesto, sin quienes van entre medias.
 import { router, useFocusEffect } from 'expo-router';
@@ -48,7 +48,7 @@ function Row({ player, mine }: { player: RankedPlayer; mine: boolean }) {
   const medal = MEDALS[player.place - 1];
   return (
     <Pressy label={`${player.place}. ${player.alias}`}
-      onPress={() => (mine ? router.navigate('/profile') : router.push(`/player/${player.id}`))}>
+      onPress={() => (mine ? router.dismissTo('/profile') : router.push(`/player/${player.id}`))}>
       <View className={`mx-5 mb-2 flex-row items-center gap-3 rounded-2xl border p-3 ${
         mine ? 'border-amber-400/50 bg-amber-400/10' : 'border-white/5 bg-white/5'}`}>
         <Text className="w-7 text-center text-base font-black" style={{ color: medal ?? '#94a3b8' }}>{player.place}</Text>

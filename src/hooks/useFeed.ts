@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -8,8 +8,8 @@ import { friendlyError } from '@/lib/errors';
 import { announceFirstPosts } from '@/lib/firstPosts';
 import { readCache, writeCache } from '@/lib/local';
 import { likeOffset } from '@/lib/likes';
-import { PAGE, playerPosts, randomPosts, refreshPosts, toggleLike, type Post } from '@/lib/posts';
-import { listenLikes, listenPosts } from '@/lib/postsLive';
+import { PAGE, playerPosts, randomClips, randomPosts, refreshPosts, toggleLike, type Post } from '@/lib/posts';
+import { listenLikes, listenPosts, withPublished } from '@/lib/postsLive';
 import { checkSessionError } from '@/lib/session';
 
 /** Lo común a todas las listas de publicaciones: el Me gusta, quitar una y los cambios en vivo de las que se ven */
@@ -42,6 +42,53 @@ function usePostList(listening: boolean, initial: () => Post[]) {
   };
 }
 
+/** Con la app este rato en segundo plano, al volver salen otras */
+const STALE_MS = 30 * 60_000;
+/** Si las primeras no llegan, cada cuánto se vuelven a pedir (después, siempre como la última) */
+const RETRY_MS = [3000, 5000, 10000, 20000];
+
+/** Al abrir la app la primera petición puede perderse sin dar error: mientras `waiting`, se insiste */
+function useInsist(waiting: boolean, ask: () => void) {
+  const latest = useRef(ask);
+  useEffect(() => {
+    latest.current = ask;
+  });
+  useEffect(() => {
+    if (!waiting) return;
+    let tries = 0;
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      timer = setTimeout(() => {
+        latest.current();
+        wait();
+      }, RETRY_MS[Math.min(tries++, RETRY_MS.length - 1)]);
+    };
+    wait();
+    return () => clearTimeout(timer);
+  }, [waiting]);
+}
+
+/** Se ha vuelto a la app. `long`: tras tanto rato que toca enseñar otras publicaciones */
+export function useAway(onReturn: (long: boolean) => void) {
+  const latest = useRef(onReturn);
+  useEffect(() => {
+    latest.current = onReturn;
+  });
+  useEffect(() => {
+    let left = 0;
+    const state = AppState.addEventListener('change', (next) => {
+      if (next !== 'active') {
+        left ||= Date.now();
+        return;
+      }
+      const away = left ? Date.now() - left : 0;
+      left = 0;
+      latest.current(away > STALE_MS);
+    });
+    return () => state.remove();
+  }, []);
+}
+
 // ---------- el muro de Inicio ----------
 // Sale al azar: el sorteo lo hace el servidor (random_posts en db.sql) y se explica en algortimo_publicaciones.txt.
 
@@ -54,18 +101,14 @@ const SEEN = 'posts-seen';
 /** Las primeras del muro, para verlas sin conexión */
 const SAVED = 'posts-all';
 const MAX_SAVED = 15;
-/** Con la app este rato en segundo plano, al volver salen otras */
-const STALE_MS = 30 * 60_000;
-/** Si las primeras no llegan, cada cuánto se vuelven a pedir (después, siempre como la última) */
-const RETRY_MS = [3000, 5000, 10000, 20000];
 /** Avisos de publicaciones nuevas que se recuerdan */
 const MAX_FRESH = 20;
 
-const readSeen = (owner: string) => readCache<string[]>(owner, SEEN) ?? [];
+const readSeen = (owner: string, key = SEEN) => readCache<string[]>(owner, key) ?? [];
 
-function markSeen(owner: string, batch: Post[]) {
+function markSeen(owner: string, batch: Pick<Post, 'id'>[], key = SEEN) {
   const ids = batch.map((p) => p.id);
-  if (ids.length) writeCache(owner, SEEN, [...ids, ...readSeen(owner).filter((id) => !ids.includes(id))].slice(0, MAX_SEEN));
+  if (ids.length) writeCache(owner, key, [...ids, ...readSeen(owner, key).filter((id) => !ids.includes(id))].slice(0, MAX_SEEN));
 }
 
 /** Que no salgan dos seguidas del mismo autor, si hay otra que poner en medio. `last`: el autor de la última que ya se ve */
@@ -131,14 +174,16 @@ export function useFeed() {
     const first = started.current !== owner;
     const late = () => current.current !== owner || (first ? started.current === owner : mine !== turn.current);
     try {
-      const batch = apart(await randomPosts([], readSeen(owner), FIRST));
+      const drawn = apart(await randomPosts([], readSeen(owner), FIRST));
       if (late()) return;
+      // se publicó antes de abrir esta pestaña: arriba también
+      const batch = first ? withPublished(owner, drawn) : drawn;
       started.current = owner;
       turn.current++; // lo que siga en camino ya no cuenta
       setReady(true);
       announceFirstPosts(owner);
       setPosts(batch);
-      setDone(batch.length < FIRST);
+      setDone(drawn.length < FIRST);
       setFresh([]);
       setError(null);
       markSeen(owner, batch);
@@ -170,36 +215,13 @@ export function useFeed() {
   }, [owner, refresh, reload]);
   useFocusEffect(enter);
 
-  // Al abrir la app la primera petición puede perderse sin dar error: se insiste hasta que lleguen
-  useEffect(() => {
-    if (ready || !online || !owner) return;
-    let tries = 0;
-    let timer: ReturnType<typeof setTimeout>;
-    const wait = () => {
-      timer = setTimeout(() => {
-        reload();
-        wait();
-      }, RETRY_MS[Math.min(tries++, RETRY_MS.length - 1)]);
-    };
-    wait();
-    return () => clearTimeout(timer);
-  }, [ready, online, owner, reload]);
+  useInsist(!ready && online && !!owner, reload);
 
   // Al volver a la app: tras un rato, otras; si no, puede haberse perdido algún aviso en vivo
-  const left = useRef(0);
-  useEffect(() => {
-    const state = AppState.addEventListener('change', (next) => {
-      if (next !== 'active') {
-        left.current ||= Date.now();
-        return;
-      }
-      const away = left.current ? Date.now() - left.current : 0;
-      left.current = 0;
-      if (away > STALE_MS) reload();
-      else enter();
-    });
-    return () => state.remove();
-  }, [enter, reload]);
+  useAway((long) => {
+    if (long) reload();
+    else enter();
+  });
 
   useEffect(() => {
     if (!online || !owner) return;
@@ -254,6 +276,82 @@ export function useFeed() {
     /** la primera descarga está en marcha y aún no hay nada que enseñar */
     loading: online && !loaded && posts.length === 0,
     fresh: fresh.length,
+  };
+}
+
+// ---------- Clips ----------
+
+/** Los que llegan cada vez */
+const CLIPS = 6;
+const CLIPS_SEEN = 'clips-seen';
+
+/** Los videos de todos, al azar como el muro y sin repetir ninguno. Se piden al abrir la app, que se abre aquí, y al bajar, más. No se guardan en
+ *  el teléfono: sin conexión no se podrían ver */
+export function useClips() {
+  const { session } = useAuth();
+  const owner = session?.user.id ?? '';
+  const online = useOnline();
+  const { posts, setPosts, error, setError, like, remove, removeBy } = usePostList(online && !!owner, () => []);
+  const [loaded, setLoaded] = useState(false);
+  const [done, setDone] = useState(false);
+  const turn = useRef(0);
+  const asking = useRef(false);
+  const started = useRef(false); // ya han llegado los primeros
+
+  /** `fresh`: otros, desde el principio */
+  const load = useCallback(async (fresh: boolean) => {
+    if (!online || !owner || (asking.current && !fresh)) return;
+    const mine = ++turn.current;
+    // de los primeros puede haber varias peticiones a la vez: vale la que llegue antes. Después, la última que se pidió
+    const first = !started.current;
+    const late = () => (first ? started.current : mine !== turn.current);
+    asking.current = true;
+    try {
+      const have = fresh ? [] : posts.map((p) => p.id);
+      const batch = await randomClips(have, readSeen(owner, CLIPS_SEEN).filter((id) => !have.includes(id)), CLIPS);
+      if (late()) return;
+      if (first) {
+        started.current = true;
+        turn.current++; // lo que siga en camino ya no cuenta
+        announceFirstPosts(owner);
+      }
+      asking.current = false;
+      setPosts((current) => (fresh ? (first ? withPublished(owner, apart(batch)).filter((p) => p.video_url) : apart(batch))
+        : [...current, ...apart(batch.filter((p) => !current.some((q) => q.id === p.id)), current.at(-1)?.author.id)]));
+      setDone(batch.length < CLIPS);
+      setLoaded(true);
+      setError(null);
+    } catch (e) {
+      checkSessionError(e);
+      if (late()) return;
+      asking.current = false;
+      setError(friendlyError(e));
+    }
+  }, [online, owner, posts, setPosts, setError]);
+
+  // al entrar por primera vez, y al volver si no habían llegado
+  useFocusEffect(useCallback(() => {
+    if (!loaded) load(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `load` cambia con cada clip: solo importa si se puede pedir
+  }, [loaded, online, owner]));
+
+  // si se ha abierto otra pantalla (desde un aviso), esperan a que se entre
+  const focused = useIsFocused();
+  useInsist(focused && !loaded && online && !!owner, () => load(true));
+
+  // el que acabas de publicar, el primero
+  useEffect(() => listenPosts((event) => {
+    if (event.type === 'published' && event.post.video_url) setPosts((current) => [event.post, ...current.filter((p) => p.id !== event.id)]);
+  }), [setPosts]);
+
+  return {
+    posts, error, like, remove, removeBy,
+    reload: () => load(true),
+    loadMore: () => { if (loaded && !done) load(false); },
+    /** ya han llegado los primeros, aunque sean ninguno */
+    loaded,
+    /** lo que el jugador ha mirado de verdad: saldrá menos la próxima vez */
+    watched: useCallback((id: string) => markSeen(owner, [{ id }], CLIPS_SEEN), [owner]),
   };
 }
 

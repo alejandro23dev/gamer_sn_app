@@ -169,8 +169,10 @@ export default function PlayerScreen() {
               <Segmented options={TABS} value={tab} onChange={setTab} />
             </View>
             {tab === 'Publicaciones' ? (
-              <PostList wall={wall} mine={id === me} online={online && player.is_online}
-                onBlocked={() => { wall.removeBy(id); refresh(); }} />
+              <View className="pt-5">
+                <PostList wall={wall} mine={id === me} online={online && player.is_online}
+                  onBlocked={() => { wall.removeBy(id); refresh(); }} />
+              </View>
             ) : (
               <>
                 {accountsReady && (

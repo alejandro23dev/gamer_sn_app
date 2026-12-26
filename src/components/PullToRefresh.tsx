@@ -18,13 +18,15 @@ const REST = 72;
 /** Lo mínimo que se ve: que no sea un parpadeo */
 const MIN_SHOWN = 700;
 
-export function PullToRefresh({ scrollY, onRefresh, over, children }: {
+export function PullToRefresh({ scrollY, onRefresh, over, top = 0, children }: {
   /** por dónde va la lista: solo se tira cuando está arriba del todo */
   scrollY: SharedValue<number>;
   onRefresh: () => Promise<unknown>;
   /** lo que va por encima de la lista */
   over?: ReactNode;
-  /** la lista (ScrollView) */
+  /** si la lista llega hasta el borde de la pantalla, lo que hay que bajar el triángulo para que no quede bajo la hora */
+  top?: number;
+  /** la lista (ScrollView o FlatList) */
   children: ReactElement;
 }) {
   const [shown, setShown] = useState(false);
@@ -91,7 +93,7 @@ export function PullToRefresh({ scrollY, onRefresh, over, children }: {
       <GestureDetector gesture={gesture}>{children}</GestureDetector>
       {over}
       {shown && (
-        <Animated.View style={[styles.loader, style]} pointerEvents="none">
+        <Animated.View style={[styles.loader, { top }, style]} pointerEvents="none">
           <View className="items-center justify-center rounded-full border border-white/10 bg-panel" style={{ width: SIZE, height: SIZE }}>
             <PlayLoader size={44} />
           </View>
@@ -103,5 +105,5 @@ export function PullToRefresh({ scrollY, onRefresh, over, children }: {
 
 const styles = StyleSheet.create({
   box: { flex: 1, overflow: 'hidden' },
-  loader: { position: 'absolute', top: 0, alignSelf: 'center' },
+  loader: { position: 'absolute', alignSelf: 'center' },
 });

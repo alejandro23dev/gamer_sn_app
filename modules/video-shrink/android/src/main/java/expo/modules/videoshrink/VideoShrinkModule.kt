@@ -1,4 +1,4 @@
-// Comprime (y recorta) un video en el propio teléfono (Media3 Transformer, de Google): H.264 y AAC, que se ven en cualquier móvil.
+// Comprime (y recorta, en tiempo y en imagen) un video en el propio teléfono (Media3 Transformer, de Google): H.264 y AAC, que se ven en cualquier móvil.
 package expo.modules.videoshrink
 
 import android.content.Context
@@ -11,6 +11,7 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.Crop
 import androidx.media3.effect.FrameDropEffect
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
@@ -30,6 +31,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.util.UUID
+import kotlin.math.roundToInt
 
 private class ShrinkException(message: String, cause: Throwable? = null) :
   CodedException("ERR_VIDEO_SHRINK", message, cause)
@@ -47,10 +49,14 @@ class VideoShrinkModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("VideoShrink")
 
+    // la app lo mira antes de ofrecer el encuadre: las compilaciones anteriores no saben hacerlo
+    Constant("canCrop") { true }
+
     // Devuelve la dirección del video comprimido, en la caché. `shortSide`: lado corto máximo, en píxeles (nunca se agranda)
     // `start` y `end`: el trozo que se queda, en segundos. Los dos a 0: entero
-    AsyncFunction("shrinkAsync") { source: Uri, shortSide: Int, bitrate: Int, start: Double, end: Double, promise: Promise ->
-      shrink(source, shortSide, bitrate, start, end, promise)
+    // `crop`: la parte de la imagen que se queda, [x, y, ancho, alto], de 0 a 1 sobre el video tal como se ve. Sin él: toda
+    AsyncFunction("shrinkAsync") { source: Uri, shortSide: Int, bitrate: Int, start: Double, end: Double, crop: List<Double>?, promise: Promise ->
+      shrink(source, shortSide, bitrate, start, end, crop, promise)
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("cancelAsync") { cancel() }.runOnQueue(Queues.MAIN)
@@ -68,7 +74,7 @@ class VideoShrinkModule : Module() {
     current.promise.reject(ShrinkException("Cancelado"))
   }
 
-  private fun shrink(source: Uri, shortSide: Int, bitrate: Int, start: Double, end: Double, promise: Promise) {
+  private fun shrink(source: Uri, shortSide: Int, bitrate: Int, start: Double, end: Double, crop: List<Double>?, promise: Promise) {
     cancel()
     // lo que quedara de otras veces ya se subió o se descartó
     val folder = File(context.cacheDir, "video-shrink").apply {
@@ -78,7 +84,23 @@ class VideoShrinkModule : Module() {
     val output = File(folder, "${UUID.randomUUID()}.mp4")
 
     val effects = mutableListOf<Effect>(FrameDropEffect.createDefaultFrameDropEffect(30f))
-    if (shortSideOf(source) > shortSide) {
+    val (width, height) = sizeOf(source)
+    if (crop != null && crop.size == 4) {
+      val (x, y, w, h) = crop
+      // Crop mide de -1 a 1, con el cero en el centro y hacia arriba
+      effects.add(
+        Crop(
+          (2 * x - 1).toFloat().coerceAtLeast(-1f), (2 * (x + w) - 1).toFloat().coerceAtMost(1f),
+          (1 - 2 * (y + h)).toFloat().coerceAtLeast(-1f), (1 - 2 * y).toFloat().coerceAtMost(1f)
+        )
+      )
+      if (width > 0 && height > 0) {
+        val scale = minOf(1.0, shortSide / minOf(width * w, height * h))
+        effects.add(
+          Presentation.createForWidthAndHeight(even(width * w * scale), even(height * h * scale), Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+        )
+      }
+    } else if (minOf(width, height) > shortSide) {
       effects.add(Presentation.createForShortSide(shortSide))
     }
     val media = MediaItem.Builder().setUri(source)
@@ -134,15 +156,20 @@ class VideoShrinkModule : Module() {
     return current.promise
   }
 
-  private fun shortSideOf(source: Uri): Int {
+  /** Los codificadores solo admiten medidas pares */
+  private fun even(side: Double) = maxOf(2, (side / 2).roundToInt() * 2)
+
+  /** Ancho y alto del video tal como se ve: los móviles graban en vertical con la imagen tumbada y la giran al enseñarla. 0: no se sabe */
+  private fun sizeOf(source: Uri): Pair<Int, Int> {
     val reader = MediaMetadataRetriever()
     return try {
       reader.setDataSource(context, source)
       val width = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
       val height = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
-      minOf(width, height)
+      val turned = reader.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() in listOf(90, 270)
+      if (turned) Pair(height, width) else Pair(width, height)
     } catch (e: Exception) {
-      0
+      Pair(0, 0)
     } finally {
       reader.release()
     }

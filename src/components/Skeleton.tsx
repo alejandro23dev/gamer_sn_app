@@ -116,8 +116,8 @@ export function ProfileSkeleton() {
       <Bone w={112} h={112} r={56} />
       <Bone w={140} h={24} />
       <Bone w={180} h={10} />
-      <Bone h={44} r={22} style={{ marginTop: 10 }} />
-      {range(4).map((i) => <Bone key={i} h={56} r={16} />)}
+      <Bone h={72} r={16} style={{ marginTop: 10 }} />
+      {range(2).map((i) => <Bone key={i} h={220} r={16} />)}
     </Loader>
   );
 }

@@ -1,4 +1,4 @@
-// Perfil > Afiliados: quienes escribieron tu alias al registrarse (se confirman o se rechazan)
+// Ajustes > Afiliados: quienes escribieron tu alias al registrarse (se confirman o se rechazan)
 // y el afiliado que pusiste tú, con su respuesta.
 import { router } from 'expo-router';
 import { Check, X } from 'lucide-react-native';

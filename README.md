@@ -34,7 +34,7 @@ y un color de fondo. Para añadir otro, dibújalo ahí y ponle nombre en la list
 ## Afiliados
 
 Al registrarse se puede escribir (es opcional) el alias de quien te invitó. Esa persona ve la solicitud en
-*Perfil > Afiliados* cuando la cuenta nueva verifica su correo, y la confirma o la rechaza. Se guarda en la
+*Ajustes > Afiliados* cuando la cuenta nueva verifica su correo, y la confirma o la rechaza. Se guarda en la
 tabla `affiliates`, que la app solo toca con `my_affiliates` y `answer_affiliate`. Al confirmarla, los dos
 ganan 100 GP (regla `affiliate`, se cambia desde el panel). Para activarlo:
 ejecuta [db.sql](database/db.sql), después redespliega `nexo-auth` y por último publica la app.
@@ -71,8 +71,8 @@ Todo pasa por la Edge Function [nexo-auth](supabase/functions/nexo-auth/index.ts
 | --- | --- |
 | **Verificar el correo** | Al registrarse se crea la cuenta sin verificar y llega un código de 6 dígitos. Sin él no se puede iniciar sesión. |
 | **Recuperar la contraseña** | *¿Olvidaste tu contraseña?* → código por correo + contraseña nueva. Cierra todas las sesiones abiertas y avisa por correo. |
-| **Verificación en dos pasos** | *Perfil > Seguridad*. Se activa y desactiva confirmando con un código por correo. Una vez activa, cada inicio de sesión pide otro. |
-| **Cambiar contraseña** | *Perfil > Seguridad*, con la contraseña actual; después llega un correo de aviso. |
+| **Verificación en dos pasos** | *Ajustes > Seguridad*. Se activa y desactiva confirmando con un código por correo. Una vez activa, cada inicio de sesión pide otro. |
+| **Cambiar contraseña** | *Ajustes > Seguridad*, con la contraseña actual; después llega un correo de aviso. |
 
 El código caduca a los 10 minutos, sirve una vez y se bloquea tras 5 fallos. En la base de datos solo se
 guarda su huella, en `profiles.access_token`, y se borra al validarlo (o al caducar). Se vuelve a rellenar
@@ -115,7 +115,7 @@ escribe el código: conocer la contraseña no basta para sacar al dueño.
 
 ## Privacidad
 
-En *Perfil > Seguridad* se puede desactivar *Mostrar en línea*: los demás te ven desconectado. Lo aplica la base de datos, que no permite leer los perfiles saltándose ese ajuste.
+En *Ajustes > Seguridad* se puede desactivar *Mostrar en línea*: los demás te ven desconectado. Lo aplica la base de datos, que no permite leer los perfiles saltándose ese ajuste.
 Supabase puede señalar la vista `player_status` como "security definer": es intencionado.
 
 ## Mensajes
@@ -137,7 +137,7 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
 
 - **Bloquear** (perfil del jugador o botón de la bandera en el chat): dejan de ser amigos, no se ven en
   búsquedas ni listas y no pueden escribirse. A quien bloquea se le oculta el chat; al desbloquear
-  (*Perfil > Seguridad*) lo recupera.
+  (*Ajustes > Seguridad*) lo recupera.
 - **Reportar** hay de dos tipos, cada uno por su lado. No hay aviso automático: revísalos en el panel de
   administración, **Reportes** (*Jugadores* o *Salas*).
   - **A un jugador** (su perfil o la bandera del chat con un amigo): tabla `reports`, con el motivo y los últimos
@@ -155,7 +155,7 @@ Todo lo aplica la base de datos: hay que ejecutar la última versión de [db.sql
   blocked_words*. Ojo: `db.sql` vuelve a insertar la lista inicial cada vez que se ejecuta, así que
   si quitas una de esas palabras, bórrala también del `insert` de `db.sql`. Tras cambiar `db.sql`, redespliega
   `nexo-auth` (el registro también comprueba el alias).
-- **Eliminar cuenta** (*Perfil > Seguridad*): pide la contraseña y borra la cuenta y sus datos. Los reportes
+- **Eliminar cuenta** (*Ajustes > Seguridad*): pide la contraseña y borra la cuenta y sus datos. Los reportes
   se conservan sin el enlace a la cuenta borrada.
 
 El alias solo se puede cambiar **una vez cada 30 días** (el elegido al registrarse no cuenta) y con conexión.
@@ -175,7 +175,7 @@ cámbialo en los dos sitios y en la política de privacidad. La copia del chat d
 
 ## PRO Player
 
-Suscripción que se paga con GP desde **Perfil > Suscripción**. Dura 30 días y no se renueva sola; se puede
+Suscripción que se paga con GP desde **Ajustes > Suscripción**. Dura 30 días y no se renueva sola; se puede
 renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 
 - **Precio:** se cambia en el panel, página **PRO Player** (tabla `pro_plan`, una sola fila). El precio base es el
@@ -194,7 +194,7 @@ renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 | 10 avatares exclusivos (`pro-…`) | `db.sql` rechaza que los elija quien no es PRO |
 | Alias cada 15 días en lugar de 30 | `db.sql` |
 | Primero en las búsquedas | Social > Buscar |
-| Pestaña Ranking (a la izquierda del perfil): el podio (3 primeros) y tu puesto | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
+| Ranking (Perfil > Ranking, `src/app/ranking.tsx`): el podio (3 primeros) y tu puesto | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
 | Ver y buscar las salas públicas de los demás | `list_rooms` y `room_visible`; *Otras Salas* sale con candado (salvo tus invitaciones) |
 | Ver los próximos eventos de los demás | `my_events` (campo `others`, sin invitados); *Otros eventos* sale con candado |
 | Sin anuncios | `db.sql` no se los entrega y la app no los pide |
@@ -202,10 +202,16 @@ renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 El ranking ordena a los PRO por los GP ganados en total (gastarlos no baja puestos). Solo se ven los 3 primeros y,
 al fondo, tu puesto, sin quienes van entre medias (`player_ranking` no los manda).
 
+## Perfil y Ajustes
+
+El perfil solo enseña la racha, el avatar, el alias, el correo, el ranking y las publicaciones. Todo lo demás está en el botón de *Ajustes* de arriba
+(`src/app/settings/`), con una pantalla por sección: Información, Seguridad, Suscripción y Afiliados. Una nueva es un archivo más en esa carpeta (con
+`SettingsScreen.tsx`), su fila en `settings/index.tsx` y su línea en `src/app/_layout.tsx`.
+
 ## Recorrido de bienvenida
 
-La primera vez que se entra, la app explica cada sección en un paso y, en las que tienen pestañas dentro (Salas,
-Eventos, Social y Perfil), en otro más: las va abriendo solas, con su contenido a la vista, y se puede tocar cualquiera de
+La primera vez que se entra, la app explica cada sección en un paso y, en las que tienen pestañas dentro (Eventos,
+Social y Salas), en otro más: las va abriendo solas, con su contenido a la vista, y se puede tocar cualquiera de
 la lista. Está en `src/components/Tour.tsx`, con sus textos. Una pantalla nueva con pestañas se suma con
 `useTourTabs` y `tourRef` (`src/lib/tour.ts`). No se puede omitir: si se cierra a medias, continúa en el mismo paso. Se recuerda en el
 teléfono y por cuenta; para volver a verlo hay que borrar los datos de la app o reinstalarla.
@@ -230,7 +236,7 @@ plugin `expo-font` de `app.json`, así que hace falta una compilación nueva; en
 
 ## Cuentas enlazadas
 
-En *Perfil > Información*, debajo del país y los idiomas, cada jugador escribe su código de amigo de Steam (o el enlace de su perfil), su
+En *Ajustes > Información*, debajo del país y los idiomas, cada jugador escribe su código de amigo de Steam (o el enlace de su perfil), su
 gamertag de Xbox y su Online ID de PlayStation. No se verifican ni se importan amigos. No hay que
 configurar nada en Supabase aparte de `db.sql`.
 
@@ -260,7 +266,7 @@ npx eas-cli@latest deploy --export-dir legal --prod
 | Play Console > Contenido de la app > Seguridad de los datos > URL para eliminar la cuenta | `https://nexo-gamer.expo.app/eliminar-cuenta.html` |
 
 La app enlaza la política y los términos de uso (`terminos.html`, en español e inglés) desde el registro,
-donde hay que aceptarlos, y desde *Perfil > Seguridad*: las direcciones están en
+donde hay que aceptarlos, y desde *Ajustes > Seguridad*: las direcciones están en
 [src/lib/legal.ts](src/lib/legal.ts). Si cambia lo que la app recoge, actualiza las páginas
 y las fichas de `store-assets/`. Los términos incluyen las normas de seguridad infantil que Google Play exige a las apps sociales.
 
@@ -373,13 +379,13 @@ Orden para publicarlo: primero ejecuta `db.sql` y después publica la app.
 ## Publicaciones
 
 El muro de *Inicio* enseña las publicaciones de los jugadores (texto y, si quieren, **una sola foto o un solo video**, con «Me gusta» y comentarios)
-**al azar**: 3 al abrir la app y más al bajar, sin repetir. Es un sorteo en el que pesan más los amigos, lo reciente y lo que gusta;
+**al azar**: 3 al entrar y más al bajar, sin repetir. Es un sorteo en el que pesan más los amigos, lo reciente y lo que gusta;
 cómo funciona y cómo se ajusta está en [algortimo_publicaciones.txt](algortimo_publicaciones.txt).
 
 Se publica desde el botón del centro de la barra (`src/app/(tabs)/publish.tsx`), sobre una vista previa con la misma forma que
 tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y el texto se escribe debajo. Mientras se publica, una ventana
 (`src/components/Publishing.tsx`) tapa la pantalla, con una barra de progreso si es un video. El muro se recarga tirando hacia abajo, con el mismo
-triángulo (`PlayLoader.tsx`, `PullToRefresh.tsx`). Las tuyas están también en *Perfil > Publicaciones*.
+triángulo (`PlayLoader.tsx`, `PullToRefresh.tsx`). Las tuyas están también en *Perfil*.
 
 **Las fotos no ocupan espacio en Supabase.** La app reduce la foto en el teléfono (1600 px, JPG) y la manda a tu hosting
 ([hosting/](hosting/)), que comprueba la sesión con Supabase, la vuelve a dibujar y guarda el archivo. En la base de datos
@@ -418,9 +424,25 @@ Solo se publican los ligeros (en blanco): con los demás el botón *Publicar* es
 recortarlos. Los límites y los tamaños están en `src/lib/videoSize.ts`; la calidad se calcula para que el resultado siempre quede ligero.
 
 **Que arranquen enseguida.** Mientras se ve un video, los dos siguientes ya están cargando su principio en pausa (`src/lib/videoPool.ts`), y
-basta medio segundo descargado para empezar. Lo descargado queda en la caché del teléfono. Al salir de la pantalla o de la app se sueltan. El hosting,
+basta medio segundo descargado para empezar. Al salir de la pantalla o de la app se sueltan. El hosting,
 al recibir un video, pone su índice al principio del archivo (`fast_start` en `upload-video.php`), para que el reproductor no tenga que ir a buscarlo al
 final: vale para los que se suban desde entonces. Los anteriores no se tocan, porque hay teléfonos que ya tienen trozos suyos guardados.
+
+**Por partes.** Un video nunca se pide entero: se traen unos 20 segundos por delante de lo que se ve, y el resto según avanza. Los que
+esperan solo traen 4 segundos, y no empiezan hasta que el que se ve tiene 8 de sobra (a 720p, unos 3 MB). Si aun así se queda sin datos, junta 2,5
+segundos antes de seguir (solo en Android; iOS lo decide él). Todo se ajusta arriba de `src/lib/videoPool.ts`. En Android lo descargado queda
+en la caché del teléfono; en iOS no se usa, porque la de `expo-video` descarga el archivo hasta el final. El hosting tiene que admitir
+peticiones parciales (`Range`). Si la conexión es más lenta que el propio video, se parará igual: para eso haría falta guardarlo en varias calidades.
+
+**Clips.** La app se abre aquí. La pestaña está junto a Inicio (`src/app/(tabs)/index.tsx` y `Clip.tsx`; el muro es `home.tsx`) y enseña los videos de todas las
+publicaciones, uno por pantalla y con sonido. Se pasa de uno a otro deslizando, un toque lo para, dos dan Me gusta y los comentarios salen en una ventana. Al
+acabar, cada clip se para y sale *Volver a ver*. Salen al azar
+con el mismo sorteo que el muro (`random_posts` con `p_clips`): **hay que ejecutar `database/db.sql` antes de publicar la app con Clips**; las versiones
+anteriores siguen funcionando. **Todos los videos se publican en vertical (9:16)** y se ven igual en
+Clips y en el muro. Al elegir uno se mira su forma: si es otra, se corta por el centro y se abre el encuadre (`VideoFramer.tsx`), donde se desliza para
+elegir la parte que se queda. No se puede publicar entero. Lo corta el teléfono antes de subirlo (`modules/video-shrink`): **hace falta una compilación
+nueva de la app**. En Expo Go o en una anterior el encuadre se elige igual, pero no se aplica: el video se sube sin cortar y se ve por el centro. Los apaisados que se publicaron antes siguen valiendo: en
+Clips salen enteros, con su portada borrosa detrás, y en el muro con su forma (`src/lib/frame.ts`).
 
 Para activarlos en una instalación anterior: sube a tu hosting los archivos de [hosting/](hosting/) (sin tocar `uploads/` ni `data/`),
 ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en ese orden**.
@@ -450,6 +472,9 @@ ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en e
 - Quien publica puede eliminarla (se borra su foto o video del hosting). Al hacerlo sale un aviso abajo con un sonido
   (`src/components/Toast.tsx`; «[Cancel/miss chime](https://freesound.org/s/405548/)», de Raclure en Freesound, CC0). Quien no, puede **reportarla** (tabla `post_reports`, con copia
   del texto y la foto; se revisa en Supabase > Table Editor) o bloquear a su autor. El autor y el de la publicación pueden borrar comentarios.
+- Los comentarios se pueden **responder**. Las respuestas salen debajo, más a la derecha y unidas por una línea (`src/lib/threads.ts`, `CommentRow.tsx`); la que
+  contesta a otra respuesta dice a quién. Al borrar un comentario se borran también todas sus respuestas (`parent_id` en `post_comments`). **Hay que ejecutar
+  `database/db.sql` antes de publicar la app con respuestas**; las versiones anteriores las ven como comentarios normales.
 - Un «Me gusta» se ve al momento, pero la petición sale entre 3 y 5 segundos después, al azar (`src/lib/likes.ts`): si antes se quita, no se
   pide nada. Si la app pasa a segundo plano, sale en el acto.
 - Al dejar pulsado el corazón se ve quién los ha dado (`post_likers`), sin los jugadores bloqueados ni los suspendidos.
@@ -578,7 +603,7 @@ Para premiar algo nuevo: añade una fila en `gp_rules` y llama a `award_gp` desd
 
 ### Racha diaria
 
-En Inicio, con conexión, se reclama una vez al día: 10 GP el primer día, 20 el segundo... hasta
+En *Perfil*, con conexión, se reclama una vez al día: 10 GP el primer día, 20 el segundo... hasta
 70 el séptimo. Tras el día 7 la racha vuelve a empezar en 10 GP, igual que si se salta un día. El paso se
 cambia en `gp_rules`, fila `daily`. El día lo calcula el servidor con la zona horaria del teléfono.
 

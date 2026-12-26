@@ -23,21 +23,16 @@ export function tourRef(name: string) {
 }
 
 // --- pestañas de dentro de una pantalla: el recorrido las va abriendo mientras las explica ---
-type InnerTabs = {
-  select: (tab: string) => void;
-  /** si la fila queda más abajo, subirla a la vista; con `false`, dejar la pantalla como estaba */
-  reveal?: (on: boolean) => void;
-};
-export const tourTabs = new Map<string, InnerTabs>();
+export const tourTabs = new Map<string, { select: (tab: string) => void }>();
 
-/** Deja que el recorrido cambie la pestaña de esta pantalla. Las dos funciones deben ser estables */
-export function useTourTabs<T extends string>(name: string, select: Dispatch<SetStateAction<T>>, reveal?: (on: boolean) => void) {
+/** Deja que el recorrido cambie la pestaña de esta pantalla. La función debe ser estable */
+export function useTourTabs<T extends string>(name: string, select: Dispatch<SetStateAction<T>>) {
   useEffect(() => {
-    tourTabs.set(name, { select: select as (tab: string) => void, reveal });
+    tourTabs.set(name, { select: select as (tab: string) => void });
     return () => {
       tourTabs.delete(name);
     };
-  }, [name, select, reveal]);
+  }, [name, select]);
 }
 
 // --- progreso ---

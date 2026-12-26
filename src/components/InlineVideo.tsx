@@ -2,18 +2,17 @@
 // Un toque lo para o lo sigue, y dejarlo pulsado lo abre a pantalla completa. Mientras no le toca (o no ha cargado) se ve la portada.
 // Solo se reproduce uno a la vez; los dos siguientes esperan con su principio ya cargado (lib/videoPool.ts).
 import { Image } from 'expo-image';
-import { useEventListener } from 'expo';
 import { useIsFocused } from 'expo-router';
 import { VideoView } from 'expo-video';
 import { RotateCcw, Volume2, VolumeX, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 
 import { PlayLoader } from './PlayLoader';
 import { Text } from './Text';
 import { PlayBadge } from './VideoViewer';
-import { useFeedVideo } from '@/hooks/usePostVideo';
+import { useFeedVideo, useStarted } from '@/hooks/usePostVideo';
 import { setFeedSound, useAppActive, useAutoplay, useCovered, useFeedSound } from '@/lib/autoplay';
 import { longPress, tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
@@ -24,6 +23,8 @@ type Props = {
   cover: string;
   /** el trozo que se reproduce, si no es entero */
   trim?: Trim;
+  /** dónde va el video dentro del hueco, si solo se ve una parte (lib/frame.ts). Sin él, lo llena */
+  frame?: ViewStyle;
   /** al dejarlo pulsado */
   onOpen: () => void;
   openHint: string;
@@ -40,7 +41,7 @@ function Touch({ label, hint, onPress, onOpen }: { label: string; hint: string; 
 }
 
 /** Mientras carga o espera datos: el triángulo. Tarda un momento en salir, que con buena conexión sería un parpadeo */
-function Loading() {
+export function Loading() {
   return (
     <Animated.View entering={FadeIn.delay(300).duration(150)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, styles.center]}
       pointerEvents="none" accessible accessibilityRole="progressbar" accessibilityLabel={tr('Cargando el video…')}>
@@ -50,7 +51,7 @@ function Loading() {
 }
 
 /** Un botón en medio del video, a oscuras: volver a verlo o a intentarlo */
-function Middle({ text, icon: Icon, onPress }: { text: string; icon: LucideIcon; onPress: () => void }) {
+export function Middle({ text, icon: Icon, onPress }: { text: string; icon: LucideIcon; onPress: () => void }) {
   return (
     <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, styles.center, styles.dark]}
       pointerEvents="box-none">
@@ -62,21 +63,13 @@ function Middle({ text, icon: Icon, onPress }: { text: string; icon: LucideIcon;
   );
 }
 
-function Playing({ url, cover, trim, onOpen, openHint, children, onRetry }: Props & { onRetry: () => void }) {
+function Playing({ url, cover, trim, frame, onOpen, openHint, children, onRetry }: Props & { onRetry: () => void }) {
   const sound = useFeedSound();
   const front = useAppActive();
   const covered = useCovered();
   const [paused, setPaused] = useState(false);
-  const [started, setStarted] = useState(false);
   const { player, failed, loading, ended, replay } = useFeedVideo(url, { playing: front && !covered && !paused, muted: !sound, trim });
-
-  // por si el teléfono no avisa del primer fotograma de uno que ya estaba cargado: si avanza, se está viendo
-  const last = useRef<number>(undefined);
-  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
-    if (started || !player.playing) return;
-    if (last.current !== undefined && currentTime > last.current) setStarted(true);
-    last.current = currentTime;
-  });
+  const [started, onStarted] = useStarted(player);
 
   function toggle() {
     if (ended) return replay();
@@ -98,11 +91,11 @@ function Playing({ url, cover, trim, onOpen, openHint, children, onRetry }: Prop
   return (
     <>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <VideoView player={player} style={StyleSheet.absoluteFill} contentFit="cover" nativeControls={false}
+        <VideoView player={player} style={frame ?? StyleSheet.absoluteFill} contentFit="cover" nativeControls={false}
           // en Android, para que lo demás pueda ir por encima
           surfaceType="textureView"
           fullscreenOptions={{ enable: false }} allowsPictureInPicture={false} allowsVideoFrameAnalysis={false} playsInline
-          onFirstFrameRender={() => setStarted(true)} />
+          onFirstFrameRender={onStarted} />
         {!started && (
           <Animated.View exiting={FadeOut.duration(120)} style={StyleSheet.absoluteFill}>
             <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />

@@ -295,17 +295,15 @@ export function Segmented<T extends TextKey>({ options, value, onChange, tour }:
   /** nombre de la pantalla, para que el recorrido de bienvenida las señale */
   tour?: string;
 }) {
-  // con cinco o más no caben a partes iguales: cada una ocupa según su texto, y con menos margen caben en pantallas de 360
-  const many = options.length > 4;
   return (
-    <View ref={tour ? tourRef(`tabs-${tour}`) : undefined} collapsable={false} className={`${many ? 'mx-3' : 'mx-5'} flex-row rounded-full bg-white/5 p-1`}>
+    <View ref={tour ? tourRef(`tabs-${tour}`) : undefined} collapsable={false} className="mx-5 flex-row rounded-full bg-white/5 p-1">
       {options.map((option) => (
-        <Pressy key={option} style={many ? { flexGrow: 1, flexShrink: 1 } : { flex: 1 }}
+        <Pressy key={option} style={{ flex: 1 }}
           label={tr(option)} onPress={() => onChange(option)}
           // Android: con fondo y recorte siempre puestos, al cambiar de pestaña no pierde las esquinas
-          className={`items-center overflow-hidden rounded-full py-2.5 ${many ? 'px-1' : ''} ${value === option ? 'bg-indigo-500' : 'bg-transparent'}`}>
+          className={`items-center overflow-hidden rounded-full py-2.5 ${value === option ? 'bg-indigo-500' : 'bg-transparent'}`}>
           <Text numberOfLines={1} adjustsFontSizeToFit
-            className={`${many ? 'text-[11px]' : options.length > 3 ? 'text-xs' : 'text-sm'} font-bold ${value === option ? 'text-white' : 'text-slate-400'}`}>
+            className={`${options.length > 3 ? 'text-xs' : 'text-sm'} font-bold ${value === option ? 'text-white' : 'text-slate-400'}`}>
             {tr(option)}
           </Text>
         </Pressy>

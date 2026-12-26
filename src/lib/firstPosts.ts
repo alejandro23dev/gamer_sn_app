@@ -1,4 +1,4 @@
-// Para quién han llegado ya las primeras publicaciones del muro (useFeed). Lo que no corre prisa, como los anuncios, espera a
+// Para quién han llegado ya las primeras publicaciones: los clips, que es lo que se abre, o el muro (useFeed.ts). Lo que no corre prisa, como los anuncios, espera a
 // esto para no quitarle la conexión a lo primero que ve el jugador.
 import { useSyncExternalStore } from 'react';
 

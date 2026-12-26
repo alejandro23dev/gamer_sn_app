@@ -22,8 +22,8 @@ import { tr, type TextKey } from '@/lib/i18n';
 type Inner = { tab: TextKey; text: string };
 
 type Step = {
-  route: '/' | '/rooms' | '/events' | '/publish' | '/social' | '/ranking' | '/profile';
-  /** nombre de la pestaña cuyo icono se ilumina (o `bell`, la campana de Inicio) */
+  route: '/' | '/home' | '/events' | '/publish' | '/social' | '/rooms' | '/profile';
+  /** nombre de la pestaña cuyo icono se ilumina (o `bell`, la campana de Inicio, y `settings`, los ajustes del perfil) */
   tab: string;
   title: string;
   text?: string;
@@ -33,23 +33,16 @@ type Step = {
 
 const STEPS: Step[] = [
   {
-    route: '/', tab: 'index', title: tr('¡Bienvenido a Players!'),
+    route: '/home', tab: 'home', title: tr('¡Bienvenido a Players!'),
     text: tr('En Inicio ves lo que publican los jugadores y los próximos eventos. Toca tu avatar para decir a qué juegas: tus amigos reciben un aviso.'),
   },
   {
-    route: '/', tab: 'bell', title: tr('Notificaciones'),
+    route: '/home', tab: 'bell', title: tr('Notificaciones'),
     text: tr('Mensajes, solicitudes, eventos, Me gusta y cuándo se ponen a jugar tus amigos.'),
   },
   {
-    route: '/rooms', tab: 'rooms', title: tr('Salas'),
-    text: tr('Grupos para jugar juntos, cada uno con su propio chat. Únete a una o crea la tuya con GP e invita a tus amigos.'),
-  },
-  {
-    route: '/rooms', tab: 'rooms', title: tr('Dentro de {name}', { name: tr('Salas') }),
-    inner: [
-      { tab: 'Mis Salas', text: tr('Las que has creado y en las que estás.') },
-      { tab: 'Otras Salas', text: tr('A las que te invitan. Con PRO, también las públicas de todos.') },
-    ],
+    route: '/', tab: 'index', title: 'Clips',
+    text: tr('Los videos de todos a pantalla completa. Desliza para pasar al siguiente y toca dos veces para dar Me gusta.'),
   },
   {
     route: '/events', tab: 'events', title: tr('Eventos'),
@@ -80,22 +73,23 @@ const STEPS: Step[] = [
     ],
   },
   {
-    route: '/ranking', tab: 'ranking', title: 'Ranking',
-    text: tr('Los PRO Player compiten por sus GP. Puedes hacerte PRO desde tu perfil.'),
+    route: '/rooms', tab: 'rooms', title: tr('Salas'),
+    text: tr('Grupos para jugar juntos, cada uno con su propio chat. Únete a una o crea la tuya con GP e invita a tus amigos.'),
+  },
+  {
+    route: '/rooms', tab: 'rooms', title: tr('Dentro de {name}', { name: tr('Salas') }),
+    inner: [
+      { tab: 'Mis Salas', text: tr('Las que has creado y en las que estás.') },
+      { tab: 'Otras Salas', text: tr('A las que te invitan. Con PRO, también las públicas de todos.') },
+    ],
   },
   {
     route: '/profile', tab: 'profile', title: tr('Tu perfil'),
-    text: tr('Toca tu avatar para cambiarlo y vuelve cada día a por tu recompensa de GP.'),
+    text: tr('Toca tu avatar para cambiarlo y vuelve cada día a por tu recompensa de GP. Debajo está lo que has publicado.'),
   },
   {
-    route: '/profile', tab: 'profile', title: tr('Dentro de tu perfil'),
-    inner: [
-      { tab: 'Información', text: tr('Alias, plataforma, país, idiomas y tus cuentas de Steam, Xbox y PlayStation.') },
-      { tab: 'Publicaciones', text: tr('Todo lo que has publicado, con sus Me gusta y comentarios.') },
-      { tab: 'Seguridad', text: tr('Privacidad, contraseña y jugadores bloqueados.') },
-      { tab: 'Suscripción', text: tr('Hazte PRO y consulta tu plan.') },
-      { tab: 'Afiliados', text: tr('Invita a jugadores: al confirmarlos, ganáis GP los dos.') },
-    ],
+    route: '/profile', tab: 'settings', title: tr('Ajustes'),
+    text: tr('Aquí están tu información, la seguridad, tu suscripción y tus afiliados.'),
   },
 ];
 
@@ -233,7 +227,6 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
     const name = `${step.inner ? 'tabs' : 'tab'}-${step.tab}`;
 
     async function find() {
-      if (step.inner) tourTabs.get(step.tab)?.reveal?.(true);
       const [rect, origin] = await Promise.all([measure(tourTargets.get(name)), measure(root.current)]);
       return rect && { ...rect, x: rect.x - (origin?.x ?? 0), y: rect.y - (origin?.y ?? 0) };
     }
@@ -263,7 +256,6 @@ export function Tour({ userId, step: saved }: { userId: string; step: number }) 
     return () => {
       cancelled = true;
       clearInterval(timer);
-      if (step.inner) tourTabs.get(step.tab)?.reveal?.(false);
     };
   }, [index, step, windowWidth, windowHeight]);
 

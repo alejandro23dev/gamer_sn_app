@@ -65,6 +65,8 @@ export const postPeople = (post: Post) => (post.friend ? [post.author.id, post.f
 export type PostComment = {
   id: number;
   post_id: string;
+  /** el comentario al que responde. No viene si falta actualizar db.sql */
+  parent_id?: number | null;
   content: string;
   created_at: string;
   author: PostAuthor;
@@ -97,6 +99,10 @@ function limited<T>(request: Promise<T>) {
  */
 export const randomPosts = async (exclude: string[], seen: string[], limit: number) =>
   (await limited(call<Post[]>(supabase.rpc('random_posts', { p_exclude: exclude, p_seen: seen, p_limit: limit })))).map(withPendingLike);
+
+/** Lo mismo, solo con las que tienen video: la pestaña Clips */
+export const randomClips = async (exclude: string[], seen: string[], limit: number) =>
+  (await limited(call<Post[]>(supabase.rpc('random_posts', { p_exclude: exclude, p_seen: seen, p_limit: limit, p_clips: true })))).map(withPendingLike);
 
 /** Cómo están ahora estas publicaciones (hasta 200). Las que no vuelven ya no se pueden ver */
 export const refreshPosts = async (ids: string[]) =>
@@ -133,8 +139,8 @@ export const listLikers = (id: string, after?: Liker) =>
 
 export const listComments = (id: string) => call<PostComment[]>(supabase.rpc('list_post_comments', { p_post: id }));
 
-export const addComment = (id: string, content: string) =>
-  call<PostComment>(supabase.rpc('add_comment', { p_post: id, p_content: content }));
+export const addComment = (id: string, content: string, parent?: number) =>
+  call<PostComment>(supabase.rpc('add_comment', { p_post: id, p_content: content, ...(parent && { p_parent: parent }) }));
 
 export const deleteComment = (id: number) => call<void>(supabase.rpc('delete_comment', { p_id: id }));
 

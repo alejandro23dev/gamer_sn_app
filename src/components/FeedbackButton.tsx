@@ -1,4 +1,4 @@
-// Botón del perfil para escribirnos: abre la app de correo con el destinatario puesto
+// Botón de Ajustes para escribirnos: abre la app de correo con el destinatario puesto
 import * as Clipboard from 'expo-clipboard';
 import * as Linking from 'expo-linking';
 import { Mail } from 'lucide-react-native';

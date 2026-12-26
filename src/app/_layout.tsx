@@ -31,6 +31,7 @@ import { isPro } from '@/lib/pro';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
+import { useCurtain } from '@/lib/windows';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -58,6 +59,8 @@ function Navigator() {
   // versión antigua: la app se queda detrás, desenfocada y sin poder tocarla, con el aviso delante
   const blocked = !splash && !!storeUrl;
   const signedIn = !!session;
+  // los clips suenan: que no empiecen por detrás de lo que tapa la app
+  useCurtain(splash || !!storeUrl || (signedIn && profile?.platform === ''));
 
   // Los anuncios no retrasan nada: se piden cuando ya han llegado las primeras publicaciones, y ahí se decide, una vez por
   // apertura. Si entonces no toca (PRO, recorrido o plataforma pendientes) no hay anuncio hasta la próxima vez
@@ -110,6 +113,12 @@ function Navigator() {
               <Stack.Screen name="player/[id]" />
               <Stack.Screen name="post/[id]" />
               <Stack.Screen name="notifications" />
+              <Stack.Screen name="ranking" />
+              <Stack.Screen name="settings/index" />
+              <Stack.Screen name="settings/info" />
+              <Stack.Screen name="settings/security" />
+              <Stack.Screen name="settings/subscription" />
+              <Stack.Screen name="settings/affiliates" />
               {/* sin el gesto de volver: deslizar un mensaje para responderle no debe sacar del chat; se sale con el botón de atrás */}
               <Stack.Screen name="chat/[id]" options={{ gestureEnabled: false }} />
               <Stack.Screen name="room-chat/[id]" options={{ gestureEnabled: false }} />

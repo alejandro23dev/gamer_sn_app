@@ -1,7 +1,8 @@
 // Los reproductores de los videos del muro. Además del que se ve, tiene listos los de los videos siguientes: cargan su principio en
-// pausa, así que al llegar a ellos arrancan en el acto. Lo que ya se ha descargado queda en la caché del teléfono (useCaching).
+// pausa, así que al llegar a ellos arrancan en el acto.
+// Ningún video se pide entero: se va trayendo por partes, solo unos segundos por delante de lo que se está viendo (BufferOptions).
 // Un reproductor ocupa un decodificador del teléfono, y hay pocos: los que sobran se sueltan enseguida.
-import { createVideoPlayer, type BufferOptions, type VideoPlayer } from 'expo-video';
+import { createVideoPlayer, type BufferOptions, type VideoPlayer, type VideoSource } from 'expo-video';
 import { AppState, Platform } from 'react-native';
 
 type Entry = {
@@ -14,13 +15,23 @@ type Entry = {
 
 /** Cuántos se tienen listos además del que se ve */
 export const MAX_READY = 2;
-/** Cada cuánto se mira si el que se ve ya ha arrancado: hasta entonces, toda la conexión es para él */
+/** Cada cuánto se mira si el que se ve ya va sobrado: hasta entonces, toda la conexión es para él */
 const WAIT = 250;
 const GRACE = 3000;
-/** Con medio segundo de video ya arranca (Android espera dos si no se le dice nada). En segundos */
+/** Con medio segundo de video ya arranca (Android espera dos si no se le dice nada). En segundos, como todo lo que sigue */
 const START = 0.5;
+/** Si se queda sin datos a medias, lo que junta antes de seguir: con menos se pararía otra vez enseguida */
+const RESUME = 2.5;
+/** Lo que se trae por delante de lo que se ve. A 720p, 8 segundos son unos 3 MB */
+const AHEAD = 20;
+/** Con esto por delante, al que se ve ya le sobra conexión para ir preparando el siguiente */
+const SAFE = 8;
+/** Los que esperan: solo el principio */
 const READY: BufferOptions = { preferredForwardBufferDuration: 4, minBufferForPlayback: START };
-const PLAYING: BufferOptions = { preferredForwardBufferDuration: 12, minBufferForPlayback: START };
+/** El que se va a ver, hasta que arranca */
+export const STARTING: BufferOptions = { preferredForwardBufferDuration: AHEAD, minBufferForPlayback: START };
+/** Y desde que arranca */
+export const STEADY: BufferOptions = { preferredForwardBufferDuration: AHEAD, minBufferForPlayback: RESUME };
 
 /** Cada cuántos segundos avisa el reproductor de por dónde va */
 export const TICK = 0.25;
@@ -33,8 +44,20 @@ let due = Infinity;
 
 const isRemote = (url: string) => url.startsWith('http');
 
+/** De dónde lo lee el reproductor. En iOS, sin la caché de expo-video: con ella pide el archivo hasta el final y no frena la descarga; sin
+ *  ella, el propio iOS lo pide por trozos. En Android la caché también va por trozos y guarda lo ya descargado */
+export const sourceOf = (url: string): VideoSource => ({ uri: url, useCaching: isRemote(url) && Platform.OS !== 'ios' });
+
+/** Le falta video por delante: la conexión es para él */
+function hungry({ uses, player }: Entry) {
+  if (player.status === 'loading') return true;
+  if (!uses || player.status !== 'readyToPlay') return false;
+  const left = player.duration - player.currentTime;
+  return player.bufferedPosition - player.currentTime < Math.min(SAFE, left - 0.5); // cerca del final no queda tanto por traer
+}
+
 function open(url: string, at = 0): Entry {
-  const player = createVideoPlayer({ uri: url, useCaching: isRemote(url) });
+  const player = createVideoPlayer(sourceOf(url));
   player.loop = false; // al acabar se para, con el botón de volver a verlo
   player.muted = true;
   player.audioMixingMode = 'mixWithOthers';
@@ -55,7 +78,7 @@ function schedule(wait: number) {
   timer = setTimeout(settle, wait);
 }
 
-/** Suelta los que sobran y prepara los que faltan, de uno en uno */
+/** Suelta los que sobran y prepara los que faltan, de uno en uno y sin quitarle conexión al que se ve */
 function settle() {
   due = Infinity;
   const now = Date.now();
@@ -71,7 +94,7 @@ function settle() {
   }
   const next = wanted.find((url) => !entries.has(url));
   if (!next) return;
-  if (![...entries.values()].some(({ player }) => player.status === 'loading')) open(next);
+  if (![...entries.values()].some(hungry)) open(next);
   schedule(WAIT);
 }
 
@@ -97,12 +120,13 @@ export function videoPlayer(url: string, at?: number) {
   return entry.player;
 }
 
-/** Ya está en la pantalla. Devuelve cómo dejarlo: queda en pausa y, si no va a hacer falta, se suelta */
-export function holdPlayer(url: string) {
+/** Ya está en la pantalla. `awake`: mientras se reproduce no se apaga la pantalla. Devuelve cómo dejarlo: queda en pausa y, si no va a hacer falta, se suelta */
+export function holdPlayer(url: string, awake = false) {
   const entry = entries.get(url);
   if (!entry) return;
   entry.uses++;
-  entry.player.bufferOptions = PLAYING;
+  entry.player.keepScreenOnWhilePlaying = awake;
+  entry.player.bufferOptions = STARTING;
   return () => {
     entry.uses--;
     entry.until = 0;

@@ -44,7 +44,7 @@ export function ProLock({ text, children }: {
         <Text className="text-center text-lg font-black text-white">{tr('Solo para PRO Players')}</Text>
         <Text className="text-center text-sm leading-5 text-slate-300">{text}</Text>
         <Pressy label={tr('Ver suscripción')}
-          onPress={() => router.navigate({ pathname: '/profile', params: { tab: 'Suscripción' } })}
+          onPress={() => router.push('/settings/subscription')}
           className="rounded-full bg-amber-400 px-5 py-2.5">
           <Text className="text-sm font-black text-black">{tr('Ver suscripción')}</Text>
         </Pressy>

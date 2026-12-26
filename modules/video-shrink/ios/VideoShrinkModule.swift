@@ -15,10 +15,13 @@ public class VideoShrinkModule: Module {
   public func definition() -> ModuleDefinition {
     Name("VideoShrink")
 
+    // la app lo mira antes de ofrecer el encuadre: las compilaciones anteriores no saben hacerlo
+    Constant("canCrop") { true }
+
     // Los mismos datos que en Android, con `start` y `end` en segundos. Aquí no se pueden pedir los bits por segundo: se pone un tope a lo que
     // pesa el archivo, y el sistema ajusta la calidad
-    AsyncFunction("shrinkAsync") { (source: URL, shortSide: Int, bitrate: Int, start: Double, end: Double) async throws -> String in
-      return try await self.shrink(source, shortSide: shortSide, bitrate: bitrate, start: start, end: end)
+    AsyncFunction("shrinkAsync") { (source: URL, shortSide: Int, bitrate: Int, start: Double, end: Double, crop: [Double]?) async throws -> String in
+      return try await self.shrink(source, shortSide: shortSide, bitrate: bitrate, start: start, end: end, crop: crop)
     }
 
     AsyncFunction("cancelAsync") {
@@ -26,7 +29,7 @@ public class VideoShrinkModule: Module {
     }
   }
 
-  private func shrink(_ source: URL, shortSide: Int, bitrate: Int, start: Double, end: Double) async throws -> String {
+  private func shrink(_ source: URL, shortSide: Int, bitrate: Int, start: Double, end: Double, crop: [Double]?) async throws -> String {
     // lo que quedara de otras veces ya se subió o se descartó
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent("video-shrink", isDirectory: true)
     try? FileManager.default.removeItem(at: folder)
@@ -53,6 +56,10 @@ public class VideoShrinkModule: Module {
       )
     }
 
+    if let crop, crop.count == 4 {
+      export.videoComposition = try await cropped(asset, to: CGRect(x: crop[0], y: crop[1], width: crop[2], height: crop[3]), shortSide: shortSide)
+    }
+
     session = export
     await export.export()
     session = nil
@@ -67,5 +74,37 @@ public class VideoShrinkModule: Module {
       throw VideoShrinkException("truncated")
     }
     return output.absoluteString
+  }
+
+  /// Deja solo esa parte de la imagen (de 0 a 1 sobre el video tal como se ve), reducida si su lado corto pasa de `shortSide`
+  private func cropped(_ asset: AVAsset, to part: CGRect, shortSide: Int) async throws -> AVVideoComposition {
+    guard let track = try await asset.loadTracks(withMediaType: .video).first else {
+      throw VideoShrinkException("no video")
+    }
+    let (size, turn, rate) = try await track.load(.naturalSize, .preferredTransform, .nominalFrameRate)
+    // los iPhone graban en vertical con la imagen tumbada: `turn` la endereza, y puede dejarla fuera del origen
+    let shown = CGRect(origin: .zero, size: size).applying(turn)
+    let window = CGRect(
+      x: shown.minX + part.minX * shown.width, y: shown.minY + part.minY * shown.height,
+      width: part.width * shown.width, height: part.height * shown.height
+    )
+    let scale = min(1, CGFloat(shortSide) / min(window.width, window.height))
+    // los codificadores solo admiten medidas pares
+    let even = { (side: CGFloat) in max(2, (side * scale / 2).rounded() * 2) }
+
+    let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
+    layer.setTransform(
+      turn.concatenating(CGAffineTransform(translationX: -window.minX, y: -window.minY)).concatenating(CGAffineTransform(scaleX: scale, y: scale)),
+      at: .zero
+    )
+    let instruction = AVMutableVideoCompositionInstruction()
+    instruction.timeRange = CMTimeRange(start: .zero, duration: try await asset.load(.duration))
+    instruction.layerInstructions = [layer]
+
+    let composition = AVMutableVideoComposition()
+    composition.renderSize = CGSize(width: even(window.width), height: even(window.height))
+    composition.frameDuration = CMTime(value: 1, timescale: CMTimeScale(min(30, max(1, rate.rounded()))))
+    composition.instructions = [instruction]
+    return composition
   }
 }

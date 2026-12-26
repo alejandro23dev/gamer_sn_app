@@ -24,7 +24,7 @@ import { isDeletedContent, localizeNotification } from '@/lib/serverText';
 
 /** Adónde lleva tocar cada una */
 const target = ({ type, from, room, event, post }: AppNotification, playing?: string | null) =>
-  (type === 'pro_gift' ? { pathname: '/profile', params: { tab: 'Suscripción' } }
+  (type === 'pro_gift' ? '/settings/subscription'
     : type === 'room_message' ? `/room-chat/${room}`
     : type === 'event_cancel' ? '/events'
     : type === 'post_like' || type === 'post_tag' ? `/post/${post}`

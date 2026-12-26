@@ -1,4 +1,5 @@
-// El reproductor del video de una publicación en el muro (useFeedVideo, en InlineVideo.tsx) y a pantalla completa (usePostVideo, en VideoViewer.tsx).
+// El reproductor del video de una publicación en el muro y en Clips (useFeedVideo, en InlineVideo.tsx y Clip.tsx) y a pantalla completa
+// (usePostVideo, en VideoViewer.tsx).
 // Sigue por donde iba: al abrirlo grande, al cerrarlo y al volver a pasar por él.
 import { useEventListener } from 'expo';
 import { useVideoPlayer, type VideoPlayer } from 'expo-video';
@@ -6,10 +7,13 @@ import { useEffect, useRef, useState } from 'react';
 
 import { videoSource } from '@/lib/adVideo';
 import type { Trim } from '@/lib/trim';
-import { TICK, holdPlayer, videoPlayer } from '@/lib/videoPool';
+import { STARTING, STEADY, TICK, holdPlayer, sourceOf, videoPlayer } from '@/lib/videoPool';
 
 /** Por dónde va cada video, en segundos */
 const positions = new Map<string, number>();
+
+/** La próxima vez, desde el principio */
+export const forgetVideo = (url: string) => positions.delete(url);
 
 /** Por dónde seguir. undefined: desde el principio */
 function resumeAt(url: string, trim?: Trim) {
@@ -25,6 +29,9 @@ const mute = (player: VideoPlayer, muted: boolean) => {
   player.audioMixingMode = muted ? 'mixWithOthers' : 'auto';
 };
 
+/** Ya ha arrancado: si se queda sin datos, que junte más antes de seguir */
+const steady = (player: VideoPlayer) => { player.bufferOptions = STEADY; };
+
 type Options = {
   /** tiene que estar en marcha */
   playing: boolean;
@@ -36,24 +43,38 @@ type Options = {
 /** Con mala conexión, lo que se espera antes de volver a pedirlo */
 const RETRY_WAIT = 1500;
 
-/** En el muro: con el reproductor que ya estaba cargando ese video, si lo había. Al acabar se para (`ended`). `url` no puede cambiar (InlineVideo lleva `key`) */
-export function useFeedVideo(url: string, options: Options) {
+/** En el muro y en Clips: con el reproductor que ya estaba cargando ese video, si lo había. Al acabar se para (`ended`). Con `awake` no deja que la
+ *  pantalla se apague. `url` no puede cambiar (quien lo usa lleva `key`) */
+export function useFeedVideo(url: string, options: Options, awake = false) {
   const [player] = useState(() => videoPlayer(url, resumeAt(url, options.trim)));
-  useEffect(() => holdPlayer(url), [url]);
+  useEffect(() => holdPlayer(url, awake), [url, awake]);
   return usePlayback(player, url, options, true);
 }
 
 /** A pantalla completa, con uno propio y en bucle. No deja que la pantalla se apague */
 export function usePostVideo(url: string, options: Options) {
-  const player = useVideoPlayer({ uri: url, useCaching: url.startsWith('http') }, (p) => {
+  const player = useVideoPlayer(sourceOf(url), (p) => {
     p.loop = true;
     p.timeUpdateEventInterval = TICK;
-    p.bufferOptions = { minBufferForPlayback: 0.5 }; // en segundos: lo que ya se vio en el muro está en la caché
+    p.bufferOptions = STARTING;
     mute(p, options.muted);
     const at = resumeAt(url, options.trim);
     if (at) p.currentTime = at;
   });
   return usePlayback(player, url, options);
+}
+
+/** Ya se ve el video y se puede quitar la portada. Lo segundo que devuelve es para onFirstFrameRender */
+export function useStarted(player: VideoPlayer) {
+  const [started, setStarted] = useState(false);
+  // por si el teléfono no avisa del primer fotograma de uno que ya estaba cargado: si avanza, se está viendo
+  const last = useRef<number>(undefined);
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    if (started || !player.playing) return;
+    if (last.current !== undefined && currentTime > last.current) setStarted(true);
+    last.current = currentTime;
+  });
+  return [started, () => setStarted(true)] as const;
 }
 
 /** `once`: al acabar se para, en vez de volver a empezar */
@@ -121,21 +142,23 @@ function usePlayback(player: VideoPlayer, url: string, { playing: asked, muted, 
   });
 
   useEventListener(player, 'playingChange', ({ isPlaying }) => {
-    if (isPlaying) setLoading(false);
+    if (!isPlaying) return;
+    setLoading(false);
+    steady(player);
   });
 
   useEventListener(player, 'statusChange', async ({ status }) => {
     setLoading(status === 'loading');
     if (status !== 'error') return;
     if (tries.current >= 2 || !remote) return setFailed(true);
-    // Primero puede ser un corte: se espera un poco y se pide otra vez (lo ya descargado está en la caché). Si vuelve a fallar, se descarga
+    // Primero puede ser un corte: se espera un poco y se pide otra vez. Si vuelve a fallar, se descarga
     // entero, que iOS solo reproduce desde internet si el servidor sabe enviarlo a trozos
     const first = tries.current++ === 0;
     const at = resumeAt(url, range.current);
     setLoading(true); // para quien lo mira sigue cargando
     try {
       if (first) await new Promise((resolve) => setTimeout(resolve, RETRY_WAIT));
-      const source = first ? { uri: url, useCaching: true } : await videoSource(url);
+      const source = first ? sourceOf(url) : await videoSource(url);
       if (!alive.current) return;
       await player.replaceAsync(source);
       if (!alive.current) return;

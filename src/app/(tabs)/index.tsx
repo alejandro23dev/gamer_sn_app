@@ -1,0 +1,142 @@
+// Clips, donde se abre la app: los videos de todos los jugadores, uno por pantalla. Se pasa de uno a otro deslizando y nunca se repiten. Solo se reproduce el que se ve; los
+// dos siguientes esperan con su principio ya cargado (lib/videoPool.ts).
+import { useIsFocused } from 'expo-router';
+import { Clapperboard, RotateCcw, Volume2, VolumeX } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
+import { useSharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Clip } from '@/components/Clip';
+import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
+import { PlayLoader } from '@/components/PlayLoader';
+import { PullToRefresh } from '@/components/PullToRefresh';
+import { Text } from '@/components/Text';
+import { Button, Empty, ErrorNote, Pressy } from '@/components/ui';
+import { useAuth } from '@/context/Auth';
+import { useAway, useClips } from '@/hooks/useFeed';
+import { useLocal } from '@/hooks/useLocal';
+import { useOnline } from '@/hooks/useNetwork';
+import { forgetVideo } from '@/hooks/usePostVideo';
+import { OFFLINE_ERROR } from '@/lib/errors';
+import { tr } from '@/lib/i18n';
+import type { Post } from '@/lib/posts';
+import { listenPosts } from '@/lib/postsLive';
+import { readTour } from '@/lib/tour';
+import { setUpcoming } from '@/lib/videoPool';
+
+/** Cuando quedan estos por ver, se piden más */
+const LEFT = 3;
+
+export default function Clips() {
+  const insets = useSafeAreaInsets();
+  const bottom = useTabSpace();
+  const online = useOnline();
+  const me = useAuth().session?.user.id ?? '';
+  // durante el recorrido de bienvenida no se pone nada: sonaría por debajo
+  const touring = useLocal(() => readTour(me), me) !== 'done';
+  const focused = useIsFocused() && !touring;
+  const { posts, error, loaded, like, remove, removeBy, reload, loadMore, watched } = useClips();
+  const list = useRef<FlatList<Post>>(null);
+  const [height, setHeight] = useState(0);
+  const [index, setIndex] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const scrollY = useSharedValue(0);
+
+  // si se borra el último, el anterior
+  const current = Math.max(0, Math.min(index, posts.length - 1));
+  const id = posts[current]?.id;
+  const url = posts[current]?.video_url;
+  const next = posts[current + 1]?.video_url;
+  const after = posts[current + 2]?.video_url;
+
+  function top() {
+    list.current?.scrollToOffset({ offset: 0, animated: false });
+    setIndex(0);
+  }
+
+  // el que acabas de publicar sale el primero
+  useEffect(() => listenPosts((event) => {
+    if (event.type === 'published' && event.post.video_url) top();
+  }), []);
+
+  useEffect(() => {
+    if (!focused) return;
+    setUpcoming([next, after].filter((u) => !!u) as string[]);
+    return () => setUpcoming([]);
+  }, [focused, next, after]);
+
+  useEffect(() => {
+    if (focused && id) watched(id);
+  }, [focused, id, watched]);
+
+  // al volver a un clip empieza desde el principio; al volver a la pestaña, sigue por donde iba
+  useEffect(() => () => {
+    if (url) forgetVideo(url);
+  }, [url]);
+
+  function go(to: number) {
+    if (to === index) return;
+    setIndex(to);
+    if (posts.length - to <= LEFT) loadMore();
+  }
+
+  async function refresh() {
+    await reload();
+    top();
+  }
+
+  // al volver a la app tras un rato, otros
+  useAway((long) => {
+    if (long && online) refresh();
+  });
+
+  const problem = error ?? (!online && !posts.length ? OFFLINE_ERROR : null);
+  return (
+    <TabScene name="index">
+      <View style={styles.screen} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
+        {posts.length > 0 && height > 0 ? (
+          <PullToRefresh scrollY={scrollY} onRefresh={refresh} top={insets.top}>
+            <FlatList ref={list} data={posts} keyExtractor={(p) => p.id} pagingEnabled showsVerticalScrollIndicator={false}
+              overScrollMode="never" bounces={false}
+              getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
+              initialNumToRender={1} maxToRenderPerBatch={2} windowSize={3}
+              scrollEventThrottle={16}
+              onScroll={({ nativeEvent: { contentOffset: { y } } }) => {
+                scrollY.set(y);
+                go(Math.max(0, Math.min(posts.length - 1, Math.round(y / height))));
+              }}
+              renderItem={({ item, index: i }) => (
+                <Clip post={item} height={height} bottom={bottom} active={focused && i === current} muted={muted}
+                  onLike={like} onDeleted={remove} onBlocked={removeBy} />
+              )} />
+          </PullToRefresh>
+        ) : (
+          <View className="flex-1 items-center justify-center" style={{ paddingBottom: bottom }}>
+            {problem ? (
+              online && <Button title={tr('Reintentar')} icon={RotateCcw} onPress={reload} />
+            ) : loaded ? <Empty icon={Clapperboard} text={tr('Todavía no hay clips. Publica un video y será el primero.')} /> : <PlayLoader size={72} />}
+          </View>
+        )}
+        <View style={[styles.top, { top: insets.top + 8 }]} pointerEvents="box-none">
+          <View className="flex-row items-center justify-between px-4" pointerEvents="box-none">
+            <Text className="text-2xl font-black text-white" style={styles.title} pointerEvents="none">Clips</Text>
+            {posts.length > 0 && (
+              <Pressy label={muted ? tr('Activar el sonido') : tr('Quitar el sonido')} onPress={() => setMuted(!muted)}
+                className="h-10 w-10 items-center justify-center rounded-full bg-black/50">
+                {muted ? <VolumeX size={19} color="#fff" /> : <Volume2 size={19} color="#fff" />}
+              </Pressy>
+            )}
+          </View>
+          <ErrorNote message={problem} />
+        </View>
+      </View>
+    </TabScene>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#000' },
+  top: { position: 'absolute', left: 0, right: 0 },
+  title: { textShadowColor: '#000000b3', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
+});

@@ -1,36 +1,39 @@
 import { Tabs } from 'expo-router';
-import { CalendarDays, DoorOpen, House, Plus, Trophy, UserRound, Users } from 'lucide-react-native';
+import { CalendarDays, Clapperboard, DoorOpen, House, Plus, UserRound, Users } from 'lucide-react-native';
 
 import { BlurTargetsProvider, FloatingTabBar, type TabInfo } from '@/components/FloatingTabBar';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useEvents } from '@/hooks/useEvents';
 import { hasStarted } from '@/lib/events';
-import { isPro } from '@/lib/pro';
 import { colors } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
+/** La app se abre en Clips, y el botón «atrás» de Android vuelve ahí antes de salir (backBehavior) */
+export const unstable_settings = { anchor: 'index' };
+
 export default function TabsLayout() {
   const { unread, roomUnread, friendships } = useAppData();
-  const { session, profile } = useAuth();
+  const { session } = useAuth();
   const requests = friendships.filter((f) => f.status === 'pending' && f.addressee_id === session?.user.id).length;
   // invitaciones a eventos sin contestar; se miran cada minuto aunque no se abra la pestaña
   const invitations = useEvents(60000).data?.events.filter((e) => e.status === 'pending' && !hasStarted(e)).length ?? 0;
 
   const tabs: Record<string, TabInfo> = {
-    index: { title: tr('Inicio'), icon: House },
-    rooms: { title: tr('Salas'), icon: DoorOpen, badge: Object.values(roomUnread).reduce((total, n) => total + n, 0) },
+    home: { title: tr('Inicio'), icon: House },
+    index: { title: 'Clips', icon: Clapperboard },
     events: { title: tr('Eventos'), icon: CalendarDays, badge: invitations },
     publish: { title: tr('Nueva publicación'), icon: Plus, center: true },
     // dentro están los mensajes y las solicitudes de amistad
     social: { title: 'Social', icon: Users, badge: unread + requests },
-    ranking: { title: 'Ranking', icon: Trophy, gold: true, locked: !!profile && !isPro(profile) },
+    rooms: { title: tr('Salas'), icon: DoorOpen, badge: Object.values(roomUnread).reduce((total, n) => total + n, 0) },
     profile: { title: tr('Perfil'), icon: UserRound },
   };
 
   return (
     <BlurTargetsProvider>
       <Tabs
+        backBehavior="initialRoute"
         tabBar={(props) => <FloatingTabBar {...props} tabs={tabs} />}
         screenOptions={{
           headerShown: false,

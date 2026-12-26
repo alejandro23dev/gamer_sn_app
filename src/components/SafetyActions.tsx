@@ -43,7 +43,7 @@ export function SafetyActions({ player, compact }: { player: Player; compact?: b
     const accepted = await showDialog({
       title: tr('¿Bloquear a {name}?', { name: player.alias }),
       message: tr('No podrá escribirte, enviarte solicitudes ni verte, dejaréis de ser amigos y el chat desaparecerá. ')
-        + tr('Puedes desbloquearlo en Perfil > Seguridad.'),
+        + tr('Puedes desbloquearlo en Ajustes > Seguridad.'),
       confirmText: tr('Bloquear'),
       cancelText: tr('Cancelar'),
       danger: true,

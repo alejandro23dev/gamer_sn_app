@@ -97,7 +97,7 @@ export function useNotifications() {
       } else if (data.type === 'pro_gift') {
         // la cuenta se pone al día y se ven las ventajas
         syncNow(userId).then(refresh);
-        router.navigate({ pathname: '/profile', params: { tab: 'Suscripción' } });
+        router.navigate('/settings/subscription');
       } else if (data.type === 'event_cancel') {
         router.navigate('/events');
       } else if (data.type.startsWith('event_')) {

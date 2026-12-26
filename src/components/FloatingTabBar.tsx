@@ -3,7 +3,7 @@
 // BlurTargetView y que el BlurView quede fuera de él. Cada pestaña registra el suyo.
 import { BlurTargetView, BlurView } from 'expo-blur';
 import type { Tabs } from 'expo-router';
-import { Lock, type LucideIcon } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
 import {
   createContext, useContext, useEffect, useRef, useState,
   type ComponentProps, type ComponentRef, type ReactNode, type RefObject,
@@ -45,7 +45,6 @@ export function TabScene({ name, children }: { name: string; children: ReactNode
 }
 
 const HEIGHT = 62;
-const GOLD = '#fbbf24';
 
 /** Espacio inferior que debe dejar el contenido para no quedar tapado */
 export function useTabSpace() {
@@ -59,9 +58,6 @@ export type TabInfo = {
   badge?: number;
   /** botón destacado del centro de la barra */
   center?: boolean;
-  /** en dorado: el ranking, que es de los PRO */
-  gold?: boolean;
-  locked?: boolean;
 };
 
 function Item({ name, info, focused, onPress }: {
@@ -94,12 +90,7 @@ function Item({ name, info, focused, onPress }: {
       accessibilityState={{ selected: focused }} accessibilityLabel={info.title}>
       <Animated.View style={[styles.pill, pill]} />
       <Animated.View style={icon}>
-        <Icon size={24} color={info.gold ? GOLD : focused ? colors.cyan : '#94a3b8'} />
-        {info.locked && (
-          <View style={styles.lock}>
-            <Lock size={8} color={GOLD} strokeWidth={3} />
-          </View>
-        )}
+        <Icon size={24} color={focused ? colors.cyan : '#94a3b8'} />
         {!!info.badge && (
           <View style={styles.badge}>
             <Text style={styles.badgeText}>{info.badge > 99 ? '99+' : info.badge}</Text>
@@ -183,10 +174,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5, borderColor: '#ffffff33', backgroundColor: colors.accent,
   },
   orbOn: { borderColor: '#fff' },
-  lock: {
-    position: 'absolute', right: -7, bottom: -5, width: 15, height: 15, borderRadius: 8,
-    alignItems: 'center', justifyContent: 'center', backgroundColor: '#0a0c1f', borderWidth: 1, borderColor: GOLD,
-  },
   badge: {
     position: 'absolute', top: -6, right: -9, minWidth: 17, height: 17, borderRadius: 9,
     paddingHorizontal: 4, backgroundColor: colors.violet, alignItems: 'center', justifyContent: 'center',

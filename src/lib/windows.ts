@@ -5,6 +5,7 @@ import { useLayoutEffect, useSyncExternalStore } from 'react';
 const listeners = new Set<() => void>();
 let windows = 0;
 let ad = false;
+let curtain = true; // la app siempre se abre con el arranque delante
 
 const changed = () => listeners.forEach((listener) => listener());
 
@@ -42,6 +43,16 @@ export function setAdShowing(showing: boolean) {
 }
 
 export const adShowing = () => ad;
+
+/** La propia app lo tapa todo: el arranque, elegir plataforma o el aviso de actualizar. Lo que se reproduce espera a que se quite */
+export function useCurtain(down: boolean) {
+  useLayoutEffect(() => {
+    curtain = down;
+    changed();
+  }, [down]);
+}
+
+export const curtainDown = () => curtain;
 
 /** Hay un anuncio en pantalla: lo que salga solo tiene que esperar a que se vaya */
 export const useAdShowing = () => useSyncExternalStore(onWindows, adShowing, () => false);

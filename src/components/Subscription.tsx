@@ -1,4 +1,4 @@
-// Perfil > Suscripción: el plan Player (gratis) y PRO Player (se paga con GP, 30 días).
+// Ajustes > Suscripción: el plan Player (gratis) y PRO Player (se paga con GP, 30 días).
 import { Check, Headphones, Hexagon } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';

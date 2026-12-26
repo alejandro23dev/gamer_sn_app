@@ -26,7 +26,7 @@ export function PostList({ wall, mine, online, onBlocked }: {
   // sin conexión y sin nada guardado no se sabe si hay publicaciones: no se dice que no las haya
   const error = wall.error ?? (!connected && !wall.posts.length ? OFFLINE_ERROR : null);
   return (
-    <View className="pt-5">
+    <View>
       <ErrorNote message={error} />
       {wall.loading ? (
         <PostsSkeleton />

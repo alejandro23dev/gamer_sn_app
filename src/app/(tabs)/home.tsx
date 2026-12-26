@@ -70,7 +70,7 @@ export default function Home() {
   const postActions = { like: wall.like, remove: wall.remove, removeBy: wall.removeBy };
 
   return (
-    <TabScene name="index">
+    <TabScene name="home">
       <Background tint="#1b1f4b">
         <Header title={tr('Inicio')} subtitle={tr('Publicaciones y próximos eventos')} right={(
           <View ref={tourRef('tab-bell')} collapsable={false}>

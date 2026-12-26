@@ -1,4 +1,4 @@
-// Perfil > Seguridad: a quién has bloqueado, con la opción de desbloquear
+// Ajustes > Seguridad: a quién has bloqueado, con la opción de desbloquear
 import { useState } from 'react';
 import { View } from 'react-native';
 

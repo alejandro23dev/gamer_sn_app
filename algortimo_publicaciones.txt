@@ -7,10 +7,13 @@ EN POCAS PALABRAS
   que te puede interesar, y se van sacando al azar. Lo de tus amigos, lo reciente y
   lo que gusta sale más, pero cualquier publicación puede salir en cualquier momento.
 
-  - Al abrir la app salen 3 de golpe.
+  - Al entrar en Inicio por primera vez salen 3 de golpe.
   - Al bajar llegan más, de 5 en 5, antes de que llegues al final.
   - Mientras bajas no se repite ninguna.
   - Cada vez que abres la app salen otras y en otro orden.
+
+  La pestaña Clips, donde se abre la app, usa este mismo sorteo, pero solo con las publicaciones que tienen
+  video, de 6 en 6 y con su propia lista de lo que ya has visto.
 
   Se parece a Instagram en la idea (elegir candidatas, puntuarlas, dar variedad y no
   repetir), pero es mucho más sencillo: Instagram usa inteligencia artificial y miles

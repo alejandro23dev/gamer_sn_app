@@ -18,10 +18,23 @@ type Listener = (event: PostEvent) => void;
 const listeners = new Set<Listener>();
 let channel: RealtimeChannel | null = null;
 
-const emit = (event: PostEvent) => listeners.forEach((listener) => listener(event));
+/** Lo que has publicado desde que se abrió la app, lo último primero */
+let published: Post[] = [];
+
+function emit(event: PostEvent) {
+  if (event.type === 'deleted') published = published.filter((p) => p.id !== event.id);
+  listeners.forEach((listener) => listener(event));
+}
 
 /** Enseña al momento, arriba del muro, lo que se acaba de publicar */
-export const announcePublished = (post: Post) => emit({ type: 'published', id: post.id, post });
+export function announcePublished(post: Post) {
+  published = [post, ...published];
+  emit({ type: 'published', id: post.id, post });
+}
+
+/** Para la lista que aún no se había abierto cuando se publicó: lo tuyo primero y, después, las que acaban de llegar */
+export const withPublished = (owner: string, batch: Post[]) =>
+  [...published.filter((p) => p.author.id === owner && !batch.some((q) => q.id === p.id)), ...batch];
 
 type LikeListener = (id: string, result: { liked: boolean; likes: number }) => void;
 const likeListeners = new Set<LikeListener>();

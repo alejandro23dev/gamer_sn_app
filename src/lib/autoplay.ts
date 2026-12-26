@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Co
 import { AppState, Dimensions, type View } from 'react-native';
 
 import { MAX_READY, setUpcoming } from './videoPool';
-import { adShowing, onWindows, windowOpen } from './windows';
+import { adShowing, curtainDown, onWindows, windowOpen } from './windows';
 
 type ViewRef = RefObject<ComponentRef<typeof View> | null>;
 type Item = { url: string; view: ViewRef; setActive: (active: boolean) => void };
@@ -13,8 +13,8 @@ type Item = { url: string; view: ViewRef; setActive: (active: boolean) => void }
 /** Lo que tapan arriba la cabecera y abajo la barra de pestañas, más o menos */
 const TOP = 100;
 const BOTTOM = 90;
-/** La parte del video que tiene que verse para que arranque */
-const ENOUGH = 0.55;
+/** La parte del video (o de la pantalla, si no cabe) que tiene que verse para que arranque. Con más, entre dos verticales no arrancaría ninguno */
+const ENOUGH = 0.4;
 /** Se mira cuando la lista lleva este rato quieta o, si no para, cada tanto */
 const CALM = 80;
 const MAX_WAIT = 350;
@@ -123,8 +123,8 @@ const onAppState = (listener: () => void) => {
 /** La app está a la vista */
 export const useAppActive = () => useSyncExternalStore(onAppState, () => AppState.currentState === 'active', () => true);
 
-/** Hay una ventana o un anuncio delante */
-export const useCovered = () => useSyncExternalStore(onWindows, () => windowOpen() || adShowing(), () => false);
+/** Hay algo delante: una ventana, un anuncio o el arranque */
+export const useCovered = () => useSyncExternalStore(onWindows, () => windowOpen() || adShowing() || curtainDown(), () => false);
 
 // ---------- sonido ----------
 // Los videos del muro arrancan sin sonido. Al activarlo en uno, los siguientes también suenan, hasta que se cierre la app.
