@@ -1,12 +1,12 @@
-// El encuadre de un video. Todos se publican en vertical (9:16), para que se vean igual en Clips y en el muro. El que tiene otra forma se corta por
-// el centro al elegirlo, y quien lo publica lo desliza para quedarse con la parte que quiera (VideoFramer.tsx). Se corta en el teléfono, al subirlo.
+// La forma de un video. Se publica entero, con la que tenga: cortar a vertical uno apaisado (los de una consola) deja un tercio de la imagen y se ve
+// borroso. Quien quiera puede quedarse con una parte vertical (9:16), que elige deslizando (VideoFramer.tsx) y se corta en el teléfono, al subirlo.
 import type { ViewStyle } from 'react-native';
 
 /** La forma de un clip: ancho entre alto */
 export const CLIP = 9 / 16;
 /** Los teléfonos redondean el tamaño: hasta aquí de diferencia, es 9:16 */
 const MARGIN = 0.02;
-/** Los videos de antes pueden tener otra forma. Hasta esta, llenan la pantalla sin que se note lo que se pierde por los lados */
+/** Hasta esta forma, llenan la pantalla sin que se note lo que se pierde por los lados. Los más anchos salen enteros, sobre su portada borrosa */
 const TALL = 0.7;
 
 /** `ratio`: el ancho del video original entre su alto. `at`: la parte que se queda, de 0 (la izquierda o, si es más alto, arriba) a 1 */

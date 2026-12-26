@@ -9,7 +9,7 @@ import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollVie
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { InlineVideo } from '@/components/InlineVideo';
 import { allowPhotos } from '@/components/Permissions';
-import { PhotoEdges, PhotoTop, PostHeader, Separator, photoRatio } from '@/components/PostCard';
+import { PhotoEdges, PhotoTop, PostHeader, Separator, photoRatio, videoRatio } from '@/components/PostCard';
 import { PlayLoader } from '@/components/PlayLoader';
 import { Publishing } from '@/components/Publishing';
 import { PickerSheet } from '@/components/Sheet';
@@ -24,7 +24,7 @@ import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';
 import { checkVideos } from '@/lib/autoplay';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
-import { CLIP, frameStyle, type Frame } from '@/lib/frame';
+import { frameStyle, isClip, type Frame } from '@/lib/frame';
 import { success, tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
 import { MAX_POST, photosEnabled, publishPost, type PostGame, type PublishStep } from '@/lib/posts';
@@ -33,13 +33,11 @@ import { checkSessionError } from '@/lib/session';
 import { colors } from '@/lib/theme';
 import type { Player } from '@/lib/types';
 import { MIN_TRIM, cleanTrim, type Trim } from '@/lib/trim';
-import { MAX_VIDEO_SECONDS, canTrimVideos, compressVideo, frameVideo, pickMedia, trimVideo, type PickedMedia } from '@/lib/video';
+import { MAX_VIDEO_SECONDS, canFrameVideos, canTrimVideos, compressVideo, frameVideo, pickMedia, trimVideo, type PickedMedia } from '@/lib/video';
 import { videoSize, weightOf, type Side } from '@/lib/videoSize';
 
 /** Lo mínimo que se ve la ventana «Publicando»: solo texto se publica en un instante y sería un parpadeo */
 const MIN_SHOWN = 1200;
-/** Lo que tarda en irse la ventana de recortar. En iOS no se puede abrir otra hasta entonces */
-const CLOSED = 500;
 
 /** Mientras se prepara lo que se acaba de elegir, encima de lo que había */
 function Waiting() {
@@ -81,8 +79,6 @@ export default function Publish() {
   const [picking, setPicking] = useState(false);
   const [trimming, setTrimming] = useState(false);
   const [framing, setFraming] = useState(false);
-  /** el video es nuevo, no es 9:16 y está cortado por el centro: falta que se elija el encuadre, después de recortarlo */
-  const unframed = useRef(false);
   /** se está comprimiendo el video: con esto se cancela */
   const [compressing, setCompressing] = useState<AbortController | null>(null);
   const working = picking || !!compressing;
@@ -126,17 +122,6 @@ export default function Publish() {
       .map((g) => ({ code: g.id, name: g.title }));
   }, [gameById, playing, favorites]);
 
-  function askFrame() {
-    if (!unframed.current) return;
-    unframed.current = false;
-    setFraming(true);
-  }
-
-  function stopTrimming() {
-    setTrimming(false);
-    setTimeout(askFrame, CLOSED);
-  }
-
   async function choose() {
     tap();
     if (!(await allowPhotos())) return;
@@ -146,9 +131,7 @@ export default function Publish() {
       if (picked) {
         setImage(picked);
         setError(null);
-        unframed.current = !!picked.frame;
         if (picked.trim) setTrimming(true); // demasiado largo: hay que elegir un trozo
-        else askFrame();
       }
     } catch (e) {
       setError(friendlyError(e));
@@ -161,19 +144,15 @@ export default function Publish() {
     if (!image?.duration) return;
     const side = image.compressed?.side;
     setPicking(true);
-    const [next] = await Promise.all([
-      trimVideo(image, cleanTrim(trim, image.duration)),
-      new Promise((resolve) => setTimeout(resolve, unframed.current ? CLOSED : 0)),
-    ]);
+    const next = await trimVideo(image, cleanTrim(trim, image.duration));
     setImage(next);
     setPicking(false);
     if (side) await compress(next, side); // ya se había comprimido: el trozo nuevo, al mismo tamaño
-    askFrame();
   }
 
-  async function reframe(frame: Frame) {
+  async function reframe(frame?: Frame) {
     setFraming(false);
-    if (!image || frame.at === image.frame?.at) return; // sigue igual
+    if (!image || frame?.at === image.frame?.at) return; // sigue igual
     const side = image.compressed?.side;
     setPicking(true);
     try {
@@ -242,6 +221,10 @@ export default function Publish() {
   const video = !!image?.video;
   const canTrim = canTrimVideos && video && (image?.duration ?? 0) > MIN_TRIM * 2;
 
+  // el que ya es 9:16 no tiene nada que encuadrar. Entero, su forma es la de la portada
+  const frame = !video || !canFrameVideos ? undefined
+    : image.frame ?? (isClip(image.width / image.height) ? undefined : { ratio: image.width / image.height, at: 0.5 });
+
   const header = profile && (
     <PostHeader author={profile} friend={friend} game={game} date={tr('ahora')} photo={!!image} online friendOnline={online && friend?.is_online}
       onFriend={() => setTagging(true)} onGame={() => setChoosingGame(true)}
@@ -303,7 +286,7 @@ export default function Publish() {
                   {image ? (
                     <>
                       <Image source={{ uri: image.uri }} contentFit="cover" transition={200}
-                        style={{ width: '100%', aspectRatio: video ? CLIP : photoRatio(image.width, image.height), backgroundColor: '#ffffff0d' }} />
+                        style={{ width: '100%', aspectRatio: (video ? videoRatio : photoRatio)(image.width, image.height), backgroundColor: '#ffffff0d' }} />
                       {!video && <PhotoEdges />}
                     </>
                   ) : (
@@ -314,8 +297,8 @@ export default function Publish() {
                       <Text className="text-base font-bold text-white">{tr('Toca para añadir una foto o un video')}</Text>
                       <Text className="px-8 text-center text-xs text-slate-400">
                         {canTrimVideos
-                          ? tr('Es opcional. Los videos se publican en vertical (9:16) y duran {n} segundos como máximo: aquí los ajustas.', { n: MAX_VIDEO_SECONDS })
-                          : tr('Es opcional. Los videos, en vertical (9:16) y de {n} segundos como máximo.', { n: MAX_VIDEO_SECONDS })}
+                          ? tr('Es opcional. Los videos se ven enteros y duran {n} segundos como máximo: aquí los recortas.', { n: MAX_VIDEO_SECONDS })
+                          : tr('Es opcional. Los videos, de {n} segundos como máximo.', { n: MAX_VIDEO_SECONDS })}
                       </Text>
                     </View>
                   )}
@@ -339,7 +322,7 @@ export default function Publish() {
                         </View>
                       </Pressy>
                     )}
-                    {image?.frame && (
+                    {frame && (
                       <Pressy label={tr('Encuadrar el video')} onPress={() => setFraming(true)}>
                         <View className="h-9 flex-row items-center gap-2 rounded-full bg-black/60 px-3.5">
                           <Smartphone size={16} color="#fff" />
@@ -372,10 +355,10 @@ export default function Publish() {
       </Background>
       {trimming && image?.video && canTrim && (
         <VideoTrimmer url={image.video} cover={image.uri} duration={image.duration!} trim={image.trim}
-          onDone={cut} onClose={stopTrimming} />
+          onDone={cut} onClose={() => setTrimming(false)} />
       )}
-      {framing && image?.video && image.frame && (
-        <VideoFramer url={image.video} trim={image.trim} frame={image.frame} onDone={reframe} onClose={() => setFraming(false)} />
+      {framing && image?.video && frame && (
+        <VideoFramer url={image.video} trim={image.trim} frame={frame} onDone={reframe} onClose={() => setFraming(false)} />
       )}
       {tagging && <TagSheet onPick={setFriend} onClose={() => setTagging(false)} />}
       <PickerSheet visible={choosingGame} title={tr('Etiquetar un juego')} options={games} selected={game?.id ?? ''}

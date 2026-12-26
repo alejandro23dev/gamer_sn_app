@@ -1,7 +1,7 @@
-// El encuadre de un video que no es vertical (9:16): se desliza para elegir la parte que se queda, y así es como se verá en Clips y en el muro.
-// Aquí no se corta nada: se corta al comprimirlo para subirlo (lib/video.ts). Al cerrar sin elegir se queda como estaba, por el centro.
+// El encuadre de un video que no es vertical (9:16), para quien quiera que llene la pantalla: se desliza para elegir la parte que se queda, o se deja
+// entero. Aquí no se corta nada: se corta al comprimirlo para subirlo (lib/video.ts). Al cerrar sin elegir se queda como estaba.
 import { VideoView } from 'expo-video';
-import { Check, X } from 'lucide-react-native';
+import { Check, Maximize, X } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -20,9 +20,10 @@ const clamp = (at: number) => Math.min(1, Math.max(0, at));
 export function VideoFramer({ url, trim, frame, onDone, onClose }: {
   url: string;
   trim?: Trim;
-  /** el encuadre que tiene ahora */
+  /** el encuadre que tiene ahora o, si está entero, por dónde se empieza */
   frame: Frame;
-  onDone: (frame: Frame) => void;
+  /** sin encuadre: entero */
+  onDone: (frame?: Frame) => void;
   onClose: () => void;
 }) {
   const insets = useSafeAreaInsets();
@@ -79,7 +80,15 @@ export function VideoFramer({ url, trim, frame, onDone, onClose }: {
         <Text className="px-6 text-center text-sm text-slate-300">
           {tall ? tr('Desliza el video hacia arriba o hacia abajo para elegir la parte que se ve.') : tr('Desliza el video hacia los lados para elegir la parte que se ve.')}
         </Text>
-        <Text className="px-6 pt-1 text-center text-xs text-slate-500">{tr('Todos los videos se publican en vertical (9:16). Lo demás se corta.')}</Text>
+        <Text className="px-6 pt-1 text-center text-xs text-slate-500">{tr('Así llena la pantalla, pero lo demás se corta y se ve con menos calidad.')}</Text>
+        <View className="items-center pt-4">
+          <Pressy label={tr('Dejarlo entero')} onPress={() => onDone()}>
+            <View className="h-11 flex-row items-center gap-2 rounded-full bg-white/10 px-5">
+              <Maximize size={17} color="#fff" />
+              <Text className="text-base font-bold text-white">{tr('Dejarlo entero')}</Text>
+            </View>
+          </Pressy>
+        </View>
       </View>
     </Modal>
   );

@@ -416,7 +416,7 @@ borra una borra el otro. En el muro se reproduce solo y sin sonido el video que 
 espera datos sale el triángulo; al acabar se para, con el botón *Volver a ver*; y si no hay manera de cargarlo, *Reintentar*): uno cada vez, y los
 demás enseñan su portada sin gastar datos (`src/lib/autoplay.ts` e `InlineVideo.tsx`). Al activar el sonido en uno, los siguientes
 también suenan hasta cerrar la app. Un toque lo para o lo sigue; dejándolo pulsado se abre a
-pantalla completa, con sonido y por donde iba (`VideoViewer.tsx`). Las
+pantalla completa, con sonido y por donde iba (`VideoViewer.tsx`); uno apaisado se puede girar, para verlo con el teléfono tumbado. Las
 versiones de la app sin videos enseñan la portada como una foto. En la web no se pueden elegir videos.
 
 **Lo que pesan.** Al elegir un video se ve debajo cuánto pesa (`VideoWeight.tsx`): en blanco hasta 20 MB, en amarillo hasta 40 y en rojo si pasa.
@@ -438,11 +438,14 @@ peticiones parciales (`Range`). Si la conexión es más lenta que el propio vide
 publicaciones, uno por pantalla y con sonido. Se pasa de uno a otro deslizando, un toque lo para, dos dan Me gusta y los comentarios salen en una ventana. Al
 acabar, cada clip se para y sale *Volver a ver*. Salen al azar
 con el mismo sorteo que el muro (`random_posts` con `p_clips`): **hay que ejecutar `database/db.sql` antes de publicar la app con Clips**; las versiones
-anteriores siguen funcionando. **Todos los videos se publican en vertical (9:16)** y se ven igual en
-Clips y en el muro. Al elegir uno se mira su forma: si es otra, se corta por el centro y se abre el encuadre (`VideoFramer.tsx`), donde se desliza para
-elegir la parte que se queda. No se puede publicar entero. Lo corta el teléfono antes de subirlo (`modules/video-shrink`): **hace falta una compilación
-nueva de la app**. En Expo Go o en una anterior el encuadre se elige igual, pero no se aplica: el video se sube sin cortar y se ve por el centro. Los apaisados que se publicaron antes siguen valiendo: en
-Clips salen enteros, con su portada borrosa detrás, y en el muro con su forma (`src/lib/frame.ts`).
+anteriores siguen funcionando.
+
+**La forma de los videos.** Se publican enteros, con la que tengan: cortar a vertical uno apaisado, como los que graba una consola, deja un tercio de
+la imagen y se ve borroso. En Clips los apaisados salen enteros, con su portada borrosa detrás llenando la pantalla, y con dos botones debajo:
+*Llenar*, que los agranda cortando los lados, y *Girar*, que los abre tumbados a pantalla completa. En el muro salen con su forma (`src/lib/frame.ts`). Al
+publicar, quien quiera puede cortarlo a 9:16 con el botón *Encuadre* (`VideoFramer.tsx`), donde se desliza para elegir la parte que se queda. Lo corta el
+teléfono antes de subirlo (`modules/video-shrink`); en Expo Go o en una compilación sin esa función el botón no sale. A los que ya se publicaron cortados no se les puede devolver lo que falta: hay que
+volver a subirlos.
 
 Para activarlos en una instalación anterior: sube a tu hosting los archivos de [hosting/](hosting/) (sin tocar `uploads/` ni `data/`),
 ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en ese orden**.

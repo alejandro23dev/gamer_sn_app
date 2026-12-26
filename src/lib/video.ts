@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 
 import VideoShrink from '../../modules/video-shrink';
 import { UploadError } from './errors';
-import { cropOf, isClip, type Frame } from './frame';
+import { cropOf, type Frame } from './frame';
 import type { Trim } from './trim';
 import { plan, type Side } from './videoSize';
 import { openWindow } from './windows';
@@ -22,7 +22,7 @@ export type PickedMedia = PickedImage & {
   duration?: number;
   /** el trozo que se publica, si no es entero */
   trim?: Trim;
-  /** la parte de la imagen que se publica, si el video no es 9:16. La portada ya viene cortada así */
+  /** la parte de la imagen que se publica, si no es entera. La portada ya viene cortada así */
   frame?: Frame;
   /** lo que pesa el video entero, en bytes */
   size?: number;
@@ -34,9 +34,8 @@ export type PickedMedia = PickedImage & {
 export const MAX_VIDEO_SECONDS = 60;
 /** Recortar necesita nuestro módulo nativo: en Expo Go no está, y entonces no se ofrece */
 export const canTrimVideos = !!VideoShrink;
-/** Cortar la imagen también lo hace él. Donde no sabe (Expo Go o una compilación de desarrollo antigua) el encuadre se elige igual, pero el video
-    se sube sin cortar y se ve por el centro: su portada sí es 9:16, y los reproductores llenan ese hueco */
-const canFrameVideos = !!VideoShrink?.canCrop;
+/** Cortar la imagen también lo hace él. Donde no sabe (Expo Go o una compilación de desarrollo antigua) no se ofrece el encuadre */
+export const canFrameVideos = !!VideoShrink?.canCrop;
 /** Los móviles redondean: un video de «1:00» puede durar unas décimas más */
 const MARGIN = 1.5;
 /** Lado más largo de la portada */
@@ -60,10 +59,14 @@ function opened(player: VideoPlayer) {
   });
 }
 
-/** Una imagen del principio del video (o del trozo elegido), sin ser la primera, que muchas veces es negra. Sale en 9:16: si el video tiene otra
-    forma se corta como diga `cut` o, si aún no se ha elegido, por el centro */
-async function coverOf(uri: string, trim?: Trim, cut?: Frame): Promise<PickedImage & Pick<PickedMedia, 'duration' | 'frame'> & { duration: number }> {
-  const player = createVideoPlayer(uri);
+/** Para sacar imágenes de un video, expo-video usa en Android la dirección tal cual, sin descodificarla: si la carpeta lleva un % (la de Expo Go lo
+    lleva siempre) no encuentra el archivo. Con una dirección content:// sí */
+const readable = (uri: string) => (Platform.OS === 'android' && uri.startsWith('file:') && uri.includes('%') ? new File(uri).contentUri : uri);
+
+/** Una imagen del principio del video (o del trozo elegido), sin ser la primera, que muchas veces es negra. Tiene la forma del video, o la de
+    `frame` si solo se publica una parte */
+async function coverOf(uri: string, trim?: Trim, frame?: Frame): Promise<PickedImage & Pick<PickedMedia, 'duration' | 'frame'> & { duration: number }> {
+  const player = createVideoPlayer(readable(uri));
   try {
     await opened(player);
     const { duration } = player;
@@ -72,9 +75,8 @@ async function coverOf(uri: string, trim?: Trim, cut?: Frame): Promise<PickedIma
     const [thumbnail] = await player.generateThumbnailsAsync(at, { maxWidth: COVER_SIDE, maxHeight: COVER_SIDE });
     if (!thumbnail) throw new UploadError('invalid_video');
     let image = await ImageManipulator.manipulate(thumbnail).renderAsync();
-    const { width: w, height: h } = image;
-    const frame = cut ?? (isClip(w / h) ? undefined : { ratio: w / h, at: 0.5 });
     if (frame) {
+      const { width: w, height: h } = image;
       const { x, y, width, height } = cropOf(frame);
       image = await ImageManipulator.manipulate(image).crop({
         originX: Math.floor(x * w), originY: Math.floor(y * h), width: Math.floor(width * w), height: Math.floor(height * h),
@@ -110,7 +112,7 @@ export async function pickMedia(): Promise<PickedMedia | null> {
     if (__DEV__) console.warn('[video] no se pudo sacar la portada:', e);
     throw new UploadError('invalid_video');
   }
-  // si es demasiado largo, de entrada se queda el principio: publish.tsx abre enseguida el recorte, y después el encuadre
+  // si es demasiado largo, de entrada se queda el principio: publish.tsx abre enseguida el recorte
   const trim = cover.duration > MAX_VIDEO_SECONDS + MARGIN ? { start: 0, end: MAX_VIDEO_SECONDS } : undefined;
   return { ...cover, video: asset.uri, trim, size: asset.fileSize || new File(asset.uri).size || undefined };
 }
@@ -127,8 +129,8 @@ export async function trimVideo(picked: PickedMedia, trim?: Trim): Promise<Picke
   }
 }
 
-/** Se queda solo con esa parte de la imagen. La portada se corta igual */
-export async function frameVideo(picked: PickedMedia, frame: Frame): Promise<PickedMedia> {
+/** Se queda solo con esa parte de la imagen (undefined: entera). La portada se corta igual */
+export async function frameVideo(picked: PickedMedia, frame?: Frame): Promise<PickedMedia> {
   if (!picked.video) return picked;
   try {
     return { ...picked, ...(await coverOf(picked.video, picked.trim, frame)), compressed: undefined };
@@ -139,10 +141,9 @@ export async function frameVideo(picked: PickedMedia, frame: Frame): Promise<Pic
 }
 
 /** Pasa el video original por nuestro módulo. Lo que devolvió la vez anterior se borra */
-async function convert({ video, trim, ...media }: PickedMedia, side: number, bitrate: number, signal?: AbortSignal) {
+async function convert({ video, trim, frame }: PickedMedia, side: number, bitrate: number, signal?: AbortSignal) {
   if (!VideoShrink || !video) throw new UploadError('compress_failed');
   signal?.throwIfAborted();
-  const frame = canFrameVideos ? media.frame : undefined;
   const cancel = () => { VideoShrink?.cancelAsync().catch(() => {}); };
   signal?.addEventListener('abort', cancel);
   try {
@@ -171,14 +172,12 @@ export async function compressVideo(media: PickedMedia, side: Side, signal: Abor
 export async function readyVideo(media: PickedMedia, signal?: AbortSignal) {
   signal?.throwIfAborted();
   if (media.compressed) return media.compressed.uri;
-  const frame = canFrameVideos ? media.frame : undefined;
-  if (__DEV__ && media.frame && !frame) console.warn('[video] esta compilación no sabe cortar la imagen: el encuadre elegido no se aplica');
   // en iOS ya viene comprimido del selector
-  if (!media.trim && !frame && (!VideoShrink || Platform.OS === 'ios')) return media.video!;
+  if (!media.trim && !media.frame && (!VideoShrink || Platform.OS === 'ios')) return media.video!;
   try {
     return await convert(media, 720, plan(media, 720).bitrate, signal);
   } catch (e) {
-    if (signal?.aborted || media.trim || frame) throw e; // entero no es lo que se quería publicar
+    if (signal?.aborted || media.trim || media.frame) throw e; // entero no es lo que se quería publicar
     return media.video!;
   }
 }

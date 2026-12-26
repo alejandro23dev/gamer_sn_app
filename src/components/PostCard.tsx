@@ -48,8 +48,8 @@ const EDGE = ['#05060f', '#05060f8c', '#05060f33', '#05060f00'] as const;
 export const photoRatio = (width: number, height: number) =>
   (width && height ? Math.min(1.78, Math.max(0.8, width / height)) : 1.25);
 
-/** La de un video, por su portada: vertical, como en Clips. Los apaisados de antes, como una foto */
-const videoRatio = (width: number, height: number) => (fillsClip(width / height) ? CLIP : photoRatio(width, height));
+/** La de un video, por su portada: los verticales, como en Clips; los demás, enteros, como una foto */
+export const videoRatio = (width: number, height: number) => (fillsClip(width / height) ? CLIP : photoRatio(width, height));
 
 /** La foto a pantalla completa */
 function Viewer({ url, onClose }: { url: string; onClose: () => void }) {

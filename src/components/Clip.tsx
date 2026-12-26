@@ -1,11 +1,12 @@
 // Un clip: el video de una publicación a pantalla completa y con sonido. Un toque lo para o lo sigue y dos dan Me gusta. Al acabar se para, con el
-// botón de volver a verlo. A la derecha van los botones y abajo, quién lo publica y el texto. Uno apaisado se ve entero, con su portada borrosa detrás (lib/frame.ts).
+// botón de volver a verlo. A la derecha van los botones y abajo, quién lo publica y el texto. Uno apaisado se ve entero, con su portada borrosa detrás (lib/frame.ts),
+// y debajo tiene dos botones: llenar la pantalla, que le corta los lados, y girarlo, para verlo grande con el teléfono tumbado (VideoViewer.tsx).
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { VideoView } from 'expo-video';
-import { Heart, MessageCircle, MoreHorizontal, RotateCcw, Send, type LucideIcon } from 'lucide-react-native';
+import { Heart, Maximize, MessageCircle, Minimize, MoreHorizontal, RotateCcw, RotateCwSquare, Send, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -18,7 +19,7 @@ import { PostSheets, type PostSheet } from './PostSheets';
 import { RaisedIcon } from './RaisedIcon';
 import { Text } from './Text';
 import { Pressy } from './ui';
-import { PlayBadge } from './VideoViewer';
+import { PlayBadge, VideoViewer } from './VideoViewer';
 import { useAuth } from '@/context/Auth';
 import { useFeedVideo, useStarted } from '@/hooks/usePostVideo';
 import { useAppActive, useCovered } from '@/lib/autoplay';
@@ -33,6 +34,8 @@ import { TICK } from '@/lib/videoPool';
 const DOUBLE = 230;
 /** Lo que ocupa la columna de botones */
 const COLUMN = 64;
+/** Lo que se deja abajo para quién lo publica y el texto */
+const INFO = 160;
 
 function Playing({ url, cover, box, bottom, muted, onDouble, onRetry }: {
   url: string;
@@ -125,6 +128,18 @@ function Side({ icon, label, hint, count, on, onPress, onLongPress }: {
   );
 }
 
+/** Los botones de debajo de un video apaisado */
+function Pill({ icon: Icon, text, onPress }: { icon: LucideIcon; text: string; onPress: () => void }) {
+  return (
+    <Pressy label={text} onPress={onPress}>
+      <View style={styles.pill}>
+        <Icon size={15} color="#fff" strokeWidth={2.5} />
+        <Text maxFontSizeMultiplier={1} className="text-[13px] font-bold text-white">{text}</Text>
+      </View>
+    </Pressy>
+  );
+}
+
 export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, onBlocked }: {
   post: Post;
   height: number;
@@ -144,9 +159,13 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
   const [comments, setComments] = useState(false);
   const [open, setOpen] = useState(false);
   const [heart, setHeart] = useState(0);
+  const [filled, setFilled] = useState(false);
+  const [turned, setTurned] = useState(false);
+  const [width, setWidth] = useState(0);
   const cover = post.image_url ?? '';
   const { friend, game } = post;
-  const whole = ratio !== null && !fillsClip(ratio);
+  const wide = ratio !== null && !fillsClip(ratio);
+  const whole = wide && !filled;
   const box: ViewStyle = whole
     ? { position: 'absolute', left: 0, right: 0, aspectRatio: ratio, top: '50%', transform: [{ translateY: '-50%' }] }
     : StyleSheet.absoluteFill;
@@ -159,7 +178,7 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
   }
 
   return (
-    <View style={{ height, overflow: 'hidden', backgroundColor: '#000' }}>
+    <View style={{ height, overflow: 'hidden', backgroundColor: '#000' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       {whole && (
         <>
           <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
@@ -167,7 +186,9 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
         </>
       )}
       <View style={box}>
-        <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" onLoad={(e) => setRatio(e.source.width / e.source.height || null)} />
+        {/* hasta saber su forma no se enseña: uno apaisado saldría un instante cortado */}
+        <Image source={{ uri: cover }} style={[StyleSheet.absoluteFill, { opacity: ratio === null ? 0 : 1 }]} contentFit="cover"
+          onLoad={(e) => setRatio(e.source.width / e.source.height || null)} />
       </View>
       {active && post.video_url && (
         <Playing key={attempt} url={post.video_url} cover={cover} box={box} bottom={bottom} muted={muted} onDouble={double}
@@ -180,6 +201,13 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
       )}
 
       <LinearGradient colors={['#00000000', '#000000b3']} style={[styles.shade, { height: bottom + 190 }]} pointerEvents="none" />
+      {wide && (
+        // siempre en el mismo sitio, también al llenar la pantalla: debajo del video entero
+        <View style={[styles.pills, { top: Math.min((height + width / ratio) / 2 + 12, height - bottom - INFO) }]} pointerEvents="box-none">
+          <Pill icon={filled ? Minimize : Maximize} text={filled ? tr('Ver entero') : tr('Llenar')} onPress={() => setFilled(!filled)} />
+          {ratio > 1 && !!post.video_url && <Pill icon={RotateCwSquare} text={tr('Girar')} onPress={() => setTurned(true)} />}
+        </View>
+      )}
       <View style={[styles.info, { bottom: bottom + 2 }]} pointerEvents="box-none">
         <PostHeader author={post.author} friend={friend} game={game} date={ago(post.created_at)} photo
           onAuthor={() => router.push(post.mine ? '/profile' : `/player/${post.author.id}`)}
@@ -199,6 +227,7 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
         <Side icon={MoreHorizontal} label={tr('Más opciones')} onPress={() => setSheet('menu')} />
       </View>
 
+      {turned && post.video_url && <VideoViewer url={post.video_url} cover={cover} muted={muted} turned onClose={() => setTurned(false)} />}
       {comments && <CommentsSheet post={post} onClose={() => setComments(false)} />}
       <PostSheets post={post} open={sheet} onOpen={setSheet} onDeleted={onDeleted} onBlocked={onBlocked} />
     </View>
@@ -222,6 +251,8 @@ const styles = StyleSheet.create({
   shade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   info: { position: 'absolute', left: 0, right: COLUMN },
   column: { position: 'absolute', right: 0, width: COLUMN, alignItems: 'center', gap: 10 },
+  pills: { position: 'absolute', left: COLUMN, right: COLUMN, flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 34, paddingHorizontal: 13, borderRadius: 17, backgroundColor: '#00000080' },
   side: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   // sin sombra, en un video claro no se verían
   icon: { filter: [{ dropShadow: { offsetX: 0, offsetY: 1, standardDeviation: 2, color: '#000000a6' } }] },
