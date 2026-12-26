@@ -9,7 +9,7 @@ de la cámara) y HTTPS.
 | Archivo | Para qué |
 | --- | --- |
 | `upload.php` | Recibe una foto de un jugador con sesión, la vuelve a dibujar como JPG y devuelve su dirección |
-| `upload-video.php` | Recibe un video a trozos, comprueba que lo es, le quita la ubicación y lo guarda junto a su portada (una foto subida antes con `upload.php`) |
+| `upload-video.php` | Recibe un video a trozos, comprueba que lo es, le quita la ubicación, pone su índice al principio para que arranque antes y lo guarda junto a su portada (una foto subida antes con `upload.php`) |
 | `delete.php` | Borra una foto y su video, si lo tiene, solo si es de quien la pide |
 | `cleanup.php` | Tarea nocturna (cron): borra las fotos y los videos que ya no están en ninguna publicación |
 | `config.example.php` | Plantilla de `config.php` (que no se sube a GitHub) |

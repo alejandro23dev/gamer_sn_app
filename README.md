@@ -378,7 +378,8 @@ cómo funciona y cómo se ajusta está en [algortimo_publicaciones.txt](algortim
 
 Se publica desde el botón del centro de la barra (`src/app/(tabs)/publish.tsx`), sobre una vista previa con la misma forma que
 tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y el texto se escribe debajo. Mientras se publica, una ventana
-(`src/components/Publishing.tsx`) tapa la pantalla. Las tuyas están también en *Perfil > Publicaciones*.
+(`src/components/Publishing.tsx`) tapa la pantalla, con una barra de progreso si es un video. El muro se recarga tirando hacia abajo, con el mismo
+triángulo (`PlayLoader.tsx`, `PullToRefresh.tsx`). Las tuyas están también en *Perfil > Publicaciones*.
 
 **Las fotos no ocupan espacio en Supabase.** La app reduce la foto en el teléfono (1600 px, JPG) y la manda a tu hosting
 ([hosting/](hosting/)), que comprueba la sesión con Supabase, la vuelve a dibujar y guarda el archivo. En la base de datos
@@ -388,9 +389,11 @@ publica.
 **Normas al publicar.** Cada vez que se toca *Publicar* salen las normas (`src/components/PublishRules.tsx`) y hay que aceptarlas; el botón
 *Sí, estoy de acuerdo* tarda 5 segundos en poder tocarse (`SECONDS`).
 
-**Juegos mencionados.** Al escribir `#` en una publicación sale la lista de juegos. En el texto se guarda `#` y el nombre, sin nada más en
-el servidor: la app lo busca en el catálogo, lo pone en negrita y al tocarlo abre el juego (`src/lib/mentions.ts`, `GameMentions.tsx`). Si a
-un juego se le cambia el nombre, sus menciones antiguas pasan a ser texto normal.
+**Juego etiquetado.** En *Publicar*, debajo de tu nombre, *Etiquetar juego* abre la lista de juegos (primero, al que juegas y tus
+favoritos). Se etiqueta uno: sale debajo del nombre como «Clip de Rocket League» y al tocarlo abre el juego. Se guarda en `posts.game_id`; si
+el juego se quita del catálogo, la publicación se queda sin él. Para activarlo en una instalación anterior, vuelve a ejecutar
+[db.sql](database/db.sql) **antes** de publicar la app. Antes se mencionaban escribiendo `#` y el nombre en el texto: esas publicaciones se
+siguen viendo igual (`src/lib/mentions.ts`).
 
 **Amigo etiquetado.** En *Publicar*, junto a tu nombre, *Etiquetar amigo* abre la lista de amigos (`TagSheet.tsx`). Se etiqueta a uno: arriba
 sale «Ana y Neo», con los dos avatares en el sitio de uno (`PostHeader`), y tocar a cada uno lleva a su perfil. El servidor comprueba que
@@ -403,11 +406,21 @@ los dos (`VideoTrimmer.tsx`; con más de 60 segundos el recorte se abre solo). E
 misma versión de Media3 que `expo-video` (**al subir de SDK, cámbiala en su `build.gradle`**). La app saca una portada, la sube como una foto
 y manda el video a `upload-video.php` en trozos de 2 MB: no depende del tope de subida de PHP y, si se corta, sigue por donde iba. El
 hosting comprueba que es un video, le quita la ubicación y lo guarda con el nombre de su portada (`.mp4` en vez de `.jpg`), así que quien
-borra una borra el otro. En el muro se reproduce solo, en bucle y sin sonido, el video que está más a la vista: uno cada vez, y los
+borra una borra el otro. En el muro se reproduce solo y sin sonido el video que está más a la vista (mientras carga o
+espera datos sale el triángulo; al acabar se para, con el botón *Volver a ver*; y si no hay manera de cargarlo, *Reintentar*): uno cada vez, y los
 demás enseñan su portada sin gastar datos (`src/lib/autoplay.ts` e `InlineVideo.tsx`). Al activar el sonido en uno, los siguientes
 también suenan hasta cerrar la app. Un toque lo para o lo sigue; dejándolo pulsado se abre a
 pantalla completa, con sonido y por donde iba (`VideoViewer.tsx`). Las
 versiones de la app sin videos enseñan la portada como una foto. En la web no se pueden elegir videos.
+
+**Lo que pesan.** Al elegir un video se ve debajo cuánto pesa (`VideoWeight.tsx`): en blanco hasta 20 MB, en amarillo hasta 40 y en rojo si pasa.
+Solo se publican los ligeros (en blanco): con los demás el botón *Publicar* está desactivado hasta comprimirlos ahí mismo, a 720p, 540p o 360p, o
+recortarlos. Los límites y los tamaños están en `src/lib/videoSize.ts`; la calidad se calcula para que el resultado siempre quede ligero.
+
+**Que arranquen enseguida.** Mientras se ve un video, los dos siguientes ya están cargando su principio en pausa (`src/lib/videoPool.ts`), y
+basta medio segundo descargado para empezar. Lo descargado queda en la caché del teléfono. Al salir de la pantalla o de la app se sueltan. El hosting,
+al recibir un video, pone su índice al principio del archivo (`fast_start` en `upload-video.php`), para que el reproductor no tenga que ir a buscarlo al
+final: vale para los que se suban desde entonces. Los anteriores no se tocan, porque hay teléfonos que ya tienen trozos suyos guardados.
 
 Para activarlos en una instalación anterior: sube a tu hosting los archivos de [hosting/](hosting/) (sin tocar `uploads/` ni `data/`),
 ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en ese orden**.

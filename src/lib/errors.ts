@@ -58,6 +58,7 @@ const UPLOAD_ERRORS: Record<string, string> = {
   quota_exceeded: tr('Has llegado al máximo de fotos guardadas. Elimina alguna publicación.'),
   unreadable: tr('No se pudo abrir ese archivo. Elige otro.'),
   invalid_video: tr('Ese video no se puede usar. Prueba con otro.'),
+  compress_failed: tr('No se pudo comprimir el video. Prueba a recortarlo o elige otro.'),
   video_too_long: tr('El video es demasiado largo: como máximo, 60 segundos.'),
   video_too_large: tr('El video pesa demasiado. Prueba con uno más corto.'),
   video_rate_limited: tr('Estás subiendo videos muy rápido. Espera un poco.'),

@@ -11,12 +11,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
 import { Pressy } from './ui';
-import { TICK, usePostVideo } from '@/hooks/usePostVideo';
+import { usePostVideo } from '@/hooks/usePostVideo';
 import { useAppActive } from '@/lib/autoplay';
 import { tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
 import { dragTrim, type Trim } from '@/lib/trim';
 import { MAX_VIDEO_SECONDS } from '@/lib/video';
+import { TICK } from '@/lib/videoPool';
 import { useWindow } from '@/lib/windows';
 
 const SIDE = 28;

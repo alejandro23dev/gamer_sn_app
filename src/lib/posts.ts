@@ -12,8 +12,8 @@ import { newId } from './id';
 import { queueLike, withPendingLike } from './likes';
 import { checkSessionError } from './session';
 import { supabase } from './supabase';
-import type { Player } from './types';
-import { shrinkVideo, type PickedImage, type PickedMedia } from './video';
+import type { Game, Player } from './types';
+import { readyVideo, type PickedImage, type PickedMedia } from './video';
 
 /** Dónde está upload.php, con la barra final (EXPO_PUBLIC_UPLOAD_URL en .env). Vacío: no se pueden subir fotos */
 const UPLOAD_URL = (process.env.EXPO_PUBLIC_UPLOAD_URL ?? '').trim().replace(/\/*$/, '/').replace(/^\/$/, '');
@@ -38,6 +38,8 @@ const CHUNK_WAIT = 2000;
 
 export type PostAuthor = Pick<Player, 'id' | 'alias' | 'avatar_icon' | 'avatar_color' | 'platform' | 'pro_until'>;
 
+export type PostGame = Pick<Game, 'id' | 'title'>;
+
 export type Post = {
   id: string;
   content: string;
@@ -53,6 +55,8 @@ export type Post = {
   mine: boolean;
   /** el amigo etiquetado. No viene en lo guardado por versiones anteriores ni si falta actualizar db.sql */
   friend?: PostAuthor | null;
+  /** el juego etiquetado. Tampoco viene en lo guardado por versiones anteriores ni si falta actualizar db.sql */
+  game?: PostGame | null;
 };
 
 /** Quién sale arriba en una publicación: su autor y el amigo etiquetado */
@@ -196,7 +200,7 @@ async function uploadImage(image: PickedImage, signal?: AbortSignal) {
 }
 
 /** Sube el video junto a su portada, ya subida (`cover`). Si se corta la conexión, sigue por donde iba */
-async function uploadVideo(uri: string, cover: string, onProgress: (done: number) => void, signal?: AbortSignal) {
+async function uploadVideo(uri: string, cover: string, onProgress: (done: number, next: number) => void, signal?: AbortSignal) {
   const name = /([a-f0-9]{32})\.jpg$/.exec(cover)?.[1];
   const file = new File(uri);
   const total = file.size;
@@ -204,6 +208,8 @@ async function uploadVideo(uri: string, cover: string, onProgress: (done: number
   if (total > MAX_VIDEO_BYTES) throw new UploadError('video_too_large');
   // solo está en memoria el trozo que se sube
   const reader = file.open(FileMode.ReadOnly);
+  const report = (sent: number) => onProgress(sent / total, Math.min(1, (sent + CHUNK) / total));
+  report(0);
   try {
     let sent = 0;
     let tries = 0;
@@ -213,12 +219,15 @@ async function uploadVideo(uri: string, cover: string, onProgress: (done: number
       const chunk = await reader.readBytes(Math.min(CHUNK, total - sent));
       try {
         const { url, received } = await hostingCall(`upload-video.php?name=${name}&offset=${sent}&total=${total}`, chunk, UPLOAD_TIMEOUT, signal);
-        if (url) return url;
+        if (url) {
+          report(total);
+          return url;
+        }
         // el hosting dice cuánto tiene. Si no avanza, algo va mal: no se repite para siempre
         if (typeof received !== 'number' || received >= total) throw new UploadError('failed');
         tries = received > sent ? 0 : tries + 1;
         sent = received;
-        onProgress(sent / total);
+        report(sent);
       } catch (e) {
         if (signal?.aborted || e instanceof UploadError) throw e;
         tries++;
@@ -244,22 +253,22 @@ export async function removeImage(url: string) {
   }
 }
 
-/** Por dónde va la publicación de un video. `done`: de 0 a 1 */
-export type PublishStep = { step: 'shrink' } | { step: 'upload'; done: number };
+/** Por dónde va la publicación de un video, de 0 a 1. `done`: lo que ya está subido; `next`: lo que lo estará al acabar el trozo que está en camino */
+export type PublishStep = { step: 'shrink' } | { step: 'upload'; done: number; next: number };
 
 /**
- * Publica, con un amigo etiquetado si se quiere (`friend`, su id). Con foto o video, primero los sube; si la publicación falla de verdad o se cancela (`signal`), los quita del hosting
+ * Publica, con un amigo y un juego etiquetados si se quiere (`friend` y `game`, sus id). Con foto o video, primero los sube; si la publicación falla de verdad o se cancela (`signal`), los quita del hosting
  */
-export async function publishPost(content: string, media: PickedMedia | null, friend?: string, onStep?: (step: PublishStep) => void, signal?: AbortSignal) {
+export async function publishPost(content: string, media: PickedMedia | null, { friend, game }: { friend?: string; game?: string } = {}, onStep?: (step: PublishStep) => void, signal?: AbortSignal) {
   let image: string | null = null;
   let video: string | null = null;
   try {
     if (media?.video) {
       onStep?.({ step: 'shrink' });
-      const file = await shrinkVideo(media.video, media.trim, signal);
-      onStep?.({ step: 'upload', done: 0 });
+      const file = await readyVideo(media, signal);
+      onStep?.({ step: 'upload', done: 0, next: 0 });
       image = await uploadImage(media, signal);
-      video = await uploadVideo(file, image, (done) => onStep?.({ step: 'upload', done }), signal);
+      video = await uploadVideo(file, image, (done, next) => onStep?.({ step: 'upload', done, next }), signal);
     } else if (media) image = await uploadImage(media, signal);
     signal?.throwIfAborted(); // se canceló con todo ya subido
   } catch (e) {
@@ -267,9 +276,10 @@ export async function publishPost(content: string, media: PickedMedia | null, fr
     throw e;
   }
   try {
-    // p_video y p_friend solo si hay: sin ellos, vale también con un db.sql anterior
+    // p_video, p_friend y p_game solo si hay: sin ellos, vale también con un db.sql anterior
     return await call<Post>(supabase.rpc('create_post', {
       p_id: newId(), p_content: content.trim(), p_image: image, ...(video ? { p_video: video } : null), ...(friend ? { p_friend: friend } : null),
+      ...(game ? { p_game: game } : null),
     }));
   } catch (e) {
     // sin `code` es un fallo de conexión: puede que sí se publicara, y entonces la foto no se toca

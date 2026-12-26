@@ -1,15 +1,16 @@
 // Inicio: como Facebook. Arriba, la campana de las notificaciones, tu estado (a qué juegas) y los próximos eventos como
 // «historias»; debajo, las publicaciones de los jugadores.
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { ArrowUp, Bell, Newspaper } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, View } from 'react-native';
-import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
+import Animated, { FadeInUp, FadeOutUp, useSharedValue } from 'react-native-reanimated';
 
 import { Divider, Stories } from '@/components/Feed';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { PostCard } from '@/components/PostCard';
 import { PostsSkeleton } from '@/components/PostsSkeleton';
+import { PullToRefresh } from '@/components/PullToRefresh';
 import { StatusSheet } from '@/components/StatusSheet';
 import { Text } from '@/components/Text';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
@@ -24,6 +25,7 @@ import { tr } from '@/lib/i18n';
 import { postPeople } from '@/lib/posts';
 import { listenPosts } from '@/lib/postsLive';
 import { tourRef } from '@/lib/tour';
+import { setUpcoming } from '@/lib/videoPool';
 
 /** Cuántas historias de eventos caben en la fila */
 const MAX_EVENTS = 12;
@@ -32,7 +34,6 @@ export default function Home() {
   const { profile } = useAuth();
   const { gameById, syncError, refresh, unseen } = useAppData();
   const tabSpace = useTabSpace();
-  const [refreshing, setRefreshing] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
@@ -42,6 +43,13 @@ export default function Home() {
     if (event.type === 'published') scroller.current?.scrollTo({ y: 0, animated: false });
   }), []);
   const viewport = useRef(0); // el alto de lo que se ve
+  const scrollY = useSharedValue(0);
+  // el primer video empieza a cargar en cuanto se sabe cuál es, sin esperar a que se dibuje
+  const focused = useIsFocused();
+  const firstVideo = wall.posts.find((p) => p.video_url)?.video_url;
+  useEffect(() => {
+    if (focused && firstVideo) setUpcoming([firstVideo]);
+  }, [focused, firstVideo]);
   const events = useEvents();
   const myGame = profile?.current_game_id ? gameById.get(profile.current_game_id) : null;
 
@@ -78,12 +86,26 @@ export default function Home() {
           </View>
         )} />
         <ErrorNote message={wall.error ?? events.error ?? syncError} />
-        <View className="flex-1">
+        <PullToRefresh scrollY={scrollY} onRefresh={() => Promise.all([events.reload(), wall.reload(), refresh()])} over={
+          /* aviso de lo que han publicado mientras tanto: al tocarlo se traen y se sube al principio */
+          wall.fresh > 0 && (
+            <Animated.View entering={FadeInUp.duration(250)} exiting={FadeOutUp.duration(200)}
+              className="absolute left-0 right-0 items-center" style={{ top: 8 }} pointerEvents="box-none">
+              <Pressy label={tr('Nuevas publicaciones')}
+                onPress={() => { scroller.current?.scrollTo({ y: 0, animated: true }); wall.showFresh(); }}
+                className="flex-row items-center gap-2 rounded-full bg-indigo-500 px-4 py-2.5">
+                <ArrowUp size={16} color="#fff" strokeWidth={3} />
+                <Text className="text-sm font-black text-white" style={{ color: '#fff' }}>{tr('Nuevas publicaciones')}</Text>
+              </Pressy>
+            </Animated.View>
+          )
+        }>
           <ScrollView ref={scroller} showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: tabSpace }}
             // al acercarse al final se piden las publicaciones siguientes
-            scrollEventThrottle={200}
+            scrollEventThrottle={16}
             onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
+              scrollY.set(contentOffset.y);
               checkVideos();
               if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 700) wall.loadMore();
             }}
@@ -92,15 +114,7 @@ export default function Home() {
             onContentSizeChange={(_, height) => {
               checkVideos();
               if (height < viewport.current + 100 && !wall.error) wall.loadMore();
-            }}
-            refreshControl={
-              <RefreshControl tintColor="#fff" refreshing={refreshing}
-                onRefresh={async () => {
-                  setRefreshing(true);
-                  await Promise.all([events.reload(), wall.reload(), refresh()]);
-                  setRefreshing(false);
-                }} />
-            }>
+            }}>
             <Stories me={profile} game={myGame} events={stories} isOnline={isOnline} onStatus={() => setStatusOpen(true)} />
             <Divider label={tr('Publicaciones')} />
 
@@ -120,19 +134,7 @@ export default function Home() {
               <Text className="px-8 pb-6 text-center text-sm text-slate-500">{tr('Estás al día: no quedan más publicaciones.')}</Text>
             )}
           </ScrollView>
-          {/* aviso de lo que han publicado mientras tanto: al tocarlo se traen y se sube al principio */}
-          {wall.fresh > 0 && (
-            <Animated.View entering={FadeInUp.duration(250)} exiting={FadeOutUp.duration(200)}
-              className="absolute left-0 right-0 items-center" style={{ top: 8 }} pointerEvents="box-none">
-              <Pressy label={tr('Nuevas publicaciones')}
-                onPress={() => { scroller.current?.scrollTo({ y: 0, animated: true }); wall.showFresh(); }}
-                className="flex-row items-center gap-2 rounded-full bg-indigo-500 px-4 py-2.5">
-                <ArrowUp size={16} color="#fff" strokeWidth={3} />
-                <Text className="text-sm font-black text-white" style={{ color: '#fff' }}>{tr('Nuevas publicaciones')}</Text>
-              </Pressy>
-            </Animated.View>
-          )}
-        </View>
+        </PullToRefresh>
       </Background>
       {statusOpen && <StatusSheet onClose={() => setStatusOpen(false)} />}
     </TabScene>

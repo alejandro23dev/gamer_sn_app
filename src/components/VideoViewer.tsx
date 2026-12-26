@@ -14,11 +14,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from './Text';
 import { Pressy } from './ui';
-import { TICK, usePostVideo } from '@/hooks/usePostVideo';
+import { usePostVideo } from '@/hooks/usePostVideo';
 import { useAppActive } from '@/lib/autoplay';
 import { tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
+import { TICK } from '@/lib/videoPool';
 import { useWindow } from '@/lib/windows';
 
 /** Mientras se arrastra la barra, cada cuánto se mueve el video, en milisegundos */

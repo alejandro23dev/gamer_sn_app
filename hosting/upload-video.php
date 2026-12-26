@@ -132,6 +132,89 @@ function clean_video(string $path, int $maxSeconds): ?string
     }
 }
 
+/** Suma $size a las posiciones de los trozos del video que quedan detrás del índice al adelantarlo. null: está mal formado */
+function shift_offsets(string $data, int $from, int $to, int $first, int $moov, int $size): ?string
+{
+    while ($from + 8 <= $to) {
+        $length = unpack('N', substr($data, $from, 4))[1];
+        $type = substr($data, $from + 4, 4);
+        // dentro del índice no hay cajas de más de 4 GB (tamaño 1) ni sin final (tamaño 0)
+        if ($length < 8 || $length > $to - $from) {
+            return null;
+        }
+        $end = $from + $length;
+        if (in_array($type, ['trak', 'mdia', 'minf', 'stbl'], true)) {
+            $data = shift_offsets($data, $from + 8, $end, $first, $moov, $size);
+            if ($data === null) {
+                return null;
+            }
+        } elseif ($type === 'stco' || $type === 'co64') {
+            [$width, $format] = $type === 'stco' ? [4, 'N'] : [8, 'J'];
+            $count = $length >= 16 ? unpack('N', substr($data, $from + 12, 4))[1] : -1;
+            if ($count < 0 || 16 + $count * $width > $length) {
+                return null;
+            }
+            $table = '';
+            foreach ($count ? unpack($format . '*', substr($data, $from + 16, $count * $width)) : [] as $offset) {
+                $table .= pack($format, $offset >= $first && $offset < $moov ? $offset + $size : $offset);
+            }
+            $data = substr_replace($data, $table, $from + 16, $count * $width);
+        }
+        $from = $end;
+    }
+    return $data;
+}
+
+/**
+ * Pone el índice (moov) delante del video: los móviles lo suelen dejar al final, y entonces el reproductor tiene que ir a buscarlo antes de
+ * enseñar nada. Mide lo mismo. Si no puede, el archivo se queda como estaba, que también se ve
+ */
+function fast_start(string $path): void
+{
+    $handle = fopen($path, 'rb');
+    if (!$handle) {
+        return;
+    }
+    $copy = $path . '.fast.part'; // si se corta, lo borra cleanup.php
+    $out = null;
+    $done = false;
+    try {
+        $total = filesize($path);
+        $top = boxes($handle, 0, $total);
+        $moov = $top ? find_box($top, 'moov') : null;
+        $mdat = $top ? find_box($top, 'mdat') : null;
+        // ya está delante, va por fragmentos o es demasiado grande para la memoria
+        if (!$moov || !$mdat || $moov[1] < $mdat[1] || find_box($top, 'moof') || $moov[3] - $moov[1] > 8 * 1024 * 1024) {
+            return;
+        }
+        [, $from, $start, $end] = $moov;
+        $size = $end - $from;
+        fseek($handle, $from);
+        $index = stream_get_contents($handle, $size);
+        if (strlen($index) !== $size) {
+            return;
+        }
+        $index = shift_offsets($index, $start - $from, $size, $mdat[1], $from, $size);
+        $out = $index === null ? null : fopen($copy, 'wb');
+        if (!$out) {
+            return;
+        }
+        $piece = function (int $a, int $b) use ($handle, $out): bool {
+            fseek($handle, $a);
+            return $b === $a || stream_copy_to_stream($handle, $out, $b - $a) === $b - $a;
+        };
+        $done = $piece(0, $mdat[1]) && fwrite($out, $index) === $size && $piece($mdat[1], $from) && $piece($end, $total) && fflush($out);
+    } finally {
+        fclose($handle);
+        if ($out) {
+            fclose($out);
+            if (!$done || !rename($copy, $path)) {
+                @unlink($copy);
+            }
+        }
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     fail(405, 'method_not_allowed');
 }
@@ -213,6 +296,7 @@ if ($problem !== null) {
     @unlink($path);
     fail($problem === 'storage_unavailable' ? 500 : 415, $problem);
 }
+fast_start($path);
 if (!rename($path, $final)) {
     fail(500, 'storage_unavailable');
 }

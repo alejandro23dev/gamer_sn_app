@@ -1,5 +1,7 @@
 // Elegir una foto o un video de la galería, y dejar el video listo para subirlo: con su portada, a 720p y en H.264, que se ve en
-// cualquier teléfono. En iOS lo comprime el propio selector; en Android, nuestro módulo modules/video-shrink, que además lo recorta en los dos.
+// cualquier teléfono. En iOS lo deja así el propio selector y en Android nuestro módulo modules/video-shrink, que en los dos lo recorta y lo
+// comprime más si hace falta (videoSize.ts).
+import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { createVideoPlayer, type VideoPlayer } from 'expo-video';
@@ -8,6 +10,7 @@ import { Platform } from 'react-native';
 import VideoShrink from '../../modules/video-shrink';
 import { UploadError } from './errors';
 import type { Trim } from './trim';
+import { plan, type Side } from './videoSize';
 import { openWindow } from './windows';
 
 export type PickedImage = { uri: string; width: number; height: number };
@@ -18,6 +21,10 @@ export type PickedMedia = PickedImage & {
   duration?: number;
   /** el trozo que se publica, si no es entero */
   trim?: Trim;
+  /** lo que pesa el video entero, en bytes */
+  size?: number;
+  /** el video ya recortado y comprimido, si se ha pedido: es lo que se sube. `video` sigue siendo el original */
+  compressed?: { uri: string; size: number; side: Side };
 };
 
 /** Lo que puede durar un video, en segundos. El hosting deja algo más (`max_video_seconds` en hosting/config.php) */
@@ -26,9 +33,6 @@ export const MAX_VIDEO_SECONDS = 60;
 export const canTrimVideos = !!VideoShrink;
 /** Los móviles redondean: un video de «1:00» puede durar unas décimas más */
 const MARGIN = 1.5;
-/** Lado corto del video que se sube y sus bits por segundo: unos 20 MB por minuto */
-const SHORT_SIDE = 720;
-const BITRATE = 2_800_000;
 /** Lado más largo de la portada */
 const COVER_SIDE = 1600;
 /** Lo que se espera a que el video se abra para sacar la portada */
@@ -88,7 +92,7 @@ export async function pickMedia(): Promise<PickedMedia | null> {
     const cover = await coverOf(asset.uri);
     // si es demasiado largo, de entrada se queda el principio: publish.tsx abre enseguida el recorte
     const trim = cover.duration > MAX_VIDEO_SECONDS + MARGIN ? { start: 0, end: MAX_VIDEO_SECONDS } : undefined;
-    return { ...cover, video: asset.uri, trim };
+    return { ...cover, video: asset.uri, trim, size: asset.fileSize || new File(asset.uri).size || undefined };
   } catch (e) {
     if (__DEV__) console.warn('[video] no se pudo sacar la portada:', e);
     throw new UploadError('invalid_video');
@@ -96,8 +100,9 @@ export async function pickMedia(): Promise<PickedMedia | null> {
 }
 
 /** Se queda solo con ese trozo (undefined: entero). La portada sale de él */
-export async function trimVideo(media: PickedMedia, trim?: Trim): Promise<PickedMedia> {
-  if (!media.video) return media;
+export async function trimVideo(picked: PickedMedia, trim?: Trim): Promise<PickedMedia> {
+  if (!picked.video) return picked;
+  const media = { ...picked, compressed: undefined, video: picked.video }; // lo comprimido era de otro trozo
   try {
     return { ...media, ...(await coverOf(media.video, trim)), trim };
   } catch (e) {
@@ -106,25 +111,41 @@ export async function trimVideo(media: PickedMedia, trim?: Trim): Promise<Picked
   }
 }
 
-/** El video recortado y comprimido. Si el teléfono no puede comprimirlo, el original: si pesa demasiado, se dirá al subirlo */
-export async function shrinkVideo(uri: string, trim?: Trim, signal?: AbortSignal) {
+/** Pasa el video original por nuestro módulo. Lo que devolvió la vez anterior se borra */
+async function convert({ video, trim }: PickedMedia, side: number, bitrate: number, signal?: AbortSignal) {
+  if (!VideoShrink || !video) throw new UploadError('compress_failed');
   signal?.throwIfAborted();
-  // en iOS ya viene comprimido del selector
-  if (!trim && (!VideoShrink || Platform.OS === 'ios')) return uri;
-  if (!VideoShrink) {
-    if (__DEV__) console.warn('[video] para recortar hace falta una compilación propia: en Expo Go no se puede');
-    throw new UploadError('invalid_video');
-  }
   const cancel = () => { VideoShrink?.cancelAsync().catch(() => {}); };
   signal?.addEventListener('abort', cancel);
   try {
-    return await VideoShrink.shrinkAsync(uri, SHORT_SIDE, BITRATE, trim?.start ?? 0, trim?.end ?? 0);
+    return await VideoShrink.shrinkAsync(video, side, bitrate, trim?.start ?? 0, trim?.end ?? 0);
   } catch (e) {
     signal?.throwIfAborted();
     if (__DEV__) console.warn('[video] no se pudo comprimir:', e);
-    if (trim) throw new UploadError('invalid_video'); // entero no es lo que se quería publicar
-    return uri;
+    throw new UploadError('compress_failed');
   } finally {
     signal?.removeEventListener('abort', cancel);
+  }
+}
+
+/** Lo comprime (y recorta) ya, al tamaño elegido. Siempre desde el original: comprimir lo comprimido se vería peor */
+export async function compressVideo(media: PickedMedia, side: Side, signal: AbortSignal): Promise<PickedMedia> {
+  const uri = await convert(media, side, plan(media, side).bitrate, signal);
+  const { size } = new File(uri);
+  if (!size) throw new UploadError('compress_failed');
+  return { ...media, compressed: { uri, size, side } };
+}
+
+/** El archivo que se sube. Si no se ha comprimido a mano, se deja a 720p en H.264, sin que pese más; si el teléfono no puede, el original */
+export async function readyVideo(media: PickedMedia, signal?: AbortSignal) {
+  signal?.throwIfAborted();
+  if (media.compressed) return media.compressed.uri;
+  // en iOS ya viene comprimido del selector
+  if (!media.trim && (!VideoShrink || Platform.OS === 'ios')) return media.video!;
+  try {
+    return await convert(media, 720, plan(media, 720).bitrate, signal);
+  } catch (e) {
+    if (signal?.aborted || media.trim) throw e; // entero no es lo que se quería publicar
+    return media.video!;
   }
 }

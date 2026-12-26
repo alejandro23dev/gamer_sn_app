@@ -1,12 +1,14 @@
 // Qué video del muro se reproduce solo: uno cada vez, el que está más a la vista. Las pantallas con publicaciones avisan con
-// checkVideos() cuando se mueve su lista; cada video (InlineVideo.tsx) se apunta mientras su pantalla está delante.
+// checkVideos() cuando se mueve su lista; cada video (InlineVideo.tsx) se apunta mientras su pantalla está delante. Los siguientes se van
+// cargando antes de llegar a ellos (videoPool.ts).
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentRef, type RefObject } from 'react';
 import { AppState, Dimensions, type View } from 'react-native';
 
+import { MAX_READY, setUpcoming } from './videoPool';
 import { adShowing, onWindows, windowOpen } from './windows';
 
 type ViewRef = RefObject<ComponentRef<typeof View> | null>;
-type Item = { view: ViewRef; setActive: (active: boolean) => void };
+type Item = { url: string; view: ViewRef; setActive: (active: boolean) => void };
 
 /** Lo que tapan arriba la cabecera y abajo la barra de pestañas, más o menos */
 const TOP = 100;
@@ -14,8 +16,8 @@ const BOTTOM = 90;
 /** La parte del video que tiene que verse para que arranque */
 const ENOUGH = 0.55;
 /** Se mira cuando la lista lleva este rato quieta o, si no para, cada tanto */
-const CALM = 150;
-const MAX_WAIT = 450;
+const CALM = 80;
+const MAX_WAIT = 350;
 
 const items = new Set<Item>();
 let current: Item | null = null;
@@ -43,6 +45,16 @@ export function pickVideo(places: Place[], screen: number) {
   return best;
 }
 
+/** Los siguientes a los que se puede llegar: los de debajo y, si no hay bastantes, los de encima. El más cercano primero */
+export function nextVideos(places: Place[], best: number, screen: number) {
+  const middle = best < 0 ? (TOP + screen - BOTTOM) / 2 : places[best].y + places[best].height / 2;
+  const others = places.map(({ y, height }, i) => ({ i, away: height ? y + height / 2 - middle : NaN }))
+    .filter(({ i, away }) => i !== best && !Number.isNaN(away));
+  const below = others.filter((p) => p.away >= 0).sort((a, b) => a.away - b.away);
+  const above = others.filter((p) => p.away < 0).sort((a, b) => b.away - a.away);
+  return [...below, ...above].slice(0, MAX_READY).map((p) => p.i);
+}
+
 const placeOf = ({ view }: Item) => new Promise<Place>((resolve) => {
   if (!view.current) return resolve({ y: 0, height: 0 });
   view.current.measureInWindow((_x, y, _width, height) => resolve({ y, height }));
@@ -58,10 +70,13 @@ function activate(next: Item | null) {
 async function check() {
   since = 0;
   const list = [...items];
-  const best = pickVideo(await Promise.all(list.map(placeOf)), Dimensions.get('window').height);
+  const places = await Promise.all(list.map(placeOf));
+  const screen = Dimensions.get('window').height;
+  const best = pickVideo(places, screen);
   const next = list[best];
   // entre medias se ha podido ir de la pantalla
   activate(next && items.has(next) ? next : null);
+  if (items.size) setUpcoming(nextVideos(places, best, screen).map((i) => list[i].url));
 }
 
 /** La lista se ha movido o ha cambiado de tamaño: se vuelve a elegir */
@@ -74,12 +89,12 @@ export function checkVideos() {
 }
 
 /** `active`: le toca reproducirse a este video. `play`: que le toque ya, aunque no sea el que está más a la vista. `enabled`: su pantalla está delante */
-export function useAutoplay(view: ViewRef, enabled: boolean) {
+export function useAutoplay(view: ViewRef, enabled: boolean, url: string) {
   const [active, setActive] = useState(false);
   const mine = useRef<Item | null>(null);
   useEffect(() => {
     if (!enabled) return;
-    const item: Item = { view, setActive };
+    const item: Item = { url, view, setActive };
     items.add(item);
     mine.current = item;
     checkVideos();
@@ -88,9 +103,10 @@ export function useAutoplay(view: ViewRef, enabled: boolean) {
       mine.current = null;
       if (current === item) current = null;
       setActive(false);
-      checkVideos();
+      if (items.size) checkVideos();
+      else setUpcoming([]); // no queda ninguno a la vista
     };
-  }, [enabled, view]);
+  }, [enabled, view, url]);
   const play = useCallback(() => {
     if (mine.current) activate(mine.current);
   }, []);

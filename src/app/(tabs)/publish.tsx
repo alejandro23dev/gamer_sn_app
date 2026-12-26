@@ -2,20 +2,22 @@
 // para elegir una foto o un video (uno, y no es obligatorio) y el texto va debajo. Lo que esté a medias sigue ahí al cambiar de pestaña.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { ImagePlus, Scissors, Send, UserPlus, X } from 'lucide-react-native';
+import { Gamepad2, ImagePlus, Scissors, Send, UserPlus, X } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
-import { GameSuggestions } from '@/components/GameMentions';
 import { InlineVideo } from '@/components/InlineVideo';
 import { allowPhotos } from '@/components/Permissions';
 import { PhotoEdges, PhotoTop, PostHeader, Separator, photoRatio } from '@/components/PostCard';
+import { PlayLoader } from '@/components/PlayLoader';
 import { Publishing } from '@/components/Publishing';
+import { PickerSheet } from '@/components/Sheet';
 import { TagSheet } from '@/components/TagSheet';
 import { Text, TextInput } from '@/components/Text';
 import { Background, ErrorNote, Header, Pressy } from '@/components/ui';
 import { VideoTrimmer } from '@/components/VideoTrimmer';
+import { VideoWeight } from '@/components/VideoWeight';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useOnline } from '@/hooks/useNetwork';
@@ -23,14 +25,14 @@ import { checkVideos } from '@/lib/autoplay';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { success, tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
-import { mentionQuery, putMention } from '@/lib/mentions';
-import { MAX_POST, photosEnabled, publishPost, type PublishStep } from '@/lib/posts';
+import { MAX_POST, photosEnabled, publishPost, type PostGame, type PublishStep } from '@/lib/posts';
 import { announcePublished } from '@/lib/postsLive';
 import { checkSessionError } from '@/lib/session';
 import { colors } from '@/lib/theme';
-import type { Game, Player } from '@/lib/types';
+import type { Player } from '@/lib/types';
 import { MIN_TRIM, cleanTrim, type Trim } from '@/lib/trim';
-import { MAX_VIDEO_SECONDS, canTrimVideos, pickMedia, trimVideo, type PickedMedia } from '@/lib/video';
+import { MAX_VIDEO_SECONDS, canTrimVideos, compressVideo, pickMedia, trimVideo, type PickedMedia } from '@/lib/video';
+import { videoSize, weightOf, type Side } from '@/lib/videoSize';
 
 /** Lo mínimo que se ve la ventana «Publicando»: solo texto se publica en un instante y sería un parpadeo */
 const MIN_SHOWN = 1200;
@@ -44,22 +46,39 @@ function Waiting() {
   );
 }
 
+/** Mientras se comprime el video, encima de él. Un video largo tarda: se puede dejar */
+function Compressing({ onCancel }: { onCancel: () => void }) {
+  return (
+    <View style={StyleSheet.absoluteFill} className="items-center justify-center gap-2 bg-black/70 pt-12">
+      <View className="items-center" accessible accessibilityRole="progressbar" accessibilityLabel={tr('Comprimiendo el video…')} accessibilityLiveRegion="polite">
+        <PlayLoader size={72} />
+        <Text className="text-base font-black text-white">{tr('Comprimiendo el video…')}</Text>
+      </View>
+      <Pressy label={tr('Cancelar')} onPress={onCancel} className="h-9 items-center justify-center rounded-full bg-white/15 px-5">
+        <Text className="text-sm font-bold text-white">{tr('Cancelar')}</Text>
+      </Pressy>
+    </View>
+  );
+}
+
 export default function Publish() {
   const { profile } = useAuth();
   const online = useOnline();
   const tabSpace = useTabSpace();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const [text, setText] = useState('');
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
-  const [caret, setCaret] = useState(0);
-  const [writing, setWriting] = useState(false);
-  const leaving = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [image, setImage] = useState<PickedMedia | null>(null);
   /** el amigo etiquetado */
   const [friend, setFriend] = useState<Player | null>(null);
   const [tagging, setTagging] = useState(false);
+  /** el juego etiquetado */
+  const [game, setGame] = useState<PostGame | null>(null);
+  const [choosingGame, setChoosingGame] = useState(false);
   const [picking, setPicking] = useState(false);
   const [trimming, setTrimming] = useState(false);
+  /** se está comprimiendo el video: con esto se cancela */
+  const [compressing, setCompressing] = useState<AbortController | null>(null);
+  const working = picking || !!compressing;
   const [busy, setBusy] = useState(false);
   /** se ha tocado Publicar y falta aceptar las normas */
   const [asking, setAsking] = useState(false);
@@ -68,6 +87,9 @@ export default function Publish() {
   const [error, setError] = useState<string | null>(null);
   const [keyboard, setKeyboard] = useState(false);
   const empty = !text.trim() && !image;
+  // solo se publican videos ligeros: si no lo es, antes hay que comprimirlo o recortarlo
+  const size = image?.video ? videoSize(image) : undefined;
+  const tooHeavy = size !== undefined && weightOf(size) !== 'light';
 
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', () => setKeyboard(true));
@@ -86,37 +108,16 @@ export default function Publish() {
     return () => clearTimeout(timer);
   }, [keyboard]);
 
-  // al escribir «#» sale la lista de juegos para mencionar uno
+  // primero, a lo que se está jugando y los favoritos
   const { gameById } = useAppData();
-  const mention = writing && !busy ? mentionQuery(text, caret, gameById.values()) : null;
   const playing = profile?.current_game_id;
   const favorites = profile?.favorite_games;
-  const myGames = useMemo(() => [...(playing ? [playing] : []), ...(favorites ?? [])], [playing, favorites]);
-  // la lista quita sitio: que se siga viendo lo que se escribe
-  const choosing = !!mention;
-  useEffect(() => {
-    if (!choosing) return;
-    const timer = setTimeout(showText, 60);
-    return () => clearTimeout(timer);
-  }, [choosing]);
-
-  function write(next: string) {
-    // dónde ha quedado el cursor: lo que hay detrás de él no ha cambiado. El aviso del teléfono (onSelectionChange) puede llegar tarde
-    let same = 0;
-    while (same < Math.min(text.length, next.length) && text[text.length - 1 - same] === next[next.length - 1 - same]) same++;
-    setCaret(next.length - Math.min(same, Math.max(0, text.length - caret)));
-    setText(next);
-  }
-
-  function putGame(game: Game) {
-    if (!mention) return;
-    const next = putMention(text, mention.hash, caret, game.title);
-    if (next.text.length > MAX_POST) return setError(tr('No cabe: el texto tiene {n} caracteres como máximo.', { n: MAX_POST }));
-    setText(next.text);
-    setCaret(next.caret);
-    // cuando el texto nuevo ya está puesto
-    setTimeout(() => input.current?.setSelection?.(next.caret, next.caret), 50); // en la web no existe
-  }
+  const games = useMemo(() => {
+    const mine = new Set([playing, ...(favorites ?? [])]);
+    return [...gameById.values()]
+      .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.title.localeCompare(b.title))
+      .map((g) => ({ code: g.id, name: g.title }));
+  }, [gameById, playing, favorites]);
 
   async function choose() {
     tap();
@@ -138,12 +139,30 @@ export default function Publish() {
   async function cut(trim: Trim) {
     setTrimming(false);
     if (!image?.duration) return;
+    const side = image.compressed?.side;
     setPicking(true);
-    setImage(await trimVideo(image, cleanTrim(trim, image.duration)));
+    const next = await trimVideo(image, cleanTrim(trim, image.duration));
+    setImage(next);
     setPicking(false);
+    if (side) await compress(next, side); // ya se había comprimido: el trozo nuevo, al mismo tamaño
+  }
+
+  async function compress(media: PickedMedia, side: Side) {
+    const abort = new AbortController();
+    setCompressing(abort);
+    setError(null);
+    setImage({ ...media, compressed: undefined }); // el que hubiera se borra al empezar
+    try {
+      setImage(await compressVideo(media, side, abort.signal));
+      success();
+    } catch (e) {
+      if (!abort.signal.aborted) setError(friendlyError(e));
+    }
+    setCompressing(null);
   }
 
   function submit() {
+    if (tooHeavy) return;
     if (empty) return setError(tr('Escribe algo o añade una foto o un video.'));
     if (!online) return setError(OFFLINE_ERROR);
     Keyboard.dismiss();
@@ -160,12 +179,13 @@ export default function Publish() {
     setError(null);
     try {
       const [post] = await Promise.all([
-        publishPost(text, image, friend?.id, setStep, abort.signal),
+        publishPost(text, image, { friend: friend?.id, game: game?.id }, setStep, abort.signal),
         new Promise((resolve) => setTimeout(resolve, MIN_SHOWN)),
       ]);
       setText('');
       setImage(null);
       setFriend(null);
+      setGame(null);
       success();
       announcePublished(post);
       router.navigate('/');
@@ -181,12 +201,10 @@ export default function Publish() {
 
   const video = !!image?.video;
   const canTrim = canTrimVideos && video && (image?.duration ?? 0) > MIN_TRIM * 2;
-  const progress = !video || !step ? null
-    : step.step === 'shrink' ? tr('Preparando el video…') : tr('Subiendo el video: {n} %', { n: Math.round(step.done * 100) });
 
   const header = profile && (
-    <PostHeader author={profile} friend={friend} date={tr('ahora')} photo={!!image} online friendOnline={online && friend?.is_online}
-      onFriend={() => setTagging(true)}
+    <PostHeader author={profile} friend={friend} game={game} date={tr('ahora')} photo={!!image} online friendOnline={online && friend?.is_online}
+      onFriend={() => setTagging(true)} onGame={() => setChoosingGame(true)}
       beside={busy ? undefined : friend ? (
         <Pressy label={tr('Quitar a {name}', { name: friend.alias })} onPress={() => setFriend(null)}
           className={`h-7 w-7 items-center justify-center rounded-full ${image ? 'bg-black/50' : 'bg-white/10'}`}>
@@ -198,8 +216,23 @@ export default function Publish() {
           <UserPlus size={14} color="#fff" />
           <Text className="text-xs font-bold text-white" numberOfLines={1}>{tr('Etiquetar amigo')}</Text>
         </Pressy>
+      )}
+      besideGame={busy ? undefined : game ? (
+        // el círculo es pequeño, pero alrededor también se puede tocar; no separa el juego del nombre
+        <Pressy label={tr('Quitar el juego {game}', { game: game.title })} onPress={() => setGame(null)}
+          style={{ marginVertical: -7 }} className="h-7 w-7 items-center justify-center">
+          <View className={`h-4 w-4 items-center justify-center rounded-full ${image ? 'bg-black/50' : 'bg-white/10'}`}>
+            <X size={11} color="#fff" />
+          </View>
+        </Pressy>
+      ) : games.length > 0 && (
+        <Pressy label={tr('Etiquetar un juego')} onPress={() => { Keyboard.dismiss(); setChoosingGame(true); }}
+          className={`my-1 h-7 flex-row items-center gap-1.5 rounded-full px-2.5 ${image ? 'bg-black/50' : 'bg-white/10'}`}>
+          <Gamepad2 size={14} color="#fff" />
+          <Text className="text-xs font-bold text-white" numberOfLines={1}>{tr('Etiquetar juego')}</Text>
+        </Pressy>
       )}>
-      {image && !busy && (
+      {image && !busy && !compressing && (
         <Pressy label={video ? tr('Quitar el video') : tr('Quitar la foto')} onPress={() => setImage(null)}
           className="h-9 w-9 items-center justify-center rounded-full bg-black/50">
           <X size={20} color="#fff" />
@@ -212,8 +245,8 @@ export default function Publish() {
     <TabScene name="publish">
       <Background tint="#1b1f4b">
         <Header title={tr('Nueva publicación')} subtitle={tr('Así se verá en el muro')} right={(
-          <Pressy label={tr('Publicar')} disabled={busy || picking} onPress={submit}
-            className={`h-10 min-w-[112px] flex-row items-center justify-center gap-2 rounded-full bg-indigo-500 px-4 ${empty ? 'opacity-50' : ''}`}>
+          <Pressy label={tr('Publicar')} disabled={busy || working || tooHeavy} onPress={submit}
+            className={`h-10 min-w-[112px] flex-row items-center justify-center gap-2 rounded-full bg-indigo-500 px-4 ${empty || working || tooHeavy ? 'opacity-50' : ''}`}>
             <Send size={17} color="#fff" />
             <Text className="text-base font-bold text-white">{tr('Publicar')}</Text>
           </Pressy>
@@ -225,7 +258,7 @@ export default function Publish() {
             scrollEventThrottle={200} onScroll={checkVideos} onContentSizeChange={checkVideos}>
             {photosEnabled ? (
               <View className="mb-1">
-                <Pressable accessibilityRole="button" disabled={busy || picking} onPress={choose}
+                <Pressable accessibilityRole="button" disabled={busy || working} onPress={choose}
                   accessible={!video} accessibilityLabel={image ? tr('Cambiar la foto o el video') : tr('Añadir una foto o un video')}>
                   {image ? (
                     <>
@@ -234,7 +267,7 @@ export default function Publish() {
                       {!video && <PhotoEdges />}
                     </>
                   ) : (
-                    <View className="items-center justify-center gap-2 bg-indigo-500/10 pt-12" style={{ width: '100%', aspectRatio: 1.25 }}>
+                    <View className="items-center justify-center gap-2 bg-indigo-500/10 pt-16" style={{ width: '100%', aspectRatio: 1.25 }}>
                       <View className="h-16 w-16 items-center justify-center rounded-full bg-indigo-500/30">
                         {picking ? <ActivityIndicator color="#a5b4fc" /> : <ImagePlus size={30} color="#a5b4fc" />}
                       </View>
@@ -249,12 +282,12 @@ export default function Publish() {
                 </Pressable>
                 {/* mientras se elige o se publica no se reproduce: el teléfono necesita el decodificador para prepararlo */}
                 {image?.video && (
-                  <InlineVideo url={image.video} cover={image.uri} trim={image.trim} enabled={!busy && !picking}
+                  <InlineVideo url={image.compressed?.uri ?? image.video} cover={image.uri} trim={image.compressed ? undefined : image.trim} enabled={!busy && !working}
                     onOpen={() => { if (canTrim) setTrimming(true); }} openHint={canTrim ? tr('Mantén pulsado para recortarlo') : ''}>
                     <PhotoEdges />
                   </InlineVideo>
                 )}
-                {canTrim && !busy && !picking && (
+                {canTrim && !busy && !working && (
                   <View className="absolute bottom-3 left-3">
                     <Pressy label={tr('Recortar el video')} onPress={() => setTrimming(true)}>
                       <View className="h-9 flex-row items-center gap-2 rounded-full bg-black/60 px-3.5">
@@ -265,34 +298,24 @@ export default function Publish() {
                   </View>
                 )}
                 {image && picking && <Waiting />}
+                {compressing && <Compressing onCancel={() => compressing.abort()} />}
                 <PhotoTop shade={!!image}>{header}</PhotoTop>
               </View>
             ) : header}
+            {image?.video && <VideoWeight media={image} disabled={busy || working} onCompress={(side) => compress(image, side)} />}
 
-            <TextInput ref={input}
+            <TextInput
               // las mismas medidas que el texto de una publicación
               style={{
                 minHeight: 80, color: '#f1f5f9', fontSize: 16, lineHeight: 24,
                 paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, textAlignVertical: 'top',
               }}
               placeholder={tr('¿Qué quieres compartir?')} placeholderTextColor={colors.muted}
-              onSelectionChange={(e) => setCaret(e.nativeEvent.selection.end)}
-              onFocus={() => { clearTimeout(leaving.current); setWriting(true); }}
-              // al tocar un juego de la lista se puede perder el foco: que siga ahí hasta que se elija
-              onBlur={() => { leaving.current = setTimeout(() => setWriting(false), 300); }}
-              value={text} onChangeText={write} multiline scrollEnabled={false} maxLength={MAX_POST} editable={!busy}
+              value={text} onChangeText={setText} multiline scrollEnabled={false} maxLength={MAX_POST} editable={!busy}
               onContentSizeChange={() => keyboard && showText()} />
-            <View className="flex-row justify-between gap-3 px-4 pt-1">
-              <Text className="shrink text-xs text-slate-500" numberOfLines={1}>{tr('Escribe # para mencionar un juego')}</Text>
-              <Text className="text-xs text-slate-500">{text.length}/{MAX_POST}</Text>
-            </View>
+            <Text className="px-4 pt-1 text-right text-xs text-slate-500">{text.length}/{MAX_POST}</Text>
             <Separator />
           </ScrollView>
-          {mention && (
-            <View style={{ marginBottom: keyboard ? 0 : tabSpace }}>
-              <GameSuggestions query={mention.query} first={myGames} onPick={putGame} />
-            </View>
-          )}
         </KeyboardAvoidingView>
       </Background>
       {trimming && image?.video && canTrim && (
@@ -300,7 +323,9 @@ export default function Publish() {
           onDone={cut} onClose={() => setTrimming(false)} />
       )}
       {tagging && <TagSheet onPick={setFriend} onClose={() => setTagging(false)} />}
-      <Publishing visible={busy} rules={asking ? { onAccept: publish, onCancel: () => setAsking(false) } : undefined} detail={progress} onCancel={video ? () => cancel.current?.abort() : undefined} />
+      <PickerSheet visible={choosingGame} title={tr('Etiquetar un juego')} options={games} selected={game?.id ?? ''}
+        onSelect={(id) => setGame(gameById.get(id) ?? null)} onClose={() => setChoosingGame(false)} />
+      <Publishing visible={busy} rules={asking ? { onAccept: publish, onCancel: () => setAsking(false) } : undefined} step={video ? step ?? { step: 'shrink' } : undefined} onCancel={video ? () => cancel.current?.abort() : undefined} />
     </TabScene>
   );
 }

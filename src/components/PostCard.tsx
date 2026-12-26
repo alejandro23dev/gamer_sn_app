@@ -29,7 +29,7 @@ import { friendlyError } from '@/lib/errors';
 import { FONT } from '@/lib/font';
 import { tr } from '@/lib/i18n';
 import { POST_REPORT_REASONS, blockUser, reportPost } from '@/lib/moderation';
-import { deletePost, sharePost, type Post, type PostAuthor } from '@/lib/posts';
+import { deletePost, sharePost, type Post, type PostAuthor, type PostGame } from '@/lib/posts';
 import { useWindow } from '@/lib/windows';
 
 /** El corazón con Me gusta */
@@ -37,10 +37,10 @@ const LIKE = '#fff';
 /** Tamaño de los iconos de abajo */
 const ICON = 27;
 const GREY = '#cbd5e1';
-/** El sitio de las cuentas (Me gusta y comentarios). Es siempre el mismo, haya o no número: los iconos nunca se mueven */
-const COUNT = 34;
+/** El sitio de las cuentas (Me gusta y comentarios). Hasta 99 es siempre el mismo, haya o no número: los iconos no se mueven. Con más, crece */
+const COUNT = 20;
 
-/** 999, 1.2K, 15K, 2M: para que quepa siempre en COUNT */
+/** 999, 1.2K, 15K, 2M: para que ocupe poco */
 function short(n: number) {
   if (n < 1000) return String(n);
   const [value, unit] = n < 999_500 ? [n / 1000, 'K'] : [n / 1_000_000, 'M'];
@@ -98,22 +98,30 @@ const AVATAR = 44;
 const DUO = 29;
 
 /** Quién publica. Con foto va dentro de ella, arriba; la sombra deja leer las letras sobre cualquier foto. `children`: el botón de la derecha */
-export function PostHeader({ author, friend, date, photo, online, friendOnline, onAuthor, onFriend, beside, children }: {
+export function PostHeader({ author, friend, game, date, photo, online, friendOnline, onAuthor, onFriend, onGame, beside, besideGame, children }: {
   author: PostAuthor;
   /** el amigo etiquetado: «Ana y Neo», con los dos avatares en el sitio de uno */
   friend?: PostAuthor | null;
+  /** el juego etiquetado: «Clip de Rocket League», debajo del nombre */
+  game?: PostGame | null;
   date: string;
   photo: boolean;
   online?: boolean;
   friendOnline?: boolean;
   onAuthor?: () => void;
   onFriend?: () => void;
+  onGame?: () => void;
   /** al lado del nombre */
   beside?: ReactNode;
+  /** al lado del juego o, si no hay, en su sitio */
+  besideGame?: ReactNode;
   children?: ReactNode;
 }) {
   const shadow = photo ? styles.shadow : undefined;
-  const name = (who: PostAuthor) => <Text className="text-base font-black text-white" numberOfLines={1} style={shadow}>{who.alias}</Text>;
+  // con juego, el nombre deja menos sitio debajo: van pegados
+  const name = (who: PostAuthor) => (
+    <Text className={`text-base font-black text-white ${game ? 'leading-[18px]' : ''}`} numberOfLines={1} style={shadow}>{who.alias}</Text>
+  );
   return (
     <View className="flex-row items-center gap-3 px-4 pb-3" style={{ paddingTop: photo ? 16 : 0 }} pointerEvents="box-none">
       {friend ? (
@@ -136,7 +144,7 @@ export function PostHeader({ author, friend, date, photo, online, friendOnline, 
           {friend ? (
             <>
               <Pressy style={{ flexShrink: 1 }} label={author.alias} disabled={!onAuthor} onPress={onAuthor}>{name(author)}</Pressy>
-              <Text className={`text-base ${photo ? 'text-white' : 'text-slate-300'}`} style={shadow}>{tr('y')}</Text>
+              <Text className={`text-base ${game ? 'leading-[18px]' : ''} ${photo ? 'text-white' : 'text-slate-300'}`} style={shadow}>{tr('y')}</Text>
               <Pressy style={{ flexShrink: 1 }} label={friend.alias} disabled={!onFriend} onPress={onFriend}>{name(friend)}</Pressy>
             </>
           ) : (
@@ -147,6 +155,18 @@ export function PostHeader({ author, friend, date, photo, online, friendOnline, 
           )}
           {beside}
         </View>
+        {(game || besideGame) && (
+          <View className="flex-row items-center gap-1.5" pointerEvents="box-none">
+            {game && (
+              <Pressy style={{ flexShrink: 1 }} label={tr('Clip de {game}', { game: game.title })} disabled={!onGame} onPress={onGame}>
+                <Text className={`text-[11px] font-semibold leading-[14px] ${photo ? 'text-white' : 'text-slate-300'}`} numberOfLines={1} style={shadow}>
+                  {tr('Clip de {game}', { game: game.title })}
+                </Text>
+              </Pressy>
+            )}
+            {besideGame}
+          </View>
+        )}
         <View pointerEvents="none">
           <Text className={`text-xs ${photo ? 'text-white' : 'text-slate-500'}`} style={shadow}>{date}</Text>
         </View>
@@ -312,9 +332,10 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
   }
 
   const photo = post.image_url;
-  const { friend } = post;
+  const { friend, game } = post;
   const header = (
-    <PostHeader author={post.author} friend={friend} date={ago(post.created_at)} photo={!!photo} online={online} friendOnline={friendOnline}
+    <PostHeader author={post.author} friend={friend} game={game} date={ago(post.created_at)} photo={!!photo} online={online} friendOnline={friendOnline}
+      onGame={() => router.push(`/game/${game?.id}`)}
       onFriend={() => router.push(friend?.id === me ? '/profile' : `/player/${friend?.id}`)}
       onAuthor={inProfile ? undefined : () => router.push(post.mine ? '/profile' : `/player/${post.author.id}`)}>
       <Pressy label={tr('Más opciones')} onPress={() => setMenu(true)}
@@ -334,7 +355,7 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
       {photo ? <PostImage url={photo} video={post.video_url}>{header}</PostImage> : header}
       {!!post.content && (detail ? text : <Pressy label={post.content} onPress={open}>{text}</Pressy>)}
 
-      {/* los tres botones, a la izquierda y siempre en el mismo sitio: sus cuentas tienen un ancho fijo */}
+      {/* los tres botones, a la izquierda y juntos: sus cuentas tienen un ancho mínimo (COUNT) */}
       <View className="flex-row items-center px-3 pt-1.5">
         <LikeButton post={post} onLike={onLike} onHold={() => setLikers(true)} />
         <Action label={tr('Comentar')} onPress={detail ? undefined : open}>
@@ -383,7 +404,7 @@ const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
   edge: { position: 'absolute', left: 0, right: 0, height: 36 },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
-  count: { width: COUNT, marginLeft: 5 },
+  count: { minWidth: COUNT, marginLeft: 4 },
   number: { color: '#fff', fontFamily: FONT, fontSize: 14, lineHeight: 27, fontWeight: '700' },
   shadow: { textShadowColor: '#000000b3', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 4 },
 });
