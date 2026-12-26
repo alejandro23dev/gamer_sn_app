@@ -685,11 +685,15 @@ sale en la consola de desarrollo con el prefijo `[error]`.
 
 ## Obligar a actualizar
 
-1. Sube `version` en `app.json`, compila y publica en la tienda.
-2. Cuando ya esté disponible, pon ese número en el panel, **Versiones** (tabla `app_versions`).
+Desde la 1.0.14 es automático: sube `version` en `app.json`, compila y publica en la tienda. La app le pregunta a la tienda al abrirse y al volver a ella
+(como mucho, una vez por hora) y, si hay una versión más nueva, enseña un aviso que no se puede cerrar, con un botón a la tienda (`src/lib/store.ts`).
 
-Las versiones anteriores verán un aviso que no se puede cerrar, con un botón a la tienda.
-Solo avisan las compilaciones que ya incluyen esta función.
+- **iPhone:** compara `version` con la de la App Store. No avisa si la nueva pide un iOS más nuevo que el del teléfono.
+- **Android:** compara el `versionCode` con el de Google Play (`modules/store-update`). Solo avisa si la app se instaló desde Google Play.
+- La tienda puede tardar unas horas en dar la versión nueva. En desarrollo no se pregunta.
+
+Las versiones anteriores a la 1.0.14 no lo saben hacer: para ellas, cuando la nueva ya esté disponible, pon ese número en el panel, **Versiones**
+(tabla `app_versions`). También sirve para obligar a todas sin esperar a la tienda.
 
 ## Paso de juegos a salas
 

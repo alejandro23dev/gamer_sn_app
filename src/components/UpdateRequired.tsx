@@ -1,4 +1,4 @@
-// Aviso que no se puede cerrar: esta versión ya no sirve y hay que actualizar desde la tienda.
+// Aviso que no se puede cerrar: hay una versión más nueva y hay que actualizar desde la tienda (hooks/useRequiredUpdate.ts).
 // Va por encima de la app, que se ve desenfocada detrás.
 import { BlurView } from 'expo-blur';
 import { Download } from 'lucide-react-native';
