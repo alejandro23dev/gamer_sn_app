@@ -8,7 +8,6 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { unwrap } from './api';
 import { UploadError } from './errors';
-import { newId } from './id';
 import { queueLike, withPendingLike } from './likes';
 import { checkSessionError } from './session';
 import { supabase } from './supabase';
@@ -262,34 +261,70 @@ export async function removeImage(url: string) {
 /** Por dónde va la publicación de un video, de 0 a 1. `done`: lo que ya está subido; `next`: lo que lo estará al acabar el trozo que está en camino */
 export type PublishStep = { step: 'shrink' } | { step: 'upload'; done: number; next: number };
 
+/** Lo que ya está hecho de una publicación: al reintentarla se sigue desde aquí (publishing.ts) */
+export type PostProgress = {
+  /** el suyo desde el principio: si se perdió la respuesta, repetirla con el mismo no la duplica */
+  id: string;
+  /** el video, ya preparado en el teléfono */
+  file?: string;
+  /** la foto (o la portada) y el video, ya en el hosting */
+  image?: string;
+  video?: string;
+  /** cuándo se subió `image` */
+  at?: number;
+  /** se mandó y no se sabe si llegó: puede que ya esté publicada */
+  sent?: boolean;
+};
+
+/** Hasta cuándo se puede contar con lo que se subió. El hosting borra lo que lleva un día sin publicarse (cleanup.php) */
+const UPLOADED_FOR = 12 * 3600_000;
+
 /**
- * Publica, con un amigo y un juego etiquetados si se quiere (`friend` y `game`, sus id). Con foto o video, primero los sube; si la publicación falla de verdad o se cancela (`signal`), los quita del hosting
+ * Publica, con un amigo y un juego etiquetados si se quiere (`friend` y `game`, sus id). Con foto o video, primero los sube. `save` recibe
+ * cada paso que se completa. Si falla no quita nada del hosting: es para el siguiente intento
  */
-export async function publishPost(content: string, media: PickedMedia | null, { friend, game }: { friend?: string; game?: string } = {}, onStep?: (step: PublishStep) => void, signal?: AbortSignal) {
-  let image: string | null = null;
-  let video: string | null = null;
-  try {
-    if (media?.video) {
-      onStep?.({ step: 'shrink' });
-      const file = await readyVideo(media, signal);
-      onStep?.({ step: 'upload', done: 0, next: 0 });
+export async function publishPost(content: string, media: PickedMedia | null, { friend, game }: { friend?: string; game?: string }, progress: PostProgress,
+  save: (change: Partial<PostProgress>) => void, onStep: (step: PublishStep) => void, signal: AbortSignal) {
+  let { file, image, video } = progress;
+  if (Date.now() - (progress.at ?? 0) > UPLOADED_FOR) image = video = undefined;
+  if (media?.video && !video) {
+    if (!file || !new File(file).exists) {
+      onStep({ step: 'shrink' });
+      file = await readyVideo(media, signal);
+      image = undefined; // lo que hubiera subido era de otro archivo: no se pueden mezclar
+      save({ file, image });
+    }
+    onStep({ step: 'upload', done: 0, next: 0 });
+    if (!image) {
       image = await uploadImage(media, signal);
-      video = await uploadVideo(file, image, (done, next) => onStep?.({ step: 'upload', done, next }), signal);
-    } else if (media) image = await uploadImage(media, signal);
-    signal?.throwIfAborted(); // se canceló con todo ya subido
-  } catch (e) {
-    if (image) await removeImage(image);
-    throw e;
+      save({ image, at: Date.now() });
+    }
+    try {
+      video = await uploadVideo(file, image, (done, next) => onStep({ step: 'upload', done, next }), signal);
+    } catch (e) {
+      // el hosting no lo ha admitido: la próxima vez, desde el principio
+      if (e instanceof UploadError) {
+        save({ image: undefined });
+        removeImage(image);
+      }
+      throw e;
+    }
+    save({ video });
+  } else if (media && !image) {
+    image = await uploadImage(media, signal);
+    save({ image, at: Date.now() });
   }
+  signal.throwIfAborted(); // se paró con todo ya subido
+  save({ sent: true });
   try {
     // p_video, p_friend y p_game solo si hay: sin ellos, vale también con un db.sql anterior
     return await call<Post>(supabase.rpc('create_post', {
-      p_id: newId(), p_content: content.trim(), p_image: image, ...(video ? { p_video: video } : null), ...(friend ? { p_friend: friend } : null),
+      p_id: progress.id, p_content: content.trim(), p_image: image ?? null, ...(video ? { p_video: video } : null), ...(friend ? { p_friend: friend } : null),
       ...(game ? { p_game: game } : null),
     }));
   } catch (e) {
-    // sin `code` es un fallo de conexión: puede que sí se publicara, y entonces la foto no se toca
-    if (image && (e as { code?: string }).code) await removeImage(image);
+    // sin `code` es un fallo de conexión: puede que sí se publicara
+    if ((e as { code?: string }).code) save({ sent: false });
     throw e;
   }
 }

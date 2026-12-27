@@ -1,12 +1,14 @@
 // Eventos: un jugador programa una partida a un juego e invita a sus amigos, que la aceptan o la rechazan. Quien manda es
 // el servidor (db.sql, sección EVENTOS): aquí están los colores, las llamadas y cómo se escriben las fechas.
 import { unwrap } from './api';
+import { ago } from './dates';
 import { locale, tr } from './i18n';
 import { supabase } from './supabase';
 import type { Game, Player } from './types';
 
 /** Dónde se guarda la lista en el teléfono */
 export const EVENTS = 'event-list';
+export const HISTORY = 'event-history';
 /** Lo que cuesta crear un evento mientras no llega el precio del servidor (gp_rules, fila 'event') */
 export const EVENT_PRICE = 100;
 
@@ -58,6 +60,15 @@ export function eventList(value: unknown): EventList {
   return { price, events: events.map(fix), others: others.map(fix) };
 }
 
+/** El historial: los que organizaste y a los que fuiste, del más reciente al más antiguo. Se guardan 90 días y ya no se pueden cambiar */
+export const pastEvents = async () => unwrap(await supabase.rpc('past_events')) as GameEvent[];
+
+/** El historial, con los que acaban de empezar y aún no estaban en él */
+export function withStarted(history: GameEvent[], events: GameEvent[]) {
+  const now = events.filter((e) => hasStarted(e) && (e.status === 'owner' || e.status === 'accepted') && !history.some((h) => h.id === e.id));
+  return [...now, ...history].sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
+}
+
 export type EventInput = { title: string; color: string; startsAt: Date; game: string };
 
 const params = (id: string, event: EventInput) => ({
@@ -100,9 +111,10 @@ export function eventDate(value: string | Date) {
 /** «21:00» o «9:00 PM», según el teléfono */
 export const eventTime = (date: Date) => date.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
 
-/** «Empieza en 3 días», «Empieza en 5 h», «Ya empezó» */
+/** «Empieza en 3 días», «Empieza en 5 h», «Ya empezó» y, desde el día siguiente, «ayer», «hace 3 días»… */
 export function countdown(value: string, now = Date.now()) {
   const minutes = Math.round((Date.parse(value) - now) / 60000);
+  if (minutes <= -24 * 60) return ago(value, now);
   if (minutes <= 0) return tr('Ya empezó');
   if (minutes < 60) return tr('Empieza en {n} min', { n: minutes });
   const hours = Math.round(minutes / 60);

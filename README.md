@@ -383,17 +383,19 @@ El muro de *Inicio* enseña las publicaciones de los jugadores (texto y, si quie
 cómo funciona y cómo se ajusta está en [algortimo_publicaciones.txt](algortimo_publicaciones.txt).
 
 Se publica desde el botón del centro de la barra (`src/app/(tabs)/publish.tsx`), sobre una vista previa con la misma forma que
-tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y el texto se escribe debajo. Mientras se publica, una ventana
-(`src/components/Publishing.tsx`) tapa la pantalla, con una barra de progreso si es un video. El muro se recarga tirando hacia abajo, con el mismo
-triángulo (`PlayLoader.tsx`, `PullToRefresh.tsx`). Las tuyas están también en *Perfil*.
+tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y el texto se escribe debajo. El muro se recarga tirando hacia abajo, con el mismo
+triángulo (`PlayLoader.tsx`, `PullToRefresh.tsx`). Las tuyas están también en *Perfil*. Con foto o video, el texto ocupa una sola línea: si no cabe sale «más» y al tocarlo se ve entero.
 
 **Las fotos no ocupan espacio en Supabase.** La app reduce la foto en el teléfono (1600 px, JPG) y la manda a tu hosting
 ([hosting/](hosting/)), que comprueba la sesión con Supabase, la vuelve a dibujar y guarda el archivo. En la base de datos
 (tabla `posts`) solo queda su dirección, y solo se acepta una que cuelgue de `post_image_prefix()` y de la carpeta de quien
 publica.
 
-**Normas al publicar.** Cada vez que se toca *Publicar* salen las normas (`src/components/PublishRules.tsx`) y hay que aceptarlas; el botón
-*Sí, estoy de acuerdo* tarda 5 segundos en poder tocarse (`SECONDS`).
+**Publicar por detrás.** Al tocar *Publicar* se puede seguir usando la app (`src/lib/publishing.ts`). Encima de la barra de pestañas sale por dónde
+va (`PublishBar.tsx`), con un botón para detenerla. Si falla o se detiene, salen *Reintentar*, *Editar* (vuelve a la pantalla de publicar) y *Descartar*.
+Al reintentar sigue por donde iba: no se vuelve a comprimir ni a subir lo que ya está, y no se duplica aunque se perdiera la respuesta. Al terminar baja una alerta
+con la portada (`PublishedAlert.tsx`), en cualquier pantalla. Va de una en una. Si la app se cierra a medias, al volver a abrirla sigue
+ahí para reintentarla; al salir de la cuenta se descarta. Con la app en segundo plano el sistema puede pausar la subida: al volver, continúa o sale *Reintentar*.
 
 **Juego etiquetado.** En *Publicar*, debajo de tu nombre, *Etiquetar juego* abre la lista de juegos (primero, al que juegas y tus
 favoritos). Se etiqueta uno: sale debajo del nombre como «Clip de Rocket League» y al tocarlo abre el juego. Se guarda en `posts.game_id`; si
@@ -407,8 +409,8 @@ sois amigos (`create_post`, tabla `post_tags`) y le manda un aviso (`notify_tag`
 ejecutar [db.sql](database/db.sql).
 
 **Videos.** Uno por publicación, de hasta 60 segundos (`src/lib/video.ts`). El teléfono lo deja a 720p en H.264 antes de subirlo (unos
-20 MB por minuto): en iOS lo hace el selector y en Android un módulo propio, [modules/video-shrink](modules/video-shrink), que también **recorta** en
-los dos (`VideoTrimmer.tsx`; con más de 60 segundos el recorte se abre solo). En Android usa la
+20 MB por minuto), o al tamaño que se elija al comprimirlo, hasta 1080p. Lo hace un módulo propio, [modules/video-shrink](modules/video-shrink), que también lo **recorta**
+(`VideoTrimmer.tsx`; con más de 60 segundos el recorte se abre solo). En Android usa la
 misma versión de Media3 que `expo-video` (**al subir de SDK, cámbiala en su `build.gradle`**). La app saca una portada, la sube como una foto
 y manda el video a `upload-video.php` en trozos de 2 MB: no depende del tope de subida de PHP y, si se corta, sigue por donde iba. El
 hosting comprueba que es un video, le quita la ubicación y lo guarda con el nombre de su portada (`.mp4` en vez de `.jpg`), así que quien
@@ -419,8 +421,8 @@ también suenan hasta cerrar la app. Un toque lo para o lo sigue; dejándolo pul
 pantalla completa, con sonido y por donde iba (`VideoViewer.tsx`); uno apaisado se puede girar, para verlo con el teléfono tumbado. Las
 versiones de la app sin videos enseñan la portada como una foto. En la web no se pueden elegir videos.
 
-**Lo que pesan.** Al elegir un video se ve debajo cuánto pesa (`VideoWeight.tsx`): en blanco hasta 20 MB, en amarillo hasta 40 y en rojo si pasa.
-Solo se publican los ligeros (en blanco): con los demás el botón *Publicar* está desactivado hasta comprimirlos ahí mismo, a 720p, 540p o 360p, o
+**Lo que pesan.** Al elegir un video se ve debajo cuánto pesa (`VideoWeight.tsx`): en blanco hasta 40 MB, en amarillo hasta 60 y en rojo si pasa.
+Solo se publican los ligeros (en blanco): con los demás el botón *Publicar* está desactivado hasta comprimirlos ahí mismo, a 1080p (si el original los tiene), 720p, 540p o 360p, o
 recortarlos. Los límites y los tamaños están en `src/lib/videoSize.ts`; la calidad se calcula para que el resultado siempre quede ligero.
 
 **Que arranquen enseguida.** Mientras se ve un video, los dos siguientes ya están cargando su principio en pausa (`src/lib/videoPool.ts`), y
@@ -433,6 +435,13 @@ esperan solo traen 4 segundos, y no empiezan hasta que el que se ve tiene 8 de s
 segundos antes de seguir (solo en Android; iOS lo decide él). Todo se ajusta arriba de `src/lib/videoPool.ts`. En Android lo descargado queda
 en la caché del teléfono; en iOS no se usa, porque la de `expo-video` descarga el archivo hasta el final. El hosting tiene que admitir
 peticiones parciales (`Range`). Si la conexión es más lenta que el propio video, se parará igual: para eso haría falta guardarlo en varias calidades.
+
+**Contenido por adelantado.** Cada 8 horas, más o menos, una tarea en segundo plano (`src/lib/preloadTask.ts`, con `expo-background-task`) descarga 5 clips
+y 10 publicaciones en la caché del teléfono (`src/lib/preload.ts`; hasta que los videos pasan de 80 MB). Al abrir la app salen los primeros, sin esperar, y también sin conexión. La descarga
+anterior se borra al hacer la siguiente o, si se abre la app antes, al cumplir 8 horas. Con datos móviles no se traen los videos. El momento lo decide el sistema: 8 horas
+es lo mínimo entre una y otra, iOS puede tardar bastante más (y no lo hace si se cierra la app deslizándola) y en Expo Go no funciona. Para probarla en una
+compilación de desarrollo está `BackgroundTask.triggerTaskWorkerForTestingAsync()`. Como es código nativo, hace falta una versión nueva de la app. La tarea se
+define en `index.js`, que es la entrada de la app.
 
 **Clips.** La app se abre aquí. La pestaña está junto a Inicio (`src/app/(tabs)/index.tsx` y `Clip.tsx`; el muro es `home.tsx`) y enseña los videos de todas las
 publicaciones, uno por pantalla y con sonido. Se pasa de uno a otro deslizando, un toque lo para, dos dan Me gusta y los comentarios salen en una ventana. Al
@@ -568,7 +577,8 @@ los invitados).
   sin los invitados; solo para mirar, para ir hay que pedir invitación. A quien no es PRO le sale con candado.
 - **Juego retirado:** si se elimina del catálogo, el evento sigue sin juego y el organizador elige otro al
   editarlo.
-- **Caducidad:** dejan de verse un día después de empezar y se borran a los dos días.
+- **Historial:** al empezar pasan a la pestaña *Historial* (`past_events`), donde los ven el organizador y quienes aceptaron. Ya no se pueden editar,
+  cancelar ni cambiar los invitados. Se borran a los 90 días. **Hay que ejecutar `database/db.sql` antes de publicar la app con historial.**
 
 Está en la sección *EVENTOS* de [db.sql](database/db.sql) y en [src/lib/events.ts](src/lib/events.ts).
 

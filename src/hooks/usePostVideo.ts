@@ -6,6 +6,7 @@ import { useVideoPlayer, type VideoPlayer } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 
 import { videoSource } from '@/lib/adVideo';
+import { forgetLocal } from '@/lib/preload';
 import type { Trim } from '@/lib/trim';
 import { STARTING, STEADY, TICK, holdPlayer, sourceOf, videoPlayer } from '@/lib/videoPool';
 
@@ -154,6 +155,7 @@ function usePlayback(player: VideoPlayer, url: string, { playing: asked, muted, 
     // Primero puede ser un corte: se espera un poco y se pide otra vez. Si vuelve a fallar, se descarga
     // entero, que iOS solo reproduce desde internet si el servidor sabe enviarlo a trozos
     const first = tries.current++ === 0;
+    forgetLocal(url); // si se leía del teléfono, el archivo ya no está o está mal
     const at = resumeAt(url, range.current);
     setLoading(true); // para quien lo mira sigue cargando
     try {

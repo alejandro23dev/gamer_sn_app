@@ -1,7 +1,7 @@
 // Elegir una foto o un video de la galería, y dejar el video listo para subirlo: con su portada, a 720p y en H.264, que se ve en
-// cualquier teléfono. En iOS lo deja así el propio selector y en Android nuestro módulo modules/video-shrink, que en los dos lo recorta y lo
-// comprime más si hace falta (videoSize.ts).
-import { File } from 'expo-file-system';
+// cualquier teléfono, o al tamaño que elija quien lo publica, hasta 1080p (videoSize.ts). Lo hace nuestro módulo modules/video-shrink, que también lo
+// recorta. En iOS el selector lo entrega ya en H.264, a 1080p como mucho.
+import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { createVideoPlayer, type VideoPlayer } from 'expo-video';
@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import VideoShrink from '../../modules/video-shrink';
 import { UploadError } from './errors';
 import { cropOf, type Frame } from './frame';
+import { newId } from './id';
 import type { Trim } from './trim';
 import { plan, type Side } from './videoSize';
 import { openWindow } from './windows';
@@ -24,6 +25,8 @@ export type PickedMedia = PickedImage & {
   trim?: Trim;
   /** la parte de la imagen que se publica, si no es entera. La portada ya viene cortada así */
   frame?: Frame;
+  /** el lado corto del video original, en píxeles. Sin él, no se sabe */
+  short?: number;
   /** lo que pesa el video entero, en bytes */
   size?: number;
   /** el video ya recortado y comprimido, si se ha pedido: es lo que se sube. `video` sigue siendo el original */
@@ -95,7 +98,8 @@ export async function pickMedia(): Promise<PickedMedia | null> {
     // en la web no se puede sacar la portada
     mediaTypes: Platform.OS === 'web' ? ['images'] : ['images', 'videos'],
     allowsMultipleSelection: false, exif: false,
-    videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
+    // donde no se puede comprimir después (Expo Go), ya a su tamaño
+    videoExportPreset: VideoShrink ? ImagePicker.VideoExportPreset.H264_1920x1080 : ImagePicker.VideoExportPreset.H264_1280x720,
   }).catch((e) => {
     if (__DEV__) console.warn('[galería]', e);
     throw new UploadError('unreadable');
@@ -114,7 +118,7 @@ export async function pickMedia(): Promise<PickedMedia | null> {
   }
   // si es demasiado largo, de entrada se queda el principio: publish.tsx abre enseguida el recorte
   const trim = cover.duration > MAX_VIDEO_SECONDS + MARGIN ? { start: 0, end: MAX_VIDEO_SECONDS } : undefined;
-  return { ...cover, video: asset.uri, trim, size: asset.fileSize || new File(asset.uri).size || undefined };
+  return { ...cover, video: asset.uri, trim, short: Math.min(asset.width, asset.height) || undefined, size: asset.fileSize || new File(asset.uri).size || undefined };
 }
 
 /** Se queda solo con ese trozo (undefined: entero). La portada sale de él */
@@ -140,23 +144,75 @@ export async function frameVideo(picked: PickedMedia, frame?: Frame): Promise<Pi
   }
 }
 
-/** Pasa el video original por nuestro módulo. Lo que devolvió la vez anterior se borra */
-async function convert({ video, trim, frame }: PickedMedia, side: number, bitrate: number, signal?: AbortSignal) {
+/** Los videos ya preparados. Aparte de la carpeta del módulo, que borra lo anterior cada vez: mientras uno se sube se puede preparar otro */
+const readyFolder = () => new Directory(Paths.cache, 'videos-ready');
+
+/** Borra uno de los preparados, si lo es: el original no se toca */
+export function dropVideo(uri?: string) {
+  if (!uri?.includes('/videos-ready/')) return;
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch (e) {
+    if (__DEV__) console.warn('[video] no se pudo borrar:', e);
+  }
+}
+
+/** Al abrir la app: borra los que se quedaron de la vez anterior, salvo `keep` */
+export function sweepVideos(keep: (string | undefined)[]) {
+  if (Platform.OS === 'web') return;
+  const names = keep.map((uri) => uri?.split('/').pop());
+  try {
+    const folder = readyFolder();
+    if (folder.exists) folder.list().forEach((file) => { if (!names.includes(file.name)) file.delete(); });
+  } catch (e) {
+    if (__DEV__) console.warn('[video] no se pudo limpiar:', e);
+  }
+}
+
+let last: Promise<unknown> = Promise.resolve();
+
+/** El módulo hace un video cada vez, y empezar otro cancela el que esté en marcha: cada uno espera su turno */
+function inTurn<T>(work: () => Promise<T>, signal: AbortSignal) {
+  const job = last.then(() => {
+    signal.throwIfAborted();
+    return work();
+  });
+  last = job.catch(() => {});
+  // si se cancela, no hace falta esperar a que acaben los de delante
+  return new Promise<T>((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new UploadError('compress_failed')));
+    job.then(resolve, reject);
+  });
+}
+
+/** Pasa el video original por nuestro módulo. Lo que devuelve hay que borrarlo cuando ya no haga falta (dropVideo) */
+const convert = (media: PickedMedia, side: number, bitrate: number, signal: AbortSignal) => inTurn(async () => {
+  const made = new File(await shrink(media, side, bitrate, signal));
+  const folder = readyFolder();
+  folder.create({ idempotent: true, intermediates: true });
+  const file = new File(folder, `${newId()}.mp4`);
+  await made.move(file);
+  // se canceló en el último momento: nadie lo está esperando
+  if (signal.aborted) dropVideo(file.uri);
+  return file.uri;
+}, signal);
+
+async function shrink({ video, trim, frame }: PickedMedia, side: number, bitrate: number, signal: AbortSignal) {
   if (!VideoShrink || !video) throw new UploadError('compress_failed');
-  signal?.throwIfAborted();
   const cancel = () => { VideoShrink?.cancelAsync().catch(() => {}); };
-  signal?.addEventListener('abort', cancel);
+  signal.addEventListener('abort', cancel);
   try {
     const times = [trim?.start ?? 0, trim?.end ?? 0] as const;
     if (!frame) return await VideoShrink.shrinkAsync(video, side, bitrate, ...times);
     const { x, y, width, height } = cropOf(frame);
     return await VideoShrink.shrinkAsync(video, side, bitrate, ...times, [x, y, width, height]);
   } catch (e) {
-    signal?.throwIfAborted();
+    signal.throwIfAborted();
     if (__DEV__) console.warn('[video] no se pudo comprimir:', e);
     throw new UploadError('compress_failed');
   } finally {
-    signal?.removeEventListener('abort', cancel);
+    signal.removeEventListener('abort', cancel);
   }
 }
 
@@ -169,15 +225,14 @@ export async function compressVideo(media: PickedMedia, side: Side, signal: Abor
 }
 
 /** El archivo que se sube. Si no se ha comprimido a mano, se deja a 720p en H.264, sin que pese más; si el teléfono no puede, el original */
-export async function readyVideo(media: PickedMedia, signal?: AbortSignal) {
-  signal?.throwIfAborted();
-  if (media.compressed) return media.compressed.uri;
-  // en iOS ya viene comprimido del selector
-  if (!media.trim && !media.frame && (!VideoShrink || Platform.OS === 'ios')) return media.video!;
+export async function readyVideo(media: PickedMedia, signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (media.compressed && new File(media.compressed.uri).exists) return media.compressed.uri;
+  if (!media.trim && !media.frame && !VideoShrink) return media.video!;
   try {
     return await convert(media, 720, plan(media, 720).bitrate, signal);
   } catch (e) {
-    if (signal?.aborted || media.trim || media.frame) throw e; // entero no es lo que se quería publicar
+    if (signal.aborted || media.trim || media.frame) throw e; // entero no es lo que se quería publicar
     return media.video!;
   }
 }

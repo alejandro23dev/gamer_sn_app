@@ -1,5 +1,6 @@
 // Publicar: la publicación se escribe sobre ella misma, con la forma que tendrá en el muro. Se toca el hueco de arriba
 // para elegir una foto o un video (uno, y no es obligatorio) y el texto va debajo. Lo que esté a medias sigue ahí al cambiar de pestaña.
+// Al tocar Publicar se va por detrás (lib/publishing.ts) y esta pantalla queda libre.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { Gamepad2, ImagePlus, Scissors, Send, Smartphone, UserPlus, X } from 'lucide-react-native';
@@ -11,7 +12,6 @@ import { InlineVideo } from '@/components/InlineVideo';
 import { allowPhotos } from '@/components/Permissions';
 import { PhotoEdges, PhotoTop, PostHeader, Separator, photoRatio, videoRatio } from '@/components/PostCard';
 import { PlayLoader } from '@/components/PlayLoader';
-import { Publishing } from '@/components/Publishing';
 import { PickerSheet } from '@/components/Sheet';
 import { TagSheet } from '@/components/TagSheet';
 import { Text, TextInput } from '@/components/Text';
@@ -27,17 +27,13 @@ import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import { frameStyle, isClip, type Frame } from '@/lib/frame';
 import { success, tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
-import { MAX_POST, photosEnabled, publishPost, type PostGame, type PublishStep } from '@/lib/posts';
-import { announcePublished } from '@/lib/postsLive';
-import { checkSessionError } from '@/lib/session';
+import { MAX_POST, photosEnabled, type PostGame } from '@/lib/posts';
+import { onReturned, releaseVideo, returnedDraft, startPublishing, usePublishing, type Draft } from '@/lib/publishing';
 import { colors } from '@/lib/theme';
 import type { Player } from '@/lib/types';
 import { MIN_TRIM, cleanTrim, type Trim } from '@/lib/trim';
 import { MAX_VIDEO_SECONDS, canFrameVideos, canTrimVideos, compressVideo, frameVideo, pickMedia, trimVideo, type PickedMedia } from '@/lib/video';
-import { videoSize, weightOf, type Side } from '@/lib/videoSize';
-
-/** Lo mínimo que se ve la ventana «Publicando»: solo texto se publica en un instante y sería un parpadeo */
-const MIN_SHOWN = 1200;
+import { qualitiesOf, videoSize, weightOf, type Side } from '@/lib/videoSize';
 
 /** Mientras se prepara lo que se acaba de elegir, encima de lo que había */
 function Waiting() {
@@ -64,17 +60,19 @@ function Compressing({ onCancel }: { onCancel: () => void }) {
 }
 
 export default function Publish() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
+  const publishing = usePublishing();
   const online = useOnline();
   const tabSpace = useTabSpace();
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
-  const [text, setText] = useState('');
-  const [image, setImage] = useState<PickedMedia | null>(null);
+  const [start] = useState(returnedDraft); // lo que se quiso cambiar antes de abrir esta pantalla
+  const [text, setText] = useState(start?.text ?? '');
+  const [image, setImage] = useState<PickedMedia | null>(start?.media ?? null);
   /** el amigo etiquetado */
-  const [friend, setFriend] = useState<Player | null>(null);
+  const [friend, setFriend] = useState<Player | null>(start?.friend ?? null);
   const [tagging, setTagging] = useState(false);
   /** el juego etiquetado */
-  const [game, setGame] = useState<PostGame | null>(null);
+  const [game, setGame] = useState<PostGame | null>(start?.game ?? null);
   const [choosingGame, setChoosingGame] = useState(false);
   const [picking, setPicking] = useState(false);
   const [trimming, setTrimming] = useState(false);
@@ -82,11 +80,6 @@ export default function Publish() {
   /** se está comprimiendo el video: con esto se cancela */
   const [compressing, setCompressing] = useState<AbortController | null>(null);
   const working = picking || !!compressing;
-  const [busy, setBusy] = useState(false);
-  /** se ha tocado Publicar y falta aceptar las normas */
-  const [asking, setAsking] = useState(false);
-  const [step, setStep] = useState<PublishStep | null>(null);
-  const cancel = useRef<AbortController | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [keyboard, setKeyboard] = useState(false);
   const empty = !text.trim() && !image;
@@ -102,6 +95,31 @@ export default function Publish() {
       hide.remove();
     };
   }, []);
+
+  const written = useRef<{ any: boolean; compressing: AbortController | null }>({ any: false, compressing: null });
+  useEffect(() => {
+    written.current = { any: !empty || working, compressing };
+  }, [empty, working, compressing]);
+
+  function fill(draft: Draft) {
+    setText(draft.text);
+    setImage(draft.media);
+    setFriend(draft.friend);
+    setGame(draft.game);
+    setError(null);
+  }
+  // no se pudo publicar y se quiere cambiar: vuelve aquí
+  useEffect(() => onReturned({
+    busy: () => written.current.any,
+    fill: (draft) => {
+      written.current.compressing?.abort();
+      fill(draft);
+    },
+  }), []);
+
+  // el video comprimido se borra al cambiarlo o quitarlo
+  const compressed = image?.compressed?.uri;
+  useEffect(() => () => releaseVideo(compressed), [compressed]);
 
   // el texto queda debajo de la foto: con el teclado abierto se sube para que se vea lo que se escribe
   const showText = () => scroller.current?.scrollToEnd({ animated: true });
@@ -159,7 +177,8 @@ export default function Publish() {
       const next = await frameVideo(image, frame);
       setImage(next);
       setPicking(false);
-      if (side) await compress(next, side);
+      // cortado puede que ya no llegue a 1080p
+      if (side) await compress(next, qualitiesOf(next).some((q) => q.side === side) ? side : 720);
     } catch (e) {
       setError(friendlyError(e));
       setPicking(false);
@@ -170,7 +189,7 @@ export default function Publish() {
     const abort = new AbortController();
     setCompressing(abort);
     setError(null);
-    setImage({ ...media, compressed: undefined }); // el que hubiera se borra al empezar
+    setImage({ ...media, compressed: undefined });
     try {
       setImage(await compressVideo(media, side, abort.signal));
       success();
@@ -184,51 +203,26 @@ export default function Publish() {
     if (tooHeavy) return;
     if (empty) return setError(tr('Escribe algo o añade una foto o un video.'));
     if (!online) return setError(OFFLINE_ERROR);
+    // la que está pendiente sale encima de la barra de pestañas, con sus botones
+    if (publishing) return setError(publishing.running ? tr('Espera a que termine la otra publicación.') : tr('Antes, reintenta o descarta la publicación pendiente.'));
     Keyboard.dismiss();
-    setError(null);
-    setAsking(true);
-  }
-
-  async function publish() {
-    setAsking(false);
-    const abort = new AbortController();
-    cancel.current = abort;
-    setStep(null);
-    setBusy(true);
-    setError(null);
-    try {
-      const [post] = await Promise.all([
-        publishPost(text, image, { friend: friend?.id, game: game?.id }, setStep, abort.signal),
-        new Promise((resolve) => setTimeout(resolve, MIN_SHOWN)),
-      ]);
-      setText('');
-      setImage(null);
-      setFriend(null);
-      setGame(null);
-      success();
-      announcePublished(post);
-      router.navigate('/home');
-    } catch (e) {
-      // cancelada: lo escrito y el video siguen ahí
-      if (!abort.signal.aborted) {
-        checkSessionError(e);
-        setError(friendlyError(e));
-      }
-    }
-    setBusy(false);
+    if (!startPublishing(session!.user.id, { text, media: image, friend, game })) return;
+    fill({ text: '', media: null, friend: null, game: null });
+    router.navigate('/home');
   }
 
   const video = !!image?.video;
+  const upright = !video || isClip(image.width / image.height);
   const canTrim = canTrimVideos && video && (image?.duration ?? 0) > MIN_TRIM * 2;
 
   // el que ya es 9:16 no tiene nada que encuadrar. Entero, su forma es la de la portada
   const frame = !video || !canFrameVideos ? undefined
-    : image.frame ?? (isClip(image.width / image.height) ? undefined : { ratio: image.width / image.height, at: 0.5 });
+    : image.frame ?? (upright ? undefined : { ratio: image.width / image.height, at: 0.5 });
 
   const header = profile && (
     <PostHeader author={profile} friend={friend} game={game} date={tr('ahora')} photo={!!image} online friendOnline={online && friend?.is_online}
       onFriend={() => setTagging(true)} onGame={() => setChoosingGame(true)}
-      beside={busy ? undefined : friend ? (
+      beside={friend ? (
         <Pressy label={tr('Quitar a {name}', { name: friend.alias })} onPress={() => setFriend(null)}
           className={`h-7 w-7 items-center justify-center rounded-full ${image ? 'bg-black/50' : 'bg-white/10'}`}>
           <X size={15} color="#fff" />
@@ -240,7 +234,7 @@ export default function Publish() {
           <Text className="text-xs font-bold text-white" numberOfLines={1}>{tr('Etiquetar amigo')}</Text>
         </Pressy>
       )}
-      besideGame={busy ? undefined : game ? (
+      besideGame={game ? (
         // el círculo es pequeño, pero alrededor también se puede tocar; no separa el juego del nombre
         <Pressy label={tr('Quitar el juego {game}', { game: game.title })} onPress={() => setGame(null)}
           style={{ marginVertical: -7 }} className="h-7 w-7 items-center justify-center">
@@ -255,7 +249,7 @@ export default function Publish() {
           <Text className="text-xs font-bold text-white" numberOfLines={1}>{tr('Etiquetar juego')}</Text>
         </Pressy>
       )}>
-      {image && !busy && !compressing && (
+      {image && !compressing && (
         <Pressy label={video ? tr('Quitar el video') : tr('Quitar la foto')} onPress={() => setImage(null)}
           className="h-9 w-9 items-center justify-center rounded-full bg-black/50">
           <X size={20} color="#fff" />
@@ -268,7 +262,7 @@ export default function Publish() {
     <TabScene name="publish">
       <Background tint="#1b1f4b">
         <Header title={tr('Nueva publicación')} subtitle={tr('Así se verá en el muro')} right={(
-          <Pressy label={tr('Publicar')} disabled={busy || working || tooHeavy} onPress={submit}
+          <Pressy label={tr('Publicar')} disabled={working || tooHeavy} onPress={submit}
             className={`h-10 min-w-[112px] flex-row items-center justify-center gap-2 rounded-full bg-indigo-500 px-4 ${empty || working || tooHeavy ? 'opacity-50' : ''}`}>
             <Send size={17} color="#fff" />
             <Text className="text-base font-bold text-white">{tr('Publicar')}</Text>
@@ -281,7 +275,7 @@ export default function Publish() {
             scrollEventThrottle={200} onScroll={checkVideos} onContentSizeChange={checkVideos}>
             {photosEnabled ? (
               <View className="mb-1">
-                <Pressable accessibilityRole="button" disabled={busy || working} onPress={choose}
+                <Pressable accessibilityRole="button" disabled={working} onPress={choose}
                   accessible={!video} accessibilityLabel={image ? tr('Cambiar la foto o el video') : tr('Añadir una foto o un video')}>
                   {image ? (
                     <>
@@ -297,22 +291,22 @@ export default function Publish() {
                       <Text className="text-base font-bold text-white">{tr('Toca para añadir una foto o un video')}</Text>
                       <Text className="px-8 text-center text-xs text-slate-400">
                         {canTrimVideos
-                          ? tr('Es opcional. Los videos se ven enteros y duran {n} segundos como máximo: aquí los recortas.', { n: MAX_VIDEO_SECONDS })
-                          : tr('Es opcional. Los videos, de {n} segundos como máximo.', { n: MAX_VIDEO_SECONDS })}
+                          ? tr('Es opcional. Sube el video como lo hayas grabado: en vertical (9:16) es como mejor se ve. Dura {n} segundos como máximo y aquí lo recortas.', { n: MAX_VIDEO_SECONDS })
+                          : tr('Es opcional. Sube el video como lo hayas grabado: en vertical (9:16) es como mejor se ve. Dura {n} segundos como máximo.', { n: MAX_VIDEO_SECONDS })}
                       </Text>
                     </View>
                   )}
                 </Pressable>
-                {/* mientras se elige o se publica no se reproduce: el teléfono necesita el decodificador para prepararlo */}
+                {/* mientras se elige o se comprime no se reproduce: el teléfono necesita el decodificador para prepararlo */}
                 {image?.video && (
-                  <InlineVideo url={image.compressed?.uri ?? image.video} cover={image.uri} trim={image.compressed ? undefined : image.trim} enabled={!busy && !working}
+                  <InlineVideo url={image.compressed?.uri ?? image.video} cover={image.uri} trim={image.compressed ? undefined : image.trim} enabled={!working}
                     // comprimido ya viene cortado
                     frame={image.frame && !image.compressed ? frameStyle(image.frame) : undefined}
                     onOpen={() => { if (canTrim) setTrimming(true); }} openHint={canTrim ? tr('Mantén pulsado para recortarlo') : ''}>
                     <PhotoEdges />
                   </InlineVideo>
                 )}
-                {!busy && !working && (
+                {!working && (
                   <View className="absolute bottom-3 left-3 flex-row gap-2" pointerEvents="box-none">
                     {canTrim && (
                       <Pressy label={tr('Recortar el video')} onPress={() => setTrimming(true)}>
@@ -337,7 +331,13 @@ export default function Publish() {
                 <PhotoTop shade={!!image}>{header}</PhotoTop>
               </View>
             ) : header}
-            {image?.video && <VideoWeight media={image} disabled={busy || working} onCompress={(side) => compress(image, side)} />}
+            {image?.video && <VideoWeight media={image} disabled={working} onCompress={(side) => compress(image, side)} />}
+            {!upright && (
+              <View className="mx-4 mt-2 flex-row items-center gap-3 px-3.5">
+                <Smartphone size={18} color="#a5b4fc" />
+                <Text className="flex-1 text-xs text-slate-300">{tr('Se publica con la forma en que lo grabaste. Para que luzca más, te recomendamos grabar en vertical (9:16).')}</Text>
+              </View>
+            )}
 
             <TextInput
               // las mismas medidas que el texto de una publicación
@@ -346,7 +346,7 @@ export default function Publish() {
                 paddingHorizontal: 16, paddingTop: 8, paddingBottom: 4, textAlignVertical: 'top',
               }}
               placeholder={tr('¿Qué quieres compartir?')} placeholderTextColor={colors.muted}
-              value={text} onChangeText={setText} multiline scrollEnabled={false} maxLength={MAX_POST} editable={!busy}
+              value={text} onChangeText={setText} multiline scrollEnabled={false} maxLength={MAX_POST}
               onContentSizeChange={() => keyboard && showText()} />
             <Text className="px-4 pt-1 text-right text-xs text-slate-500">{text.length}/{MAX_POST}</Text>
             <Separator />
@@ -363,7 +363,6 @@ export default function Publish() {
       {tagging && <TagSheet onPick={setFriend} onClose={() => setTagging(false)} />}
       <PickerSheet visible={choosingGame} title={tr('Etiquetar un juego')} options={games} selected={game?.id ?? ''}
         onSelect={(id) => setGame(gameById.get(id) ?? null)} onClose={() => setChoosingGame(false)} />
-      <Publishing visible={busy} rules={asking ? { onAccept: publish, onCancel: () => setAsking(false) } : undefined} step={video ? step ?? { step: 'shrink' } : undefined} onCancel={video ? () => cancel.current?.abort() : undefined} />
     </TabScene>
   );
 }

@@ -25,6 +25,7 @@ import { FONT } from '@/lib/font';
 import { CLIP, fillsClip } from '@/lib/frame';
 import { tr } from '@/lib/i18n';
 import type { Post, PostAuthor, PostGame } from '@/lib/posts';
+import { localUri } from '@/lib/preload';
 import { useWindow } from '@/lib/windows';
 
 /** El corazón con Me gusta */
@@ -259,6 +260,34 @@ export function Separator() {
   );
 }
 
+const CAPTION = 'text-[16px] leading-6';
+
+/** El texto debajo de una foto o un video: una sola línea y, si no cabe, «más». Al tocarlo se ve entero y al volver a tocarlo se recoge. Si cabe,
+ *  tocarlo abre la publicación, como cualquier otro texto */
+function Caption({ content, onOpen }: { content: string; onOpen: () => void }) {
+  const [long, setLong] = useState(false);
+  const [whole, setWhole] = useState(false);
+  // en una línea no hay saltos: lo que va detrás de uno también cuenta para llenarla
+  const line = content.trim().replace(/\s+/g, ' ');
+  return (
+    <Pressable className="px-4 pb-1 pt-2" accessibilityRole="button" accessibilityLabel={content}
+      accessibilityState={long ? { expanded: whole } : undefined} onPress={long ? () => setWhole(!whole) : onOpen}>
+      {whole ? <PostText content={content} className={`${CAPTION} text-slate-100`} /> : (
+        <View>
+          <View className="flex-row">
+            <PostText content={line} numberOfLines={1} className={`shrink ${CAPTION} text-slate-100`} />
+            {long && <Text className={`${CAPTION} pl-1.5 text-slate-400`}>{tr('más')}</Text>}
+          </View>
+          {/* el mismo texto sin límite de líneas y sin verse: con el límite puesto no se sabe si falta algo */}
+          <View className="absolute inset-x-0 top-0 opacity-0" pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <PostText content={line} className={CAPTION} onTextLayout={(e) => setLong(e.nativeEvent.lines.length > 1)} />
+          </View>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
 export function PostCard({ post, index = 0, online, friendOnline, detail, inProfile, onLike, onDeleted, onBlocked }: {
   post: Post;
   index?: number;
@@ -279,7 +308,7 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
   const [sheet, setSheet] = useState<PostSheet>(null);
   const open = () => router.push(`/post/${post.id}`);
 
-  const photo = post.image_url;
+  const photo = post.image_url && localUri(post.image_url);
   const { friend, game } = post;
   const header = (
     <PostHeader author={post.author} friend={friend} game={game} date={ago(post.created_at)} photo={!!photo} online={online} friendOnline={friendOnline}
@@ -295,13 +324,15 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
 
   const text = (
     <PostText content={post.content} numberOfLines={detail ? undefined : 8}
-      className={`px-4 text-[16px] leading-6 text-slate-100 ${photo ? 'pb-1 pt-2' : 'pb-3'}`} />
+      className={`px-4 ${CAPTION} text-slate-100 ${photo ? 'pb-1 pt-2' : 'pb-3'}`} />
   );
 
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 50).duration(300)}>
       {photo ? <PostImage url={photo} video={post.video_url}>{header}</PostImage> : header}
-      {!!post.content && (detail ? text : <Pressy label={post.content} onPress={open}>{text}</Pressy>)}
+      {!!post.content && (detail ? text
+        : photo ? <Caption key={post.content} content={post.content} onOpen={open} />
+          : <Pressy label={post.content} onPress={open}>{text}</Pressy>)}
 
       {/* los tres botones, a la izquierda y juntos: sus cuentas tienen un ancho mínimo (COUNT) */}
       <View className="flex-row items-center px-3 pt-1.5">

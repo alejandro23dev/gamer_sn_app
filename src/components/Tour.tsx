@@ -53,6 +53,7 @@ const STEPS: Step[] = [
     inner: [
       { tab: 'Mis eventos', text: tr('Los que organizas y tus invitaciones, para aceptarlas o rechazarlas.') },
       { tab: 'Otros eventos', text: tr('Los de los demás jugadores, con PRO.') },
+      { tab: 'Historial', text: tr('Los que ya pasaron.') },
     ],
   },
   {

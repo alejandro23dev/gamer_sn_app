@@ -10,6 +10,8 @@ import { clearCache, clearPending, getPending, readCache } from '@/lib/local';
 import { unregisterPush } from '@/lib/notifications';
 import { overlayProfile } from '@/lib/overlay';
 import { goOffline, pauseBeats } from '@/lib/presence';
+import { clearPreload } from '@/lib/preload';
+import { dropPublishing } from '@/lib/publishing';
 import { cancelPulls } from '@/lib/pull';
 import { RESEND_WAIT, claimSession, loginSuspension, mySuspension, sendCode } from '@/lib/security';
 import { announceReplaced, markDeleted, onSessionReplaced } from '@/lib/session';
@@ -97,6 +99,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setRawSession(null);
     cancelPulls();
     clearLikes();
+    dropPublishing();
+    clearPreload();
     if (userId) clearCache(userId);
     await supabase.auth.signOut({ scope: 'local' });
   }, [userId]);

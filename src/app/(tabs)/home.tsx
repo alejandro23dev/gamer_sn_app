@@ -2,7 +2,7 @@
 // «historias»; debajo, las publicaciones de los jugadores.
 import { router, useIsFocused } from 'expo-router';
 import { ArrowUp, Bell, Newspaper } from 'lucide-react-native';
-import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp, useSharedValue } from 'react-native-reanimated';
 
@@ -23,12 +23,13 @@ import { checkVideos } from '@/lib/autoplay';
 import { hasStarted } from '@/lib/events';
 import { tr } from '@/lib/i18n';
 import { postPeople } from '@/lib/posts';
-import { listenPosts } from '@/lib/postsLive';
 import { tourRef } from '@/lib/tour';
 import { setUpcoming } from '@/lib/videoPool';
 
 /** Cuántas historias de eventos caben en la fila */
 const MAX_EVENTS = 12;
+/** Hasta aquí se está viendo el principio del muro */
+const TOP = 200;
 
 export default function Home() {
   const { profile } = useAuth();
@@ -37,11 +38,8 @@ export default function Home() {
   const [statusOpen, setStatusOpen] = useState(false);
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  const wall = useFeed();
-  // al publicar se vuelve aquí: que se vea lo publicado, que sale arriba del todo
-  useEffect(() => listenPosts((event) => {
-    if (event.type === 'published') scroller.current?.scrollTo({ y: 0, animated: false });
-  }), []);
+  const offset = useRef(0); // por dónde va la lista
+  const wall = useFeed(useCallback(() => offset.current < TOP, []));
   const viewport = useRef(0); // el alto de lo que se ve
   const scrollY = useSharedValue(0);
   // el primer video empieza a cargar en cuanto se sabe cuál es, sin esperar a que se dibuje
@@ -106,6 +104,7 @@ export default function Home() {
             scrollEventThrottle={16}
             onScroll={({ nativeEvent: { layoutMeasurement, contentOffset, contentSize } }) => {
               scrollY.set(contentOffset.y);
+              offset.current = contentOffset.y;
               checkVideos();
               if (layoutMeasurement.height + contentOffset.y >= contentSize.height - 700) wall.loadMore();
             }}

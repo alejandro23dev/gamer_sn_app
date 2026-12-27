@@ -5,6 +5,8 @@
 import { createVideoPlayer, type BufferOptions, type VideoPlayer, type VideoSource } from 'expo-video';
 import { AppState, Platform } from 'react-native';
 
+import { localUri } from './preload';
+
 type Entry = {
   player: VideoPlayer;
   /** cuántos componentes lo tienen puesto */
@@ -39,14 +41,18 @@ export const TICK = 0.25;
 const entries = new Map<string, Entry>();
 let upcoming: string[] = [];
 let background = false;
+let held = false;
 let timer: ReturnType<typeof setTimeout> | undefined;
 let due = Infinity;
 
 const isRemote = (url: string) => url.startsWith('http');
 
-/** De dónde lo lee el reproductor. En iOS, sin la caché de expo-video: con ella pide el archivo hasta el final y no frena la descarga; sin
+/** De dónde lo lee el reproductor: del teléfono, si se descargó por adelantado (preload.ts). En iOS, sin la caché de expo-video: con ella pide el archivo hasta el final y no frena la descarga; sin
  *  ella, el propio iOS lo pide por trozos. En Android la caché también va por trozos y guarda lo ya descargado */
-export const sourceOf = (url: string): VideoSource => ({ uri: url, useCaching: isRemote(url) && Platform.OS !== 'ios' });
+export function sourceOf(url: string): VideoSource {
+  const uri = localUri(url);
+  return { uri, useCaching: isRemote(uri) && Platform.OS !== 'ios' };
+}
 
 /** Le falta video por delante: la conexión es para él */
 function hungry({ uses, player }: Entry) {
@@ -82,7 +88,7 @@ function schedule(wait: number) {
 function settle() {
   due = Infinity;
   const now = Date.now();
-  const wanted = background ? [] : upcoming;
+  const wanted = background || held ? [] : upcoming;
   for (const [url, entry] of entries) {
     if (entry.uses || wanted.includes(url)) continue;
     if (entry.until > now) {
@@ -102,6 +108,13 @@ function settle() {
 export function setUpcoming(urls: string[]) {
   // en la web un reproductor no carga nada hasta que se ve
   upcoming = Platform.OS === 'web' ? [] : urls.filter(isRemote).slice(0, MAX_READY);
+  schedule(0);
+}
+
+/** Mientras `on`, no se prepara ninguno: el teléfono necesita los decodificadores para comprimir un video */
+export function holdReady(on: boolean) {
+  if (on === held) return;
+  held = on;
   schedule(0);
 }
 

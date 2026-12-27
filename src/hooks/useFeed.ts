@@ -8,8 +8,10 @@ import { friendlyError } from '@/lib/errors';
 import { announceFirstPosts } from '@/lib/firstPosts';
 import { readCache, writeCache } from '@/lib/local';
 import { likeOffset } from '@/lib/likes';
+import { takePreloaded } from '@/lib/preload';
 import { PAGE, playerPosts, randomClips, randomPosts, refreshPosts, toggleLike, type Post } from '@/lib/posts';
 import { listenLikes, listenPosts, withPublished } from '@/lib/postsLive';
+import { CLIPS_SEEN, POSTS_SEEN, markSeen, readSeen } from '@/lib/seen';
 import { checkSessionError } from '@/lib/session';
 
 /** Lo común a todas las listas de publicaciones: el Me gusta, quitar una y los cambios en vivo de las que se ven */
@@ -95,21 +97,11 @@ export function useAway(onReturn: (long: boolean) => void) {
 /** Las que salen de golpe al abrir la app y las que llegan cada vez al bajar */
 const FIRST = 3;
 const NEXT = 5;
-/** Las últimas que ya has visto, que salen mucho menos. Solo se apuntan en el teléfono */
-const MAX_SEEN = 200;
-const SEEN = 'posts-seen';
 /** Las primeras del muro, para verlas sin conexión */
 const SAVED = 'posts-all';
 const MAX_SAVED = 15;
 /** Avisos de publicaciones nuevas que se recuerdan */
 const MAX_FRESH = 20;
-
-const readSeen = (owner: string, key = SEEN) => readCache<string[]>(owner, key) ?? [];
-
-function markSeen(owner: string, batch: Pick<Post, 'id'>[], key = SEEN) {
-  const ids = batch.map((p) => p.id);
-  if (ids.length) writeCache(owner, key, [...ids, ...readSeen(owner, key).filter((id) => !ids.includes(id))].slice(0, MAX_SEEN));
-}
 
 /** Que no salgan dos seguidas del mismo autor, si hay otra que poner en medio. `last`: el autor de la última que ya se ve */
 function apart(batch: Post[], last?: string) {
@@ -126,9 +118,10 @@ function apart(batch: Post[], last?: string) {
 
 /**
  * El muro. Al abrir la app salen 3 al azar y, al bajar, más (loadMore), sin repetir ninguna. Volver a la pantalla no las cambia:
- * solo las pone al día. Salen otras al tirar hacia abajo (`reload`) o al volver a la app tras un rato.
+ * solo las pone al día. Salen otras al tirar hacia abajo (`reload`) o al volver a la app tras un rato. Las que se descargaron por adelantado
+ * (preload.ts) salen antes que nada. `atTop`: se está viendo el principio, y lo que acabas de publicar puede salir ahí sin mover lo que se lee
  */
-export function useFeed() {
+export function useFeed(atTop: () => boolean) {
   const { session } = useAuth();
   const owner = session?.user.id ?? '';
   const online = useOnline();
@@ -164,17 +157,36 @@ export function useFeed() {
     current.current = owner;
   }, [owner]);
 
+  /** Pone al día estas: las cuentas, y fuera las que ya no se pueden ver */
+  const update = useCallback(async (ids: string[]) => {
+    if (!online || !ids.length) return;
+    try {
+      const now = new Map((await refreshPosts(ids)).map((p) => [p.id, p]));
+      setPosts((current) => current.flatMap((p) => now.get(p.id) ?? (ids.includes(p.id) ? [] : p)));
+    } catch (e) {
+      checkSessionError(e); // lo que se ve sigue valiendo
+    }
+  }, [online, setPosts]);
+  /** Las que ya se ven */
+  const refresh = useCallback(() => update(shown.current.slice(0, 200).map((p) => p.id)), [update]);
+
   /** Un sorteo nuevo desde el principio */
   const reload = useCallback(async () => {
     if (!owner) return;
-    const saved = () => setPosts((current) => (current.length ? current : readCache<Post[]>(owner, SAVED) ?? []));
+    const saved = () => setPosts((current) => {
+      if (current.length) return current;
+      const ready = takePreloaded(owner, 'posts', false);
+      return ready.length ? ready : readCache<Post[]>(owner, SAVED) ?? [];
+    });
     if (!online) return saved();
     const mine = ++turn.current;
     // de las primeras puede haber varias peticiones a la vez: vale la que llegue antes. Después, la última que se pidió
     const first = started.current !== owner;
     const late = () => current.current !== owner || (first ? started.current === owner : mine !== turn.current);
     try {
-      const drawn = apart(await randomPosts([], readSeen(owner), FIRST));
+      const ready = takePreloaded(owner, 'posts', true);
+      const early = ready.length >= FIRST;
+      const drawn = apart(early ? ready : await randomPosts([], readSeen(owner, POSTS_SEEN), FIRST));
       if (late()) return;
       // se publicó antes de abrir esta pestaña: arriba también
       const batch = first ? withPublished(owner, drawn) : drawn;
@@ -186,8 +198,9 @@ export function useFeed() {
       setDone(drawn.length < FIRST);
       setFresh([]);
       setError(null);
-      markSeen(owner, batch);
+      markSeen(owner, batch, POSTS_SEEN);
       writeCache(owner, SAVED, batch);
+      if (early) update(batch.map((p) => p.id)); // son de hace unas horas
     } catch (e) {
       checkSessionError(e);
       if (late()) return;
@@ -195,19 +208,7 @@ export function useFeed() {
       setError(friendlyError(e));
     }
     setLoaded(true);
-  }, [online, owner, setPosts, setError]);
-
-  /** Pone al día las que ya se ven: las cuentas, y fuera las que ya no se pueden ver */
-  const refresh = useCallback(async () => {
-    const ids = shown.current.slice(0, 200).map((p) => p.id);
-    if (!online || !ids.length) return;
-    try {
-      const now = new Map((await refreshPosts(ids)).map((p) => [p.id, p]));
-      setPosts((current) => current.flatMap((p) => now.get(p.id) ?? (ids.includes(p.id) ? [] : p)));
-    } catch (e) {
-      checkSessionError(e); // lo que se ve sigue valiendo
-    }
-  }, [online, setPosts]);
+  }, [online, owner, update, setPosts, setError]);
 
   const enter = useCallback(() => {
     if (started.current === owner) refresh();
@@ -226,12 +227,14 @@ export function useFeed() {
   useEffect(() => {
     if (!online || !owner) return;
     return listenPosts((event) => {
-      if (event.type === 'published') setPosts((current) => [event.post, ...current.filter((p) => p.id !== event.id)]);
-      else if (event.type === 'created' && event.author !== owner) {
-        setFresh((ids) => [event.id, ...ids.filter((id) => id !== event.id)].slice(0, MAX_FRESH));
-      } else if (event.type === 'deleted') setFresh((ids) => ids.filter((id) => id !== event.id));
+      const waits = () => setFresh((ids) => [event.id, ...ids.filter((id) => id !== event.id)].slice(0, MAX_FRESH));
+      if (event.type === 'published') {
+        if (atTop()) setPosts((current) => [event.post, ...current.filter((p) => p.id !== event.id)]);
+        else waits();
+      } else if (event.type === 'created' && event.author !== owner) waits();
+      else if (event.type === 'deleted') setFresh((ids) => ids.filter((id) => id !== event.id));
     });
-  }, [online, owner, setPosts]);
+  }, [online, owner, atTop, setPosts]);
 
   /** Trae las recién publicadas y las pone arriba: por sorteo podrían no salir */
   const showFresh = useCallback(async () => {
@@ -239,7 +242,7 @@ export function useFeed() {
     try {
       const found = (await refreshPosts(fresh)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
       setPosts((current) => [...found, ...current.filter((p) => !found.some((q) => q.id === p.id))]);
-      markSeen(owner, found);
+      markSeen(owner, found, POSTS_SEEN);
     } catch (e) {
       checkSessionError(e);
       setFresh(fresh);
@@ -254,13 +257,13 @@ export function useFeed() {
     const mine = turn.current;
     try {
       const have = shown.current.map((p) => p.id);
-      const batch = await randomPosts(have, readSeen(owner).filter((id) => !have.includes(id)), NEXT);
+      const batch = await randomPosts(have, readSeen(owner, POSTS_SEEN).filter((id) => !have.includes(id)), NEXT);
       if (mine === turn.current) {
         setPosts((current) =>
           [...current, ...apart(batch.filter((p) => !current.some((q) => q.id === p.id)), current.at(-1)?.author.id)]);
         setDone(batch.length < NEXT);
         setError(null);
-        markSeen(owner, batch);
+        markSeen(owner, batch, POSTS_SEEN);
         if (have.length < MAX_SAVED) writeCache(owner, SAVED, [...shown.current, ...batch].slice(0, MAX_SAVED));
       }
     } catch (e) {
@@ -283,11 +286,10 @@ export function useFeed() {
 
 /** Los que llegan cada vez */
 const CLIPS = 6;
-const CLIPS_SEEN = 'clips-seen';
 
-/** Los videos de todos, al azar como el muro y sin repetir ninguno. Se piden al abrir la app, que se abre aquí, y al bajar, más. No se guardan en
- *  el teléfono: sin conexión no se podrían ver */
-export function useClips() {
+/** Los videos de todos, al azar como el muro y sin repetir ninguno. Primero, los que se descargaron por adelantado (preload.ts), también sin
+ *  conexión; si no hay, se piden al abrir la app, que se abre aquí. Al bajar, más. `watching`: la posición del que se ve */
+export function useClips(watching: number) {
   const { session } = useAuth();
   const owner = session?.user.id ?? '';
   const online = useOnline();
@@ -300,7 +302,30 @@ export function useClips() {
 
   /** `fresh`: otros, desde el principio */
   const load = useCallback(async (fresh: boolean) => {
-    if (!online || !owner || (asking.current && !fresh)) return;
+    if (!owner) return;
+    const ready = fresh ? takePreloaded(owner, 'clips', online) : [];
+    if (ready.length) {
+      const ids = ready.map((p) => p.id);
+      const first = !started.current;
+      started.current = true;
+      asking.current = false;
+      turn.current++; // lo que siga en camino ya no cuenta
+      setPosts(first ? withPublished(owner, ready).filter((p) => p.video_url) : ready);
+      setDone(false);
+      setLoaded(true);
+      setError(null);
+      if (!online) return;
+      announceFirstPosts(owner);
+      // son de hace unas horas: se ponen al día sin hacer esperar
+      try {
+        const now = new Map((await refreshPosts(ids)).map((p) => [p.id, p]));
+        setPosts((current) => current.flatMap((p) => now.get(p.id) ?? (ids.includes(p.id) ? [] : p)));
+      } catch (e) {
+        checkSessionError(e);
+      }
+      return;
+    }
+    if (!online || (asking.current && !fresh)) return;
     const mine = ++turn.current;
     // de los primeros puede haber varias peticiones a la vez: vale la que llegue antes. Después, la última que se pidió
     const first = !started.current;
@@ -313,8 +338,8 @@ export function useClips() {
       if (first) {
         started.current = true;
         turn.current++; // lo que siga en camino ya no cuenta
-        announceFirstPosts(owner);
       }
+      announceFirstPosts(owner);
       asking.current = false;
       setPosts((current) => (fresh ? (first ? withPublished(owner, apart(batch)).filter((p) => p.video_url) : apart(batch))
         : [...current, ...apart(batch.filter((p) => !current.some((q) => q.id === p.id)), current.at(-1)?.author.id)]));
@@ -339,9 +364,19 @@ export function useClips() {
   const focused = useIsFocused();
   useInsist(focused && !loaded && online && !!owner, () => load(true));
 
-  // el que acabas de publicar, el primero
+  const place = useRef(watching);
+  useEffect(() => {
+    place.current = watching;
+  }, [watching]);
+
+  // el que acabas de publicar, detrás del que se está viendo: así no lo quita de delante
   useEffect(() => listenPosts((event) => {
-    if (event.type === 'published' && event.post.video_url) setPosts((current) => [event.post, ...current.filter((p) => p.id !== event.id)]);
+    if (event.type !== 'published' || !event.post.video_url) return;
+    const next = place.current + 1;
+    setPosts((current) => {
+      const rest = current.filter((p) => p.id !== event.id);
+      return [...rest.slice(0, next), event.post, ...rest.slice(next)];
+    });
   }), [setPosts]);
 
   return {

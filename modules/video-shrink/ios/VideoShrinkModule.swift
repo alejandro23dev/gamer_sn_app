@@ -1,5 +1,5 @@
-// Recorta y comprime un video en el propio teléfono con AVFoundation. El selector ya lo ha dejado a 720p en H.264: aquí solo se llega si
-// hay un trozo que quitar o si se quiere que pese menos.
+// Recorta y comprime un video en el propio teléfono con AVFoundation. El selector lo entrega en H.264, a 1080p como mucho: aquí se deja al
+// tamaño que se publica.
 import AVFoundation
 import ExpoModulesCore
 
@@ -41,7 +41,8 @@ public class VideoShrinkModule: Module {
     if length <= 0 {
       length = try await asset.load(.duration).seconds
     }
-    let preset = shortSide >= 720 ? AVAssetExportPreset1280x720 : shortSide >= 540 ? AVAssetExportPreset960x540 : AVAssetExportPreset640x480
+    let preset = shortSide >= 1080 ? AVAssetExportPreset1920x1080 : shortSide >= 720 ? AVAssetExportPreset1280x720
+      : shortSide >= 540 ? AVAssetExportPreset960x540 : AVAssetExportPreset640x480
     guard let export = AVAssetExportSession(asset: asset, presetName: preset) else {
       throw VideoShrinkException("unsupported")
     }

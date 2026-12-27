@@ -15,10 +15,10 @@ import { cardShadow } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
 const STATUS = {
-  owner: { text: 'Organizas tú', bg: '#b4530999' },
-  accepted: { text: 'Vas', bg: '#04785799' },
-  pending: { text: 'Sin contestar', bg: '#0e749099' },
-  declined: { text: 'No vas', bg: '#00000066' },
+  owner: { text: 'Organizas tú', past: 'Lo organizaste', bg: '#b4530999' },
+  accepted: { text: 'Vas', past: 'Fuiste', bg: '#04785799' },
+  pending: { text: 'Sin contestar', past: 'Sin contestar', bg: '#0e749099' },
+  declined: { text: 'No vas', past: 'No vas', bg: '#00000066' },
 } as const;
 
 export function EventCard({ event, online, busy, onRespond }: {
@@ -56,7 +56,7 @@ export function EventCard({ event, online, busy, onRespond }: {
                 </View>
                 {status && (
                   <View className="rounded-full px-2.5 py-1" style={{ backgroundColor: status.bg }}>
-                    <Text className="text-xs font-bold text-white" style={{ color: '#fff' }}>{tr(status.text)}</Text>
+                    <Text className="text-xs font-bold text-white" style={{ color: '#fff' }}>{tr(started ? status.past : status.text)}</Text>
                   </View>
                 )}
               </View>

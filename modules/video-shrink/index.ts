@@ -1,4 +1,4 @@
-// Comprimir y recortar un video antes de subirlo. En iOS, además, el selector ya lo entrega a 720p (videoExportPreset, en lib/video.ts)
+// Comprimir y recortar un video antes de subirlo. En iOS, además, el selector ya lo entrega en H.264, a 1080p como mucho (videoExportPreset, en lib/video.ts)
 import { requireOptionalNativeModule } from 'expo';
 
 type VideoShrink = {

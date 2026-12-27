@@ -1,6 +1,6 @@
 // Un evento: cuándo es, quién lo organiza y quién va. El invitado lo acepta o lo rechaza; el organizador lo edita,
 // invita a más amigos, quita invitados o lo cancela. Un PRO ve también los de otros jugadores, solo para mirar: quién
-// lo organiza y cuántos van, sin los invitados
+// lo organiza y cuántos van, sin los invitados. Cuando empieza pasa al historial: se ve, pero ya no se puede cambiar nada
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useLocalSearchParams } from 'expo-router';
 import {
@@ -20,7 +20,7 @@ import { RoomSkeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { Button, Empty, ErrorNote, Pressy, Section } from '@/components/ui';
 import { useAuth } from '@/context/Auth';
-import { useEvents } from '@/hooks/useEvents';
+import { useEventHistory, useEvents } from '@/hooks/useEvents';
 import { useOnline } from '@/hooks/useNetwork';
 import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
@@ -68,7 +68,9 @@ export default function EventScreen() {
   const me = useAuth().session!.user.id;
   const online = useOnline();
   const { data, error, reload } = useEvents(15000);
-  const event = data?.events.find((e) => e.id === id) ?? data?.others.find((e) => e.id === id);
+  const coming = data?.events.find((e) => e.id === id) ?? data?.others.find((e) => e.id === id);
+  const past = useEventHistory(!!data && !coming);
+  const event = coming ?? past.data?.find((e) => e.id === id);
   const isOnline = useOnlinePlayers('event', event ? [event.owner.id, ...event.members.map((m) => m.id)] : []);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -124,9 +126,9 @@ export default function EventScreen() {
   if (!event) {
     return (
       <View className="flex-1 bg-night">
-        {data || error ? (
+        {(data && (past.data || past.error || !online)) || error ? (
           <View style={{ paddingTop: insets.top + 80 }}>
-            <ErrorNote message={error} />
+            <ErrorNote message={error ?? past.error} />
             <Empty icon={CalendarDays} text={tr('Este evento ya no está disponible.')} />
           </View>
         ) : (
@@ -221,7 +223,7 @@ export default function EventScreen() {
               {tr('Es un evento de {name}. Si quieres ir, pídele que te invite.', { name: event.owner.alias })}
             </Text>
           )}
-          {started && <Text className="text-center text-sm text-slate-400">{tr('Este evento ya ha empezado.')}</Text>}
+          {started && <Text className="text-center text-sm text-slate-400">{tr('Este evento está en tu historial: ya no se puede cambiar.')}</Text>}
         </Animated.View>
 
         <Section title={tr('Organiza')} />
@@ -241,7 +243,7 @@ export default function EventScreen() {
           <Empty icon={UserPlus} text={owner ? tr('Aún no has invitado a nadie.') : tr('Todavía no hay más invitados.')} />
         )}
 
-        {owner && (
+        {owner && !started && (
           <View className="px-5 pt-6">
             <Button title={tr('Cancelar evento')} icon={Trash2} variant="danger" loading={busy === 'delete'} disabled={!!busy} onPress={cancel} />
           </View>

@@ -16,6 +16,7 @@ import { useFirstPermissions } from '@/components/Permissions';
 import { PlatformGate } from '@/components/PlatformGate';
 import { Text } from '@/components/Text';
 import { ToastHost } from '@/components/Toast';
+import { PublishedAlert } from '@/components/PublishedAlert';
 import { Tour, useTour } from '@/components/Tour';
 import { UpdateRequired } from '@/components/UpdateRequired';
 import { AppDataProvider } from '@/context/AppData';
@@ -27,7 +28,9 @@ import { useRequiredUpdate } from '@/hooks/useRequiredUpdate';
 import { SESSION_REPLACED, suspensionText } from '@/lib/errors';
 import { useFirstPosts } from '@/lib/firstPosts';
 import { useFontReady } from '@/lib/font';
+import { registerPreload } from '@/lib/preloadTask';
 import { isPro } from '@/lib/pro';
+import { restorePublishing } from '@/lib/publishing';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
@@ -76,6 +79,13 @@ function Navigator() {
   // los permisos se piden con la app ya a la vista: sin splash, recorrido ni nada por elegir. Con un anuncio delante, esperan
   // a que se vaya (Dialog.tsx)
   useFirstPermissions(!!userId && !!profile?.platform && !splash && !storeUrl && !tour.pending);
+
+  // lo que se quedó a medio publicar y la descarga de contenido por adelantado
+  useEffect(() => {
+    if (!userId) return;
+    restorePublishing(userId);
+    registerPreload();
+  }, [userId]);
 
   // detrás del aviso se ve el inicio
   useEffect(() => {
@@ -138,6 +148,7 @@ function Navigator() {
         <AdOverlay key={userId} free={!splash && !tour.active} onDone={adsDone} />
       )}
       {blocked && <UpdateRequired storeUrl={storeUrl} />}
+      <PublishedAlert />
       <ToastHost />
       <DialogHost />
       {splash && <AnimatedSplash onDone={hideSplash} />}

@@ -28,6 +28,7 @@ import { fillsClip } from '@/lib/frame';
 import { success, tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
+import { localUri } from '@/lib/preload';
 import { TICK } from '@/lib/videoPool';
 
 /** Dos toques más seguidos que esto son uno doble, en milisegundos */
@@ -162,7 +163,7 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
   const [filled, setFilled] = useState(false);
   const [turned, setTurned] = useState(false);
   const [width, setWidth] = useState(0);
-  const cover = post.image_url ?? '';
+  const cover = localUri(post.image_url ?? '');
   const { friend, game } = post;
   const wide = ratio !== null && !fillsClip(ratio);
   const whole = wide && !filled;

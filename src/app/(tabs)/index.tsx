@@ -21,7 +21,6 @@ import { forgetVideo } from '@/hooks/usePostVideo';
 import { OFFLINE_ERROR } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
-import { listenPosts } from '@/lib/postsLive';
 import { readTour } from '@/lib/tour';
 import { setUpcoming } from '@/lib/videoPool';
 
@@ -36,10 +35,10 @@ export default function Clips() {
   // durante el recorrido de bienvenida no se pone nada: sonaría por debajo
   const touring = useLocal(() => readTour(me), me) !== 'done';
   const focused = useIsFocused() && !touring;
-  const { posts, error, loaded, like, remove, removeBy, reload, loadMore, watched } = useClips();
+  const [index, setIndex] = useState(0);
+  const { posts, error, loaded, like, remove, removeBy, reload, loadMore, watched } = useClips(index);
   const list = useRef<FlatList<Post>>(null);
   const [height, setHeight] = useState(0);
-  const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(false);
   const scrollY = useSharedValue(0);
 
@@ -54,11 +53,6 @@ export default function Clips() {
     list.current?.scrollToOffset({ offset: 0, animated: false });
     setIndex(0);
   }
-
-  // el que acabas de publicar sale el primero
-  useEffect(() => listenPosts((event) => {
-    if (event.type === 'published' && event.post.video_url) top();
-  }), []);
 
   useEffect(() => {
     if (!focused) return;
@@ -75,11 +69,11 @@ export default function Clips() {
     if (url) forgetVideo(url);
   }, [url]);
 
-  function go(to: number) {
-    if (to === index) return;
-    setIndex(to);
-    if (posts.length - to <= LEFT) loadMore();
-  }
+  // quedan pocos. También al volver la conexión, si se han acabado los que había en el teléfono
+  useEffect(() => {
+    if (focused && online && posts.length - current <= LEFT) loadMore();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `loadMore` cambia cada vez que se dibuja
+  }, [focused, online, current, posts.length]);
 
   async function refresh() {
     await reload();
@@ -104,7 +98,7 @@ export default function Clips() {
               scrollEventThrottle={16}
               onScroll={({ nativeEvent: { contentOffset: { y } } }) => {
                 scrollY.set(y);
-                go(Math.max(0, Math.min(posts.length - 1, Math.round(y / height))));
+                setIndex(Math.max(0, Math.min(posts.length - 1, Math.round(y / height))));
               }}
               renderItem={({ item, index: i }) => (
                 <Clip post={item} height={height} bottom={bottom} active={focused && i === current} muted={muted}

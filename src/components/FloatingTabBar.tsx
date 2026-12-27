@@ -12,6 +12,7 @@ import { Keyboard, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PublishBar, usePublishSpace } from './PublishBar';
 import { Text } from './Text';
 import { tap } from '@/lib/haptics';
 import { tourRef } from '@/lib/tour';
@@ -46,9 +47,9 @@ export function TabScene({ name, children }: { name: string; children: ReactNode
 
 const HEIGHT = 62;
 
-/** Espacio inferior que debe dejar el contenido para no quedar tapado */
+/** Espacio inferior que debe dejar el contenido para no quedar tapado por la barra ni por lo que se está publicando, que va encima */
 export function useTabSpace() {
-  return HEIGHT + Math.max(useSafeAreaInsets().bottom, 12) + 16;
+  return HEIGHT + Math.max(useSafeAreaInsets().bottom, 12) + 16 + usePublishSpace();
 }
 
 export type TabInfo = {
@@ -136,8 +137,11 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
   });
   const middle = state.routes.findIndex((route) => tabs[route.name]?.center);
 
+  const bottom = Math.max(insets.bottom, 12);
   return (
-    <View style={[styles.bar, { bottom: Math.max(insets.bottom, 12) }]}>
+    <>
+    <PublishBar bottom={bottom + HEIGHT} />
+    <View style={[styles.bar, { bottom }]}>
       {/* La clave fuerza a enlazar el nuevo contenido al cambiar de pestaña */}
       <BlurView
         key={target ? active : 'sin-destino'}
@@ -155,6 +159,7 @@ export function FloatingTabBar({ state, emitter, navigateToTab, tabs }: TabBarPr
         <View style={styles.side}>{items.slice(middle + 1)}</View>
       </View>
     </View>
+    </>
   );
 }
 

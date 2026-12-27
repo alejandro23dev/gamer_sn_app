@@ -9,13 +9,15 @@ import { Text } from './Text';
 import { Pressy } from './ui';
 import { locale, tr } from '@/lib/i18n';
 import { canTrimVideos, type PickedMedia } from '@/lib/video';
-import { MB, QUALITIES, plan, videoSize, weightOf, type Side } from '@/lib/videoSize';
+import { MB, plan, qualitiesOf, videoSize, weightOf, type Side } from '@/lib/videoSize';
 
 const COLORS = { light: '#ffffff', medium: '#facc15', heavy: '#f87171' };
 
 const inMB = (size: number) => `${(size / MB).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })} MB`;
 
-const nameOf = (side: Side) => (side === 720 ? tr('Buena calidad') : side === 540 ? tr('Calidad media') : tr('Lo más ligero'));
+const NAMES: Record<Side, string> = {
+  1080: tr('Máxima calidad'), 720: tr('Buena calidad'), 540: tr('Calidad media'), 360: tr('Lo más ligero'),
+};
 
 export function VideoWeight({ media, disabled, onCompress }: { media: PickedMedia; disabled: boolean; onCompress: (side: Side) => void }) {
   const [open, setOpen] = useState(false);
@@ -53,15 +55,15 @@ export function VideoWeight({ media, disabled, onCompress }: { media: PickedMedi
       <Sheet visible={open} title={tr('Comprimir el video')} onClose={() => setOpen(false)}>
         <Text className="px-5 pb-3 text-sm text-slate-400">{tr('Cuanto más pequeño, menos pesa y antes carga, pero se ve con menos detalle.')}</Text>
         <View className="gap-2 px-5 pb-2">
-          {QUALITIES.map(({ side }) => {
+          {qualitiesOf(media).map(({ side }) => {
             const chosen = compressed?.side === side;
             const expected = plan(media, side).size; // 0: no se sabe lo que dura
             const weighs = chosen ? inMB(compressed.size) : expected ? `≈ ${inMB(expected)}` : '';
             return (
-              <Pressy key={side} label={`${nameOf(side)}, ${side}p, ${weighs}`} onPress={() => { setOpen(false); if (!chosen) onCompress(side); }}>
+              <Pressy key={side} label={`${NAMES[side]}, ${side}p, ${weighs}`} onPress={() => { setOpen(false); if (!chosen) onCompress(side); }}>
                 <View className={`flex-row items-center gap-3 rounded-2xl px-4 py-3.5 ${chosen ? 'bg-indigo-500/30' : 'bg-white/5'}`}>
                   <View className="flex-1">
-                    <Text className="text-base font-bold text-white">{nameOf(side)}</Text>
+                    <Text className="text-base font-bold text-white">{NAMES[side]}</Text>
                     <Text className="text-xs text-slate-400">{side}p</Text>
                   </View>
                   <Text className="text-base font-black text-white">{weighs}</Text>
