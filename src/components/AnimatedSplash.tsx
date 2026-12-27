@@ -1,4 +1,4 @@
-// Arranque animado: se "pulsa" el play de la visera, aparece el nombre y se carga la barra
+// Arranque animado: los dos amigos se separan un poco y se juntan de golpe, aparece el nombre y se carga la barra
 import * as Application from 'expo-application';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -18,21 +18,25 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
 
-import { LogoLetter, PLAY, PLAY_CENTER, useLogoId } from './Logo';
+import { LogoFriend, useLogoId } from './Logo';
 import { Text } from './Text';
 import { FONT } from '@/lib/font';
 import { tr } from '@/lib/i18n';
 
-// El splash nativo muestra la misma P, al mismo tamaño y en el mismo sitio: aquí cobra vida
+// El splash nativo muestra el mismo logo, al mismo tamaño y en el mismo sitio: aquí cobra vida
 const SIZE = 200;
 /** Lo que dura: lo justo para que se entienda la animación, que se reparte dentro. No espera a nada más */
 const DURATION = 1200;
-const PRESS_AT = 150;
-const PRESS_MS = 120;
+/** Cuándo se juntan, lo que tardan en separarse antes y cuánto */
+const JOIN_AT = 230;
+const APART_MS = 200;
+const APART = 16;
 const BAR = 180;
-const ORIGIN = `${PLAY_CENTER.x}px ${PLAY_CENTER.y}px`;
+/** La onda sale de donde se juntan */
+const JOIN = { x: 100, y: 113 };
+const ORIGIN = `${JOIN.x}px ${JOIN.y}px`;
 // En Expo Go, nativeApplicationVersion es la de Expo Go (58.x), no la de esta app: ahí manda app.json.
 // Lo mismo en la compilación de desarrollo, que se reconoce igual. En una compilada (tiendas, preview)
 // es la instalada en el teléfono; en la web no existe y también se toma la de app.json.
@@ -45,7 +49,7 @@ const leave = new Keyframe({
   100: { opacity: 0, transform: [{ scale: 1.3 }], easing: Easing.in(Easing.cubic) },
 }).duration(300);
 
-/** Eco del triángulo al pulsarlo */
+/** La onda del choque */
 function Echo({ delay, color }: { delay: number; color: string }) {
   const t = useSharedValue(0);
   useEffect(() => {
@@ -53,12 +57,12 @@ function Echo({ delay, color }: { delay: number; color: string }) {
   }, [delay, t]);
   const style = useAnimatedStyle(() => ({
     opacity: t.value === 0 ? 0 : 0.9 * (1 - t.value),
-    transform: [{ scale: 1 + t.value * 5 }],
+    transform: [{ scale: 1 + t.value * 4 }],
   }));
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: ORIGIN }, style]}>
       <Svg width={SIZE} height={SIZE} viewBox="0 0 200 200">
-        <Path d={PLAY} fill="none" stroke={color} strokeWidth={2} />
+        <Circle cx={JOIN.x} cy={JOIN.y} r={24} fill="none" stroke={color} strokeWidth={1.5} />
       </Svg>
     </Animated.View>
   );
@@ -68,25 +72,28 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
   const { height } = useWindowDimensions();
   const uid = useLogoId();
   const scale = useSharedValue(1);
-  const play = useSharedValue(1);
+  const apart = useSharedValue(0);
   const glow = useSharedValue(0);
   const bar = useSharedValue(0);
 
   useEffect(() => {
-    // se encoge como un botón pulsado y rebota
-    scale.value = withDelay(PRESS_AT - PRESS_MS,
-      withSequence(withTiming(0.84, { duration: PRESS_MS }), withSpring(1, { damping: 9, stiffness: 260 })));
-    play.value = withDelay(PRESS_AT,
-      withSequence(withTiming(1.45, { duration: 100 }), withSpring(1, { damping: 10, stiffness: 220 })));
-    glow.value = withDelay(PRESS_AT,
+    // cogen carrerilla, chocan y el golpe los hace rebotar juntos
+    apart.value = withDelay(JOIN_AT - APART_MS, withSequence(
+      withTiming(1, { duration: APART_MS * 0.6, easing: Easing.out(Easing.quad) }),
+      withTiming(0, { duration: APART_MS * 0.4, easing: Easing.in(Easing.quad) }),
+    ));
+    scale.value = withDelay(JOIN_AT,
+      withSequence(withTiming(1.12, { duration: 90 }), withSpring(1, { damping: 9, stiffness: 260 })));
+    glow.value = withDelay(JOIN_AT,
       withSequence(withTiming(1, { duration: 200 }), withRepeat(withTiming(0.55, { duration: 800 }), -1, true)));
-    bar.value = withDelay(PRESS_AT, withTiming(1, { duration: DURATION - PRESS_AT - 100, easing: Easing.inOut(Easing.quad) }));
+    bar.value = withDelay(JOIN_AT, withTiming(1, { duration: DURATION - JOIN_AT - 100, easing: Easing.inOut(Easing.quad) }));
     const timer = setTimeout(onDone, DURATION);
     return () => clearTimeout(timer);
-  }, [bar, glow, play, scale, onDone]);
+  }, [apart, bar, glow, scale, onDone]);
 
   const logo = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const triangle = useAnimatedStyle(() => ({ transform: [{ scale: play.value }] }));
+  const left = useAnimatedStyle(() => ({ transform: [{ translateX: -APART * apart.value }, { rotate: `${-6 * apart.value}deg` }] }));
+  const right = useAnimatedStyle(() => ({ transform: [{ translateX: APART * apart.value }, { rotate: `${6 * apart.value}deg` }] }));
   const halo = useAnimatedStyle(() => ({ opacity: glow.value }));
   const fill = useAnimatedStyle(() => ({ width: BAR * bar.value }));
 
@@ -109,15 +116,13 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
           </Svg>
         </Animated.View>
         <Animated.View style={[{ width: SIZE, height: SIZE }, logo]}>
-          <Svg width={SIZE} height={SIZE} viewBox="0 0 200 200">
-            <LogoLetter uid={uid} />
-          </Svg>
-          <Echo delay={PRESS_AT} color="#22d3ee" />
-          <Echo delay={PRESS_AT + 100} color="#e879f9" />
-          <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: ORIGIN }, triangle]}>
-            <Svg width={SIZE} height={SIZE} viewBox="0 0 200 200">
-              <Path d={PLAY} fill="#fff" />
-            </Svg>
+          <Echo delay={JOIN_AT} color="#22d3ee" />
+          <Echo delay={JOIN_AT + 100} color="#e879f9" />
+          <Animated.View style={[StyleSheet.absoluteFill, left]}>
+            <Svg width={SIZE} height={SIZE} viewBox="0 0 200 200"><LogoFriend side="left" uid={uid} /></Svg>
+          </Animated.View>
+          <Animated.View style={[StyleSheet.absoluteFill, right]}>
+            <Svg width={SIZE} height={SIZE} viewBox="0 0 200 200"><LogoFriend side="right" uid={uid} /></Svg>
           </Animated.View>
         </Animated.View>
       </View>
@@ -127,12 +132,12 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
         <View style={styles.word}>
           {'PLAYERS'.split('').map((letter, i) => (
             <Animated.Text key={i} style={styles.title}
-              entering={FadeInDown.delay(PRESS_AT + 60 + i * 35).springify().damping(14).stiffness(200)}>
+              entering={FadeInDown.delay(JOIN_AT + 40 + i * 35).springify().damping(14).stiffness(200)}>
               {letter}
             </Animated.Text>
           ))}
         </View>
-        <Animated.View entering={FadeIn.delay(PRESS_AT + 150).duration(250)} style={styles.footer}>
+        <Animated.View entering={FadeIn.delay(JOIN_AT + 120).duration(250)} style={styles.footer}>
           <Text style={styles.subtitle}>{tr('CONECTA · JUEGA · CHATEA')}</Text>
           <View style={styles.bar}>
             {/* el degradado mide siempre la barra entera: al llenarse se van descubriendo sus colores */}
