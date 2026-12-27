@@ -15,7 +15,7 @@ import { PlayLoader } from '@/components/PlayLoader';
 import { PickerSheet } from '@/components/Sheet';
 import { TagSheet } from '@/components/TagSheet';
 import { Text, TextInput } from '@/components/Text';
-import { Background, ErrorNote, Header, Pressy } from '@/components/ui';
+import { Background, Button, ErrorNote, Header, Pressy } from '@/components/ui';
 import { VideoFramer } from '@/components/VideoFramer';
 import { VideoTrimmer } from '@/components/VideoTrimmer';
 import { VideoWeight } from '@/components/VideoWeight';
@@ -261,17 +261,10 @@ export default function Publish() {
   return (
     <TabScene name="publish">
       <Background tint="#1b1f4b">
-        <Header title={tr('Nueva publicación')} subtitle={tr('Así se verá en el muro')} right={(
-          <Pressy label={tr('Publicar')} disabled={working || tooHeavy} onPress={submit}
-            className={`h-10 min-w-[112px] flex-row items-center justify-center gap-2 rounded-full bg-indigo-500 px-4 ${empty || working || tooHeavy ? 'opacity-50' : ''}`}>
-            <Send size={17} color="#fff" />
-            <Text className="text-base font-bold text-white">{tr('Publicar')}</Text>
-          </Pressy>
-        )} />
-        <ErrorNote message={error} />
+        <Header title={tr('Nueva publicación')} subtitle={tr('Así se verá en el muro')} />
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView ref={scroller} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ paddingTop: 8, paddingBottom: keyboard ? 8 : tabSpace }}
+            contentContainerStyle={{ paddingTop: 8, paddingBottom: 8 }}
             scrollEventThrottle={200} onScroll={checkVideos} onContentSizeChange={checkVideos}>
             {photosEnabled ? (
               <View className="mb-1">
@@ -351,6 +344,14 @@ export default function Publish() {
             <Text className="px-4 pt-1 text-right text-xs text-slate-500">{text.length}/{MAX_POST}</Text>
             <Separator />
           </ScrollView>
+          {/* siempre a la vista: encima de la barra de pestañas o, al escribir, del teclado */}
+          <View className="pt-2" style={{ paddingBottom: keyboard ? 8 : tabSpace }}>
+            <ErrorNote message={error} />
+            {/* sin nada que publicar se ve apagado, pero al tocarlo dice qué falta */}
+            <View className="px-4" style={{ opacity: empty && !working ? 0.5 : 1 }}>
+              <Button title={tr('Publicar')} icon={Send} disabled={working || tooHeavy} onPress={submit} />
+            </View>
+          </View>
         </KeyboardAvoidingView>
       </Background>
       {trimming && image?.video && canTrim && (

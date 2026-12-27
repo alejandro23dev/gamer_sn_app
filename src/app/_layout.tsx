@@ -21,7 +21,7 @@ import { Tour, useTour } from '@/components/Tour';
 import { UpdateRequired } from '@/components/UpdateRequired';
 import { AppDataProvider } from '@/context/AppData';
 import { AuthProvider, useAuth } from '@/context/Auth';
-import { NetworkProvider } from '@/hooks/useNetwork';
+import { NetworkProvider, useOnline } from '@/hooks/useNetwork';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useProGift } from '@/hooks/useProGift';
 import { useRequiredUpdate } from '@/hooks/useRequiredUpdate';
@@ -34,6 +34,7 @@ import { restorePublishing } from '@/lib/publishing';
 import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
+import { flushViews } from '@/lib/views';
 import { useCurtain } from '@/lib/windows';
 
 SplashScreen.preventAutoHideAsync();
@@ -86,6 +87,12 @@ function Navigator() {
     restorePublishing(userId);
     registerPreload();
   }, [userId]);
+
+  // las visualizaciones que se quedaron sin mandar, al abrir y al volver la conexión
+  const online = useOnline();
+  useEffect(() => {
+    if (userId && online) flushViews(userId);
+  }, [userId, online]);
 
   // detrás del aviso se ve el inicio
   useEffect(() => {

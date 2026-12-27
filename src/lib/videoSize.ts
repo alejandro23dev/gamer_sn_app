@@ -3,9 +3,9 @@ import { CLIP } from './frame';
 import type { PickedMedia } from './video';
 
 export const MB = 1024 * 1024;
-/** Hasta aquí es ligero y se puede publicar. Por encima de HEAVY, muy pesado; entre los dos, un poco pesado */
-export const LIGHT = 40 * MB;
-export const HEAVY = 60 * MB;
+/** Hasta aquí es ligero y se puede publicar: lo mismo que admite el hosting (`max_video_bytes` en hosting/config.php). Por encima de HEAVY, muy pesado; entre los dos, un poco pesado */
+export const LIGHT = 60 * MB;
+export const HEAVY = 90 * MB;
 /** Los teléfonos no clavan los bits por segundo que se les piden: se apunta algo más abajo */
 const AIM = 0.85;
 /** Bits por segundo del sonido, y lo mínimo para que la imagen se entienda */

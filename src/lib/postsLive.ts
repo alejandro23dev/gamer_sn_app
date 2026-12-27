@@ -3,11 +3,11 @@
 // se abre con la primera que escucha y se cierra con la última.
 import type { RealtimeChannel } from '@supabase/supabase-js';
 
-import type { Post } from './posts';
+import type { Post, ViewCount } from './posts';
 import { supabase } from './supabase';
 
 export type PostEvent =
-  | { type: 'counts'; id: string; likes: number; comments: number }
+  | { type: 'counts'; id: string; likes: number; comments: number; views?: number }
   | { type: 'created'; id: string; author: string }
   | { type: 'deleted'; id: string }
   /** la acabas de publicar tú en este teléfono */
@@ -50,6 +50,21 @@ export function listenLikes(listener: LikeListener) {
   };
 }
 
+type ViewListener = (id: string, views: number) => void;
+const viewListeners = new Set<ViewListener>();
+
+/** Las visualizaciones que llevan los videos que se acaban de ver en este teléfono */
+export const announceViews = (counts: ViewCount[]) =>
+  counts.forEach(({ id, views }) => viewListeners.forEach((listener) => listener(id, views)));
+
+/** Las escucha. Devuelve cómo dejar de escuchar */
+export function listenViews(listener: ViewListener) {
+  viewListeners.add(listener);
+  return () => {
+    viewListeners.delete(listener);
+  };
+}
+
 /** Lo que llega es { event, payload }; según la versión, lo nuestro puede venir dentro de otro `payload` */
 const body = (message: unknown) => {
   const { payload } = (message ?? {}) as { payload?: Record<string, unknown> & { payload?: Record<string, unknown> } };
@@ -60,8 +75,9 @@ function open() {
   channel = supabase
     .channel('posts')
     .on('broadcast', { event: 'counts' }, (message) => {
-      const { id, likes, comments } = body(message);
-      if (typeof id === 'string') emit({ type: 'counts', id, likes: Number(likes) || 0, comments: Number(comments) || 0 });
+      const { id, likes, comments, views } = body(message);
+      if (typeof id !== 'string') return;
+      emit({ type: 'counts', id, likes: Number(likes) || 0, comments: Number(comments) || 0, ...(typeof views === 'number' && { views }) });
     })
     .on('broadcast', { event: 'created' }, (message) => {
       const { id, author } = body(message);

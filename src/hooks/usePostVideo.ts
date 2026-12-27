@@ -39,6 +39,8 @@ type Options = {
   muted: boolean;
   /** solo ese trozo */
   trim?: Trim;
+  /** ya se ha visto lo bastante para contar como visualización. Avisa una vez */
+  onViewed?: () => void;
 };
 
 /** Con mala conexión, lo que se espera antes de volver a pedirlo */
@@ -78,8 +80,34 @@ export function useStarted(player: VideoPlayer) {
   return [started, () => setStarted(true)] as const;
 }
 
+/** Lo que hay que ver de un video para que cuente, en segundos. Uno más corto cuenta al acabar */
+const VIEWED = 2;
+
+function useViewed(player: VideoPlayer, onViewed?: () => void) {
+  const seen = useRef(0);
+  const last = useRef<number>(undefined);
+  const told = useRef(false);
+  function tell() {
+    if (told.current) return;
+    told.current = true;
+    onViewed?.();
+  }
+  useEventListener(player, 'timeUpdate', ({ currentTime }) => {
+    const step = currentTime - (last.current ?? currentTime);
+    last.current = currentTime;
+    // solo cuenta lo que avanza solo: ni parado ni al saltar a otro momento
+    if (!player.playing || step <= 0 || step > 1) return;
+    seen.current += step;
+    if (seen.current >= VIEWED) tell();
+  });
+  useEventListener(player, 'playToEnd', () => {
+    if (seen.current > 0) tell();
+  });
+}
+
 /** `once`: al acabar se para, en vez de volver a empezar */
-function usePlayback(player: VideoPlayer, url: string, { playing: asked, muted, trim }: Options, once = false) {
+function usePlayback(player: VideoPlayer, url: string, { playing: asked, muted, trim, onViewed }: Options, once = false) {
+  useViewed(player, onViewed);
   const [ended, setEnded] = useState(false);
   const playing = asked && !ended;
   const [failed, setFailed] = useState(false);

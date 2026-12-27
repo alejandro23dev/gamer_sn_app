@@ -4,7 +4,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Heart, ImageOff, MessageCircle, MoreHorizontal, Send, X } from 'lucide-react-native';
+import { Eye, Heart, ImageOff, MessageCircle, MoreHorizontal, Send, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
@@ -26,6 +26,7 @@ import { CLIP, fillsClip } from '@/lib/frame';
 import { tr } from '@/lib/i18n';
 import type { Post, PostAuthor, PostGame } from '@/lib/posts';
 import { localUri } from '@/lib/preload';
+import { countView } from '@/lib/views';
 import { useWindow } from '@/lib/windows';
 
 /** El corazón con Me gusta */
@@ -179,7 +180,7 @@ export function PostHeader({ author, friend, game, date, photo, online, friendOn
 }
 
 /** La foto (o la portada de `video`), de lado a lado y con `children` encima, en la parte de arriba */
-function PostImage({ url, video, children }: { url: string; video?: string | null; children: ReactNode }) {
+function PostImage({ url, video, onViewed, children }: { url: string; video?: string | null; onViewed: () => void; children: ReactNode }) {
   const [ratio, setRatio] = useState(video ? CLIP : 1.25);
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -205,13 +206,13 @@ function PostImage({ url, video, children }: { url: string; video?: string | nul
         {!video && <PhotoEdges />}
       </Pressable>
       {!!video && (
-        <InlineVideo url={video} cover={url} onOpen={() => setOpen(true)} openHint={tr('Mantén pulsado para verlo a pantalla completa')}>
+        <InlineVideo url={video} cover={url} onOpen={() => setOpen(true)} onViewed={onViewed} openHint={tr('Mantén pulsado para verlo a pantalla completa')}>
           <PhotoEdges />
         </InlineVideo>
       )}
       {top}
       {open && (video
-        ? <VideoViewer url={video} cover={url} onClose={() => setOpen(false)} />
+        ? <VideoViewer url={video} cover={url} onViewed={onViewed} onClose={() => setOpen(false)} />
         : <Viewer url={url} onClose={() => setOpen(false)} />)}
     </View>
   );
@@ -257,6 +258,23 @@ export function Separator() {
       start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
       // arriba, 8 menos: es lo que ya dejan los botones por debajo de su icono
       style={{ height: 1.5, marginTop: 20, marginBottom: 28 }} />
+  );
+}
+
+/** Cuántos jugadores han visto un video, debajo de su texto. Ocupa siempre lo mismo, también con cero o mientras no se sabe: nada se mueve al llegar */
+export function Views({ count, shadow }: { count?: number; shadow?: boolean }) {
+  return (
+    <View style={styles.views}>
+      {count !== undefined && (
+        <>
+          <Eye size={15} color={shadow ? '#fff' : '#94a3b8'} />
+          <Text className={`text-[13px] ${shadow ? 'text-white' : 'text-slate-400'}`} maxFontSizeMultiplier={1.2} numberOfLines={1}
+            style={shadow ? styles.shadow : undefined}>
+            {count === 1 ? tr('1 visualización') : tr('{n} visualizaciones', { n: short(count) })}
+          </Text>
+        </>
+      )}
+    </View>
   );
 }
 
@@ -329,10 +347,11 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
 
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 6) * 50).duration(300)}>
-      {photo ? <PostImage url={photo} video={post.video_url}>{header}</PostImage> : header}
+      {photo ? <PostImage url={photo} video={post.video_url} onViewed={() => countView(me, post.id)}>{header}</PostImage> : header}
       {!!post.content && (detail ? text
         : photo ? <Caption key={post.content} content={post.content} onOpen={open} />
           : <Pressy label={post.content} onPress={open}>{text}</Pressy>)}
+      {!!photo && !!post.video_url && <Views count={post.views} />}
 
       {/* los tres botones, a la izquierda y juntos: sus cuentas tienen un ancho mínimo (COUNT) */}
       <View className="flex-row items-center px-3 pt-1.5">
@@ -357,6 +376,7 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
+  views: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 16 },
   edge: { position: 'absolute', left: 0, right: 0, height: 36 },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   count: { minWidth: COUNT, marginLeft: 4 },

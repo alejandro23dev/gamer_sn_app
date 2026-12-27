@@ -50,6 +50,8 @@ export type Post = {
   author: PostAuthor;
   likes: number;
   comments: number;
+  /** cuántos jugadores han visto el video. No viene en lo guardado por versiones anteriores ni si falta actualizar db.sql */
+  views?: number;
   liked: boolean;
   mine: boolean;
   /** el amigo etiquetado. No viene en lo guardado por versiones anteriores ni si falta actualizar db.sql */
@@ -125,6 +127,11 @@ const sendLike = (id: string, like: boolean) =>
 
 /** Da o quita el Me gusta. Se ve al momento en todas las pantallas (postsLive); la petición espera unos segundos (likes.ts) */
 export const toggleLike = (post: Post, onError: (error: unknown) => void) => queueLike(post, sendLike, onError);
+
+export type ViewCount = { id: string; views: number };
+
+/** Apunta que ha visto estos videos, hasta 100 (views.ts). Devuelve cuántas visualizaciones llevan */
+export const sendViews = (ids: string[]) => limited(call<ViewCount[]>(supabase.rpc('add_views', { p_posts: ids })));
 
 /** Quién ha dado Me gusta y cuándo */
 export type Liker = PostAuthor & { is_online: boolean; liked_at: string };

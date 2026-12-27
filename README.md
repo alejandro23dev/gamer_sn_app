@@ -421,7 +421,7 @@ también suenan hasta cerrar la app. Un toque lo para o lo sigue; dejándolo pul
 pantalla completa, con sonido y por donde iba (`VideoViewer.tsx`); uno apaisado se puede girar, para verlo con el teléfono tumbado. Las
 versiones de la app sin videos enseñan la portada como una foto. En la web no se pueden elegir videos.
 
-**Lo que pesan.** Al elegir un video se ve debajo cuánto pesa (`VideoWeight.tsx`): en blanco hasta 40 MB, en amarillo hasta 60 y en rojo si pasa.
+**Lo que pesan.** Al elegir un video se ve debajo cuánto pesa (`VideoWeight.tsx`): en blanco hasta 60 MB (lo que admite el hosting), en amarillo hasta 90 y en rojo si pasa.
 Solo se publican los ligeros (en blanco): con los demás el botón *Publicar* está desactivado hasta comprimirlos ahí mismo, a 1080p (si el original los tiene), 720p, 540p o 360p, o
 recortarlos. Los límites y los tamaños están en `src/lib/videoSize.ts`; la calidad se calcula para que el resultado siempre quede ligero.
 
@@ -450,8 +450,8 @@ con el mismo sorteo que el muro (`random_posts` con `p_clips`): **hay que ejecut
 anteriores siguen funcionando.
 
 **La forma de los videos.** Se publican enteros, con la que tengan: cortar a vertical uno apaisado, como los que graba una consola, deja un tercio de
-la imagen y se ve borroso. En Clips los apaisados salen enteros, con su portada borrosa detrás llenando la pantalla, y con dos botones debajo:
-*Llenar*, que los agranda cortando los lados, y *Girar*, que los abre tumbados a pantalla completa. En el muro salen con su forma (`src/lib/frame.ts`). Al
+la imagen y se ve borroso. En Clips los apaisados salen enteros, con su portada borrosa detrás llenando la pantalla, y con el botón
+*Girar* debajo, que los abre tumbados a pantalla completa. En el muro salen con su forma (`src/lib/frame.ts`). Al
 publicar, quien quiera puede cortarlo a 9:16 con el botón *Encuadre* (`VideoFramer.tsx`), donde se desliza para elegir la parte que se queda. Lo corta el
 teléfono antes de subirlo (`modules/video-shrink`); en Expo Go o en una compilación sin esa función el botón no sale. A los que ya se publicaron cortados no se les puede devolver lo que falta: hay que
 volver a subirlos.
@@ -491,6 +491,9 @@ ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en e
   pide nada. Si la app pasa a segundo plano, sale en el acto.
 - Al dejar pulsado el corazón se ve quién los ha dado (`post_likers`), sin los jugadores bloqueados ni los suspendidos.
 - Los «Me gusta» avisan a su autor (ver *Notificaciones push*); los comentarios todavía no.
+- Los videos llevan debajo del texto, en el muro y en Clips, sus **visualizaciones**: una por jugador (también la de su autor), a los 2 segundos de verlo o al
+  acabar si dura menos (`useViewed` en `usePostVideo.ts`). Salen juntas a los 4 segundos y, sin conexión, esperan en el teléfono (`src/lib/views.ts`, `add_views`
+  y la tabla `post_views`). **Hay que ejecutar `database/db.sql`**: sin él, el sitio se queda en blanco. Quién lo ha visto no se enseña a nadie.
 
 ### En vivo
 

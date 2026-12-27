@@ -10,7 +10,7 @@ import { readCache, writeCache } from '@/lib/local';
 import { likeOffset } from '@/lib/likes';
 import { takePreloaded } from '@/lib/preload';
 import { PAGE, playerPosts, randomClips, randomPosts, refreshPosts, toggleLike, type Post } from '@/lib/posts';
-import { listenLikes, listenPosts, withPublished } from '@/lib/postsLive';
+import { listenLikes, listenPosts, listenViews, withPublished } from '@/lib/postsLive';
 import { CLIPS_SEEN, POSTS_SEEN, markSeen, readSeen } from '@/lib/seen';
 import { checkSessionError } from '@/lib/session';
 
@@ -26,11 +26,15 @@ function usePostList(listening: boolean, initial: () => Post[]) {
   // los Me gusta de este teléfono, también sin conexión
   useEffect(() => listenLikes((id, result) => change(id, (p) => ({ ...p, ...result }))), [change]);
 
+  // y las visualizaciones de lo que se ha visto en él
+  useEffect(() => listenViews((id, views) => change(id, (p) => ({ ...p, views }))), [change]);
+
   useEffect(() => {
     if (!listening) return;
     return listenPosts((event) => {
-      if (event.type === 'counts') change(event.id, (p) => ({ ...p, likes: event.likes + likeOffset(event.id), comments: event.comments }));
-      else if (event.type === 'deleted') remove(event.id);
+      if (event.type === 'counts') {
+        change(event.id, (p) => ({ ...p, likes: event.likes + likeOffset(event.id), comments: event.comments, views: event.views ?? p.views }));
+      } else if (event.type === 'deleted') remove(event.id);
     });
   }, [listening, change, remove]);
 

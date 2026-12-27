@@ -1,12 +1,12 @@
 // Un clip: el video de una publicación a pantalla completa y con sonido. Un toque lo para o lo sigue y dos dan Me gusta. Al acabar se para, con el
 // botón de volver a verlo. A la derecha van los botones y abajo, quién lo publica y el texto. Uno apaisado se ve entero, con su portada borrosa detrás (lib/frame.ts),
-// y debajo tiene dos botones: llenar la pantalla, que le corta los lados, y girarlo, para verlo grande con el teléfono tumbado (VideoViewer.tsx).
+// y debajo tiene un botón para girarlo y verlo grande con el teléfono tumbado (VideoViewer.tsx).
 import { useEventListener } from 'expo';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { VideoView } from 'expo-video';
-import { Heart, Maximize, MessageCircle, Minimize, MoreHorizontal, RotateCcw, RotateCwSquare, Send, type LucideIcon } from 'lucide-react-native';
+import { Heart, MessageCircle, MoreHorizontal, RotateCcw, RotateCwSquare, Send, type LucideIcon } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { Easing, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -14,7 +14,7 @@ import Animated, { Easing, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, wi
 import { CommentsSheet } from './CommentsSheet';
 import { PostText } from './GameMentions';
 import { Loading, Middle } from './InlineVideo';
-import { PostHeader, short } from './PostCard';
+import { PostHeader, Views, short } from './PostCard';
 import { PostSheets, type PostSheet } from './PostSheets';
 import { RaisedIcon } from './RaisedIcon';
 import { Text } from './Text';
@@ -30,27 +30,29 @@ import { tr } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
 import { localUri } from '@/lib/preload';
 import { TICK } from '@/lib/videoPool';
+import { countView } from '@/lib/views';
 
 /** Dos toques más seguidos que esto son uno doble, en milisegundos */
 const DOUBLE = 230;
 /** Lo que ocupa la columna de botones */
 const COLUMN = 64;
-/** Lo que se deja abajo para quién lo publica y el texto */
-const INFO = 160;
+/** Lo que se deja abajo para quién lo publica, el texto y las visualizaciones */
+const INFO = 188;
 
-function Playing({ url, cover, box, bottom, muted, onDouble, onRetry }: {
+function Playing({ url, cover, box, bottom, muted, onViewed, onDouble, onRetry }: {
   url: string;
   cover: string;
   box: ViewStyle;
   bottom: number;
   muted: boolean;
+  onViewed: () => void;
   onDouble: () => void;
   onRetry: () => void;
 }) {
   const front = useAppActive();
   const covered = useCovered();
   const [paused, setPaused] = useState(false);
-  const { player, failed, loading, ended, replay } = useFeedVideo(url, { playing: front && !covered && !paused, muted }, true);
+  const { player, failed, loading, ended, replay } = useFeedVideo(url, { playing: front && !covered && !paused, muted, onViewed }, true);
   const [started, onStarted] = useStarted(player);
   const waiting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const progress = useSharedValue(0);
@@ -160,16 +162,16 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
   const [comments, setComments] = useState(false);
   const [open, setOpen] = useState(false);
   const [heart, setHeart] = useState(0);
-  const [filled, setFilled] = useState(false);
   const [turned, setTurned] = useState(false);
   const [width, setWidth] = useState(0);
   const cover = localUri(post.image_url ?? '');
   const { friend, game } = post;
   const wide = ratio !== null && !fillsClip(ratio);
-  const whole = wide && !filled;
-  const box: ViewStyle = whole
+  const box: ViewStyle = wide
     ? { position: 'absolute', left: 0, right: 0, aspectRatio: ratio, top: '50%', transform: [{ translateY: '-50%' }] }
     : StyleSheet.absoluteFill;
+
+  const viewed = () => countView(me, post.id);
 
   /** Dos toques solo lo dan: para quitarlo está el corazón */
   function double() {
@@ -180,7 +182,7 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
 
   return (
     <View style={{ height, overflow: 'hidden', backgroundColor: '#000' }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      {whole && (
+      {wide && (
         <>
           <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={30} />
           <View style={[StyleSheet.absoluteFill, styles.veil]} />
@@ -192,7 +194,7 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
           onLoad={(e) => setRatio(e.source.width / e.source.height || null)} />
       </View>
       {active && post.video_url && (
-        <Playing key={attempt} url={post.video_url} cover={cover} box={box} bottom={bottom} muted={muted} onDouble={double}
+        <Playing key={attempt} url={post.video_url} cover={cover} box={box} bottom={bottom} muted={muted} onViewed={viewed} onDouble={double}
           onRetry={() => setAttempt(attempt + 1)} />
       )}
       {heart > 0 && (
@@ -201,12 +203,11 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
         </View>
       )}
 
-      <LinearGradient colors={['#00000000', '#000000b3']} style={[styles.shade, { height: bottom + 190 }]} pointerEvents="none" />
-      {wide && (
-        // siempre en el mismo sitio, también al llenar la pantalla: debajo del video entero
+      <LinearGradient colors={['#00000000', '#000000b3']} style={[styles.shade, { height: bottom + 215 }]} pointerEvents="none" />
+      {wide && ratio > 1 && !!post.video_url && (
+        // debajo del video
         <View style={[styles.pills, { top: Math.min((height + width / ratio) / 2 + 12, height - bottom - INFO) }]} pointerEvents="box-none">
-          <Pill icon={filled ? Minimize : Maximize} text={filled ? tr('Ver entero') : tr('Llenar')} onPress={() => setFilled(!filled)} />
-          {ratio > 1 && !!post.video_url && <Pill icon={RotateCwSquare} text={tr('Girar')} onPress={() => setTurned(true)} />}
+          <Pill icon={RotateCwSquare} text={tr('Girar')} onPress={() => setTurned(true)} />
         </View>
       )}
       <View style={[styles.info, { bottom: bottom + 2 }]} pointerEvents="box-none">
@@ -216,9 +217,11 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
           onGame={() => router.push(`/game/${game?.id}`)} />
         {!!post.content && (
           <Pressable onPress={() => setOpen(!open)} accessibilityLabel={post.content}>
-            <PostText content={post.content} numberOfLines={open ? 12 : 2} className="px-4 pb-3 pt-2 text-[15px] leading-5 text-white" />
+            <PostText content={post.content} numberOfLines={open ? 12 : 2} className="px-4 pb-1 pt-2 text-[15px] leading-5 text-white" />
           </Pressable>
         )}
+        {/* lo último de abajo: por largo que sea el texto, y también al abrirlo, están siempre a la misma altura */}
+        <View className="pb-2"><Views count={post.views} shadow /></View>
       </View>
       <View style={[styles.column, { bottom: bottom + 10 }]} pointerEvents="box-none">
         <Side icon={Heart} on={post.liked} count={post.likes} label={post.liked ? tr('Quitar Me gusta') : tr('Me gusta')}
@@ -228,7 +231,7 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
         <Side icon={MoreHorizontal} label={tr('Más opciones')} onPress={() => setSheet('menu')} />
       </View>
 
-      {turned && post.video_url && <VideoViewer url={post.video_url} cover={cover} muted={muted} turned onClose={() => setTurned(false)} />}
+      {turned && post.video_url && <VideoViewer url={post.video_url} cover={cover} muted={muted} turned onViewed={viewed} onClose={() => setTurned(false)} />}
       {comments && <CommentsSheet post={post} onClose={() => setComments(false)} />}
       <PostSheets post={post} open={sheet} onOpen={setSheet} onDeleted={onDeleted} onBlocked={onBlocked} />
     </View>

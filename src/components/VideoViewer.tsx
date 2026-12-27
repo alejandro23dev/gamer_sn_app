@@ -42,13 +42,15 @@ export function PlayBadge({ size = 44 }: { size?: number }) {
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 
-export function VideoViewer({ url, cover, muted: silent = false, turned: tilted = false, onClose }: {
+export function VideoViewer({ url, cover, muted: silent = false, turned: tilted = false, onViewed, onClose }: {
   url: string;
   cover: string;
   /** empieza sin sonido */
   muted?: boolean;
   /** empieza girado */
   turned?: boolean;
+  /** se ha visto lo bastante para contar como visualización */
+  onViewed?: () => void;
   onClose: () => void;
 }) {
   const safe = useSafeAreaInsets();
@@ -74,7 +76,7 @@ export function VideoViewer({ url, cover, muted: silent = false, turned: tilted 
   const grab = useSharedValue(0);
   useWindow(true);
 
-  const { player, failed, loading, seek } = usePostVideo(url, { playing: front && !paused && !scrubbing, muted });
+  const { player, failed, loading, seek } = usePostVideo(url, { playing: front && !paused && !scrubbing, muted, onViewed });
 
   useEventListener(player, 'timeUpdate', ({ currentTime }) => {
     if (scrubbing || !player.duration) return;

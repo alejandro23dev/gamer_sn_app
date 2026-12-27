@@ -18,7 +18,7 @@ import { friendlyError } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
 import { likeOffset } from '@/lib/likes';
 import { getPost, postPeople, toggleLike, type Post } from '@/lib/posts';
-import { listenLikes, listenPosts } from '@/lib/postsLive';
+import { listenLikes, listenPosts, listenViews } from '@/lib/postsLive';
 import { checkSessionError } from '@/lib/session';
 import type { ThreadRow } from '@/lib/threads';
 
@@ -51,12 +51,16 @@ export default function PostScreen() {
     return listenPosts((event) => {
       if (event.type === 'deleted' && event.id === id) return setPost(null);
       if (event.type !== 'counts' || event.id !== id) return;
-      setPost((p) => p && { ...p, likes: event.likes + likeOffset(id), comments: event.comments });
+      setPost((p) => p && { ...p, likes: event.likes + likeOffset(id), comments: event.comments, views: event.views ?? p.views });
     });
   }, [id]);
 
   useEffect(() => listenLikes((liked, result) => {
     if (liked === id) setPost((p) => p && { ...p, ...result });
+  }), [id]);
+
+  useEffect(() => listenViews((seen, views) => {
+    if (seen === id) setPost((p) => p && { ...p, views });
   }), [id]);
 
   // al abrirla y al volver a ella

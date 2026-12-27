@@ -28,6 +28,8 @@ type Props = {
   /** al dejarlo pulsado */
   onOpen: () => void;
   openHint: string;
+  /** se ha visto lo bastante para contar como visualización */
+  onViewed?: () => void;
   /** va entre el video y el botón del sonido, y se ve siempre */
   children?: ReactNode;
 };
@@ -63,12 +65,12 @@ export function Middle({ text, icon: Icon, onPress }: { text: string; icon: Luci
   );
 }
 
-function Playing({ url, cover, trim, frame, onOpen, openHint, children, onRetry }: Props & { onRetry: () => void }) {
+function Playing({ url, cover, trim, frame, onOpen, openHint, onViewed, children, onRetry }: Props & { onRetry: () => void }) {
   const sound = useFeedSound();
   const front = useAppActive();
   const covered = useCovered();
   const [paused, setPaused] = useState(false);
-  const { player, failed, loading, ended, replay } = useFeedVideo(url, { playing: front && !covered && !paused, muted: !sound, trim });
+  const { player, failed, loading, ended, replay } = useFeedVideo(url, { playing: front && !covered && !paused, muted: !sound, trim, onViewed });
   const [started, onStarted] = useStarted(player);
 
   function toggle() {
