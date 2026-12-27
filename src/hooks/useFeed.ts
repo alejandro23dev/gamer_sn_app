@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 
 import { useOnline } from './useNetwork';
 import { useAuth } from '@/context/Auth';
-import { dropClips, openingClips, storedClips } from '@/lib/clipStore';
+import { dropClips, openingClips, storedClips, takeWall } from '@/lib/clipStore';
 import { friendlyError } from '@/lib/errors';
 import { announceFirstPosts } from '@/lib/firstPosts';
 import { readCache, writeCache } from '@/lib/local';
@@ -124,7 +124,7 @@ function apart(batch: Post[], last?: string) {
 /**
  * El muro. Al abrir la app salen 3 al azar y, al bajar, más (loadMore), sin repetir ninguna. Volver a la pantalla no las cambia:
  * solo las pone al día. Salen otras al tirar hacia abajo (`reload`) o al volver a la app tras un rato. Las que se descargaron por adelantado
- * (preload.ts) salen antes que nada. `atTop`: se está viendo el principio, y lo que acabas de publicar puede salir ahí sin mover lo que se lee
+ * (preload.ts) o mientras se usaba la app (clipStore.ts) salen antes que nada. `atTop`: se está viendo el principio, y lo que acabas de publicar puede salir ahí sin mover lo que se lee
  */
 export function useFeed(atTop: () => boolean) {
   const { session } = useAuth();
@@ -190,6 +190,8 @@ export function useFeed(atTop: () => boolean) {
     const late = () => current.current !== owner || (first ? started.current === owner : mine !== turn.current);
     try {
       const ready = takePreloaded(owner, 'posts', true);
+      // las que se han ido dejando listas mientras se usaba la app
+      if (ready.length < FIRST) ready.push(...takeWall(owner).filter((p) => !ready.some((q) => q.id === p.id)));
       const early = ready.length >= FIRST;
       const drawn = apart(early ? ready : await randomPosts([], readSeen(owner, POSTS_SEEN), FIRST));
       if (late()) return;
@@ -305,14 +307,13 @@ export function useClips(watching: number) {
   const asking = useRef(false);
   const started = useRef(false); // ya han llegado los primeros
 
-  /** `fresh`: otros, desde el principio */
-  const load = useCallback(async (fresh: boolean) => {
+  /** `fresh`: otros, desde el principio. `kept`: antes que nada, los que ya están en el teléfono */
+  const load = useCallback(async (fresh: boolean, kept = !started.current) => {
     if (!owner) return;
     const ready = fresh ? takePreloaded(owner, 'clips', online) : [];
-    // al abrir, antes que nada los que se quedaron sin ver la última vez
-    if (fresh && (!started.current || !online)) {
-      const kept = openingClips(owner, online);
-      ready.unshift(...kept.filter((p) => !ready.some((q) => q.id === p.id)));
+    // los que se quedaron sin ver la última vez
+    if (fresh && (kept || !online)) {
+      ready.unshift(...openingClips(owner, online).filter((p) => !ready.some((q) => q.id === p.id)));
     }
     if (ready.length) {
       const ids = ready.map((p) => p.id);
@@ -366,14 +367,15 @@ export function useClips(watching: number) {
     }
   }, [online, owner, posts, setPosts, setError]);
 
-  // al entrar por primera vez, y al volver si no habían llegado
-  useFocusEffect(useCallback(() => {
-    if (!loaded) load(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `load` cambia con cada clip: solo importa si se puede pedir
-  }, [loaded, online, owner]));
-
-  // si se ha abierto otra pantalla (desde un aviso), esperan a que se entre
+  // al entrar por primera vez, y al volver si no habían llegado. Sin useFocusEffect: al abrir la app no avisa hasta que algo más cambia, y los clips
+  // no salían hasta el primer reintento, 3 segundos después. Si se ha abierto otra pantalla (desde un aviso), esperan a que se entre
   const focused = useIsFocused();
+  useEffect(() => {
+    if (!focused || loaded) return;
+    const timer = setTimeout(() => load(true), 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `load` cambia con cada clip: solo importa si se puede pedir
+  }, [focused, loaded, online, owner]);
   useInsist(focused && !loaded && online && !!owner, () => load(true));
 
   const place = useRef(watching);
@@ -394,7 +396,8 @@ export function useClips(watching: number) {
 
   return {
     posts, error, like, remove, removeBy,
-    reload: () => load(true),
+    /** `kept`: con los que ya están en el teléfono, que salen en el acto */
+    reload: (kept?: boolean) => load(true, kept),
     loadMore: () => { if (loaded && !done) load(false); },
     /** ya han llegado los primeros, aunque sean ninguno */
     loaded,

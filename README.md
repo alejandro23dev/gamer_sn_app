@@ -437,8 +437,10 @@ en la caché de `expo-video` (hasta 1 GB, borra lo más antiguo); en iOS no se u
 peticiones parciales (`Range`). Si la conexión es más lenta que el propio video, se parará igual: para eso haría falta guardarlo en varias calidades.
 
 **Clips guardados.** `src/lib/clipStore.ts` guarda en SQLite la información de los 6 clips siguientes al que se está viendo. Al volver a abrir la app se empieza por ellos sin
-esperar al servidor y, mientras, se comprueba si siguen existiendo. Con wifi, además, descarga enteros los 3 siguientes y el que se está viendo, de uno en uno, y se para mientras el que se ve
-o los que esperan necesiten la conexión. Con datos móviles no: solo se prepara su principio. Los videos son archivos en la caché del teléfono (el reproductor no puede leerlos de
+esperar al servidor y, mientras, se comprueba si siguen existiendo. Además descarga enteros, de uno en uno, los 3 siguientes y el que se está viendo (con datos móviles, solo el siguiente), y se para mientras el que se ve
+o los que esperan necesiten la conexión. Al volver a la app tras media hora también se empieza por los guardados.
+En el resto de la app se sigue, pero a ratos (2 segundos descargando y 4 sin descargar), y se para mientras se publica algo o a un video que se ve le falta conexión. Ahí se dejan listas también 5 publicaciones para Inicio, con sus fotos y,
+con wifi, los 2 primeros videos. Los videos son archivos en la caché del teléfono (el reproductor no puede leerlos de
 SQLite, donde está el índice). Los vistos se quedan, y salen también sin conexión, hasta que entre todos pasan de 200 MB: entonces se borran los que hace más que no se ven.
 La primera vez que se entra en la cuenta no hay nada guardado, y el primer clip depende de la conexión.
 

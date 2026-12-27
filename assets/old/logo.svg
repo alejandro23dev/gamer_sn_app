@@ -1,0 +1,11 @@
+<!-- El logo de Players hasta la 1.0.14: una P con un "play" en el hueco -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="p" gradientUnits="userSpaceOnUse" x1="45" y1="164" x2="155" y2="36">
+      <stop offset="0" stop-color="#22d3ee"/><stop offset="0.5" stop-color="#6366f1"/><stop offset="1" stop-color="#e879f9"/>
+    </linearGradient>
+  </defs>
+  <path d="M57 36 H105 C134 36 155 56 155 82 C155 108 134 128 105 128 H85 V156 Q85 164 77 164 H53 Q45 164 45 156 V48 Q45 36 57 36 Z" fill="#2e1a6e" transform="translate(5 6)"/>
+  <path d="M57 36 H105 C134 36 155 56 155 82 C155 108 134 128 105 128 H85 V156 Q85 164 77 164 H53 Q45 164 45 156 V48 Q45 36 57 36 Z" fill="url(#p)"/>
+  <path d="M85 65 Q85 59 90.5 62 L120 78.5 Q125 82 120 85.5 L90.5 102 Q85 105 85 99 Z" fill="#fff"/>
+</svg>

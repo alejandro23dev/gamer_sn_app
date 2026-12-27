@@ -1,4 +1,4 @@
-// Arranque animado: se "pulsa" el play de la P, aparece el nombre y se carga la barra
+// Arranque animado: se "pulsa" el play de la visera, aparece el nombre y se carga la barra
 import * as Application from 'expo-application';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { LinearGradient } from 'expo-linear-gradient';

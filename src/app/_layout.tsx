@@ -35,6 +35,7 @@ import { onSessionReplacedNotice } from '@/lib/session';
 import { isConfigured } from '@/lib/supabase';
 import { tr } from '@/lib/i18n';
 import { flushViews } from '@/lib/views';
+import { startAhead } from '@/lib/clipStore';
 import { useCurtain } from '@/lib/windows';
 
 SplashScreen.preventAutoHideAsync();
@@ -92,6 +93,11 @@ function Navigator() {
   const online = useOnline();
   useEffect(() => {
     if (userId && online) flushViews(userId);
+  }, [userId, online]);
+
+  // los clips y las publicaciones siguientes se van descargando poco a poco, en cualquier pantalla
+  useEffect(() => {
+    if (userId && online) return startAhead(userId);
   }, [userId, online]);
 
   // detrás del aviso se ve el inicio

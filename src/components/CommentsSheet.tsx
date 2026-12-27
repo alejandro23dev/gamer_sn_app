@@ -29,7 +29,8 @@ export function CommentsSheet({ post, onClose }: { post: Post; onClose: () => vo
       <ErrorNote message={error} />
       {!rows ? !error && <RowsSkeleton count={3} /> : (
         <FlatList data={rows} keyExtractor={(r) => String(r.comment.id)} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"
-          style={{ flexGrow: 0, flexShrink: 1 }} contentContainerStyle={{ paddingBottom: 8 }}
+          style={{ flexGrow: 0, flexShrink: 1 }} // arriba, el sitio del aro y el brillo del primer avatar: la lista corta lo que se sale
+          contentContainerStyle={{ paddingTop: 10, paddingBottom: 8 }}
           ListEmptyComponent={<Empty icon={MessageCircle} text={tr('Aún no hay comentarios. Sé el primero.')} />}
           renderItem={({ item: row, item: { comment: item } }) => (
             <CommentRow row={row} onReply={() => thread.setReplying(item)} removable={item.mine || post.mine} confirming={confirming === item.id}

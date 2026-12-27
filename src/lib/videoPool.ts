@@ -56,7 +56,7 @@ export function sourceOf(url: string): VideoSource {
 
 /** Le falta video por delante: la conexión es para él */
 function hungry({ uses, player }: Entry) {
-  if (player.status === 'loading') return true;
+  if (player.status === 'loading' || (uses && player.status === 'idle')) return true; // idle: recién abierto
   if (!uses || player.status !== 'readyToPlay') return false;
   const left = player.duration - player.currentTime;
   return player.bufferedPosition - player.currentTime < Math.min(SAFE, left - 0.5); // cerca del final no queda tanto por traer
@@ -119,7 +119,7 @@ export function holdReady(on: boolean) {
 }
 
 /** Al que se ve le falta video, o a los siguientes su principio: no es momento de descargar nada más (clipStore.ts) */
-export const poolBusy = () => held || upcoming.some((url) => !entries.has(url)) || [...entries.values()].some(hungry);
+export const poolBusy = () => held || (!background && (upcoming.some((url) => !entries.has(url)) || [...entries.values()].some(hungry)));
 
 /** Ya está entero en el teléfono: si su reproductor estaba esperando, se cambia por uno que lo lee de ahí */
 export function switchToLocal(url: string) {

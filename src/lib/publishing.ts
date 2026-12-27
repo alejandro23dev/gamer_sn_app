@@ -54,6 +54,7 @@ function show(next: Publishing | null) {
   listeners.forEach((listener) => listener());
 }
 
+export const publishingNow = () => !!state?.running;
 export const usePublishing = () => useSyncExternalStore(listen, () => state, () => null);
 
 /** Lo último que se ha publicado, hasta que se cierra su aviso (PublishedAlert.tsx) */

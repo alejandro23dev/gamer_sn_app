@@ -1,5 +1,5 @@
 // Clips, donde se abre la app: los videos de todos los jugadores, uno por pantalla. Se pasa de uno a otro deslizando y nunca se repiten. Solo se reproduce el que se ve; los
-// dos siguientes esperan con su principio ya cargado (lib/videoPool.ts) y, con wifi, se van descargando enteros (lib/clipStore.ts).
+// dos siguientes esperan con su principio ya cargado (lib/videoPool.ts) y se van descargando enteros (lib/clipStore.ts).
 import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router';
 import { Clapperboard, RotateCcw, Volume2, VolumeX } from 'lucide-react-native';
@@ -19,7 +19,7 @@ import { useAway, useClips } from '@/hooks/useFeed';
 import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { forgetVideo } from '@/hooks/usePostVideo';
-import { keepNext, stopAhead } from '@/lib/clipStore';
+import { keepNext, leaveClips } from '@/lib/clipStore';
 import { OFFLINE_ERROR } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
@@ -68,7 +68,7 @@ export default function Clips() {
   useEffect(() => {
     if (!focused || !me || !posts.length) return;
     keepNext(me, posts[current], posts.slice(current + 1));
-    return stopAhead;
+    return leaveClips;
   }, [focused, me, posts, current]);
 
   const covers = posts.slice(current + 1, current + 1 + COVERS).flatMap((p) => p.image_url ?? []).join('\n');
@@ -91,14 +91,14 @@ export default function Clips() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `loadMore` cambia cada vez que se dibuja
   }, [focused, online, current, posts.length]);
 
-  async function refresh() {
-    await reload();
+  async function refresh(kept = false) {
+    await reload(kept);
     top();
   }
 
-  // al volver a la app tras un rato, otros
+  // al volver a la app tras un rato, otros: los que se quedaron descargados sin ver
   useAway((long) => {
-    if (long && online) refresh();
+    if (long && online) refresh(true);
   });
 
   const problem = error ?? (!online && !posts.length ? OFFLINE_ERROR : null);
@@ -106,7 +106,7 @@ export default function Clips() {
     <TabScene name="index">
       <View style={styles.screen} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
         {posts.length > 0 && height > 0 ? (
-          <PullToRefresh scrollY={scrollY} onRefresh={refresh} top={insets.top}>
+          <PullToRefresh scrollY={scrollY} onRefresh={() => refresh()} top={insets.top}>
             <FlatList ref={list} data={posts} keyExtractor={(p) => p.id} pagingEnabled showsVerticalScrollIndicator={false}
               overScrollMode="never" bounces={false}
               getItemLayout={(_, i) => ({ length: height, offset: height * i, index: i })}
@@ -124,7 +124,7 @@ export default function Clips() {
         ) : (
           <View className="flex-1 items-center justify-center" style={{ paddingBottom: bottom }}>
             {problem ? (
-              online && <Button title={tr('Reintentar')} icon={RotateCcw} onPress={reload} />
+              online && <Button title={tr('Reintentar')} icon={RotateCcw} onPress={() => reload()} />
             ) : loaded ? <Empty icon={Clapperboard} text={tr('Todavía no hay clips. Publica un video y será el primero.')} /> : <PlayLoader size={72} />}
           </View>
         )}

@@ -1,14 +1,15 @@
-// El triángulo del logo con una luz que recorre su borde: lo que se ve al publicar y al recargar el muro
+// Un triángulo de "play" con una luz que recorre su borde: lo que se ve al publicar y al recargar el muro
 import { useEffect } from 'react';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 
-import { PLAY, useLogoId } from './Logo';
+import { useLogoId } from './Logo';
 import { colors } from '@/lib/theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-/** Lo que mide el borde del triángulo (PLAY) */
+const PLAY = 'M85 65 Q85 59 90.5 62 L120 78.5 Q125 82 120 85.5 L90.5 102 Q85 105 85 99 Z';
+/** Lo que mide su borde */
 const EDGE = 127.6;
 /** Lo que ocupa la luz, y la punta blanca que va delante */
 const LIGHT = 52;
