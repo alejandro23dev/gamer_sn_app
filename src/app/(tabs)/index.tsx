@@ -1,5 +1,6 @@
 // Clips, donde se abre la app: los videos de todos los jugadores, uno por pantalla. Se pasa de uno a otro deslizando y nunca se repiten. Solo se reproduce el que se ve; los
-// dos siguientes esperan con su principio ya cargado (lib/videoPool.ts).
+// dos siguientes esperan con su principio ya cargado (lib/videoPool.ts) y, con wifi, se van descargando enteros (lib/clipStore.ts).
+import { Image } from 'expo-image';
 import { useIsFocused } from 'expo-router';
 import { Clapperboard, RotateCcw, Volume2, VolumeX } from 'lucide-react-native';
 import { useEffect, useRef, useState } from 'react';
@@ -18,6 +19,7 @@ import { useAway, useClips } from '@/hooks/useFeed';
 import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
 import { forgetVideo } from '@/hooks/usePostVideo';
+import { keepNext, stopAhead } from '@/lib/clipStore';
 import { OFFLINE_ERROR } from '@/lib/errors';
 import { tr } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
@@ -26,6 +28,8 @@ import { setUpcoming } from '@/lib/videoPool';
 
 /** Cuando quedan estos por ver, se piden más */
 const LEFT = 3;
+/** De cuántos se trae ya la portada: aunque se deslice deprisa, nunca se ve un hueco */
+const COVERS = 4;
 
 export default function Clips() {
   const insets = useSafeAreaInsets();
@@ -59,6 +63,18 @@ export default function Clips() {
     setUpcoming([next, after].filter((u) => !!u) as string[]);
     return () => setUpcoming([]);
   }, [focused, next, after]);
+
+  // lo que viene detrás se guarda para la próxima vez que se abra la app y se va descargando
+  useEffect(() => {
+    if (!focused || !me || !posts.length) return;
+    keepNext(me, posts[current], posts.slice(current + 1));
+    return stopAhead;
+  }, [focused, me, posts, current]);
+
+  const covers = posts.slice(current + 1, current + 1 + COVERS).flatMap((p) => p.image_url ?? []).join('\n');
+  useEffect(() => {
+    if (focused && online && covers) Image.prefetch(covers.split('\n'), 'disk').catch(() => {});
+  }, [focused, online, covers]);
 
   useEffect(() => {
     if (focused && id) watched(id);

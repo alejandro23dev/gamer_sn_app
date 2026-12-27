@@ -11,6 +11,7 @@ import { clearCache, clearPending, getPending, readCache } from '@/lib/local';
 import { unregisterPush } from '@/lib/notifications';
 import { overlayProfile } from '@/lib/overlay';
 import { goOffline, pauseBeats } from '@/lib/presence';
+import { clearClips } from '@/lib/clipStore';
 import { clearPreload } from '@/lib/preload';
 import { dropPublishing } from '@/lib/publishing';
 import { cancelPulls } from '@/lib/pull';
@@ -103,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearViews();
     dropPublishing();
     clearPreload();
+    clearClips();
     if (userId) clearCache(userId);
     await supabase.auth.signOut({ scope: 'local' });
   }, [userId]);

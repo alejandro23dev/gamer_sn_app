@@ -59,6 +59,7 @@ export type Bubble = {
   author?: { id: string; alias: string; avatar_color: string };
   counts?: { total: number; delivered: number; read: number };
   quoted?: RoomMessage['quote'];
+  mentions?: RoomMessage['mentions'];
 };
 
 /** Un chat tal como se ve (del más nuevo al más antiguo), con envíos, ediciones y borrados pendientes */

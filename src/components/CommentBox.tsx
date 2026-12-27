@@ -1,4 +1,4 @@
-// La caja para comentar y, encima, a quién se está respondiendo
+// La caja para comentar y, encima, a quién se está respondiendo y, al escribir «@», los amigos que se pueden mencionar
 import { Reply, X } from 'lucide-react-native';
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { View } from 'react-native';
@@ -6,7 +6,10 @@ import { View } from 'react-native';
 import { MessageInput } from './MessageInput';
 import { Text, type TextInput } from './Text';
 import { Pressy } from './ui';
+import { MentionList } from './UserMentions';
 import type { useComments } from '@/hooks/useComments';
+import { useFriendList } from '@/hooks/useFriendList';
+import { useMentions } from '@/hooks/useMentions';
 import { tr } from '@/lib/i18n';
 import { MAX_COMMENT } from '@/lib/posts';
 
@@ -16,6 +19,7 @@ export function CommentBox({ thread: { text, setText, send, replying, setReplyin
   bottom?: number;
 }) {
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  const mentions = useMentions({ input, text, setText, friends: useFriendList(), max: MAX_COMMENT });
   const target = replying?.id;
   // al tocar «Responder», a escribir
   useEffect(() => {
@@ -39,8 +43,9 @@ export function CommentBox({ thread: { text, setText, send, replying, setReplyin
           </Pressy>
         </View>
       )}
+      <MentionList friends={mentions.found} onPick={mentions.pick} />
       <View className="flex-row items-end border-t border-white/10 px-3 pt-2" style={{ paddingBottom: bottom }}>
-        <MessageInput ref={input} value={text} onChangeText={(t) => setText(t.slice(0, MAX_COMMENT))} onSend={send} editing={false}
+        <MessageInput ref={input} value={text} onChangeText={(t) => setText(t.slice(0, MAX_COMMENT))} onSend={send} onCaret={mentions.onCaret} editing={false}
           placeholder={replying ? tr('Escribe una respuesta') : tr('Escribe un comentario')} />
       </View>
     </View>

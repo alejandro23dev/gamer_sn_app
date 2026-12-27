@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 
 import { useOnline } from './useNetwork';
 import { useAuth } from '@/context/Auth';
+import { dropClips, openingClips, storedClips } from '@/lib/clipStore';
 import { friendlyError } from '@/lib/errors';
 import { announceFirstPosts } from '@/lib/firstPosts';
 import { readCache, writeCache } from '@/lib/local';
@@ -291,8 +292,8 @@ export function useFeed(atTop: () => boolean) {
 /** Los que llegan cada vez */
 const CLIPS = 6;
 
-/** Los videos de todos, al azar como el muro y sin repetir ninguno. Primero, los que se descargaron por adelantado (preload.ts), también sin
- *  conexión; si no hay, se piden al abrir la app, que se abre aquí. Al bajar, más. `watching`: la posición del que se ve */
+/** Los videos de todos, al azar como el muro y sin repetir ninguno. Primero, los que se quedaron sin ver la última vez (clipStore.ts) y los que
+ *  se descargaron por adelantado (preload.ts), también sin conexión; si no hay, se piden al abrir la app, que se abre aquí. Al bajar, más. `watching`: la posición del que se ve */
 export function useClips(watching: number) {
   const { session } = useAuth();
   const owner = session?.user.id ?? '';
@@ -308,6 +309,11 @@ export function useClips(watching: number) {
   const load = useCallback(async (fresh: boolean) => {
     if (!owner) return;
     const ready = fresh ? takePreloaded(owner, 'clips', online) : [];
+    // al abrir, antes que nada los que se quedaron sin ver la última vez
+    if (fresh && (!started.current || !online)) {
+      const kept = openingClips(owner, online);
+      ready.unshift(...kept.filter((p) => !ready.some((q) => q.id === p.id)));
+    }
     if (ready.length) {
       const ids = ready.map((p) => p.id);
       const first = !started.current;
@@ -322,7 +328,9 @@ export function useClips(watching: number) {
       announceFirstPosts(owner);
       // son de hace unas horas: se ponen al día sin hacer esperar
       try {
-        const now = new Map((await refreshPosts(ids)).map((p) => [p.id, p]));
+        const asked = [...new Set([...ids, ...storedClips(owner)])];
+        const now = new Map((await refreshPosts(asked)).map((p) => [p.id, p]));
+        dropClips(owner, asked.filter((id) => !now.has(id)));
         setPosts((current) => current.flatMap((p) => now.get(p.id) ?? (ids.includes(p.id) ? [] : p)));
       } catch (e) {
         checkSessionError(e);
@@ -375,13 +383,14 @@ export function useClips(watching: number) {
 
   // el que acabas de publicar, detrás del que se está viendo: así no lo quita de delante
   useEffect(() => listenPosts((event) => {
+    if (event.type === 'deleted') dropClips(owner, [event.id]);
     if (event.type !== 'published' || !event.post.video_url) return;
     const next = place.current + 1;
     setPosts((current) => {
       const rest = current.filter((p) => p.id !== event.id);
       return [...rest.slice(0, next), event.post, ...rest.slice(next)];
     });
-  }), [setPosts]);
+  }), [setPosts, owner]);
 
   return {
     posts, error, like, remove, removeBy,

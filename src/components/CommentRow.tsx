@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Avatar } from './Avatar';
 import { Text } from './Text';
 import { Pressy } from './ui';
+import { MentionText } from './UserMentions';
 import { ago } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
 import type { ThreadRow } from '@/lib/threads';
@@ -17,13 +18,15 @@ const INDENT = AVATAR + 10;
 /** El hueco hasta el siguiente. Va dentro de la fila para que la línea no se corte */
 const GAP = 8;
 
-export function CommentRow({ row: { comment: c, reply, to, more, answered }, online, removable, confirming, onAuthor, onReply, onRemove }: {
+export function CommentRow({ row: { comment: c, reply, to, more, answered }, online, removable, confirming, onAuthor, onLeave, onReply, onRemove }: {
   row: ThreadRow;
   online?: boolean;
   removable: boolean;
   /** ya se ha tocado una vez: falta confirmarlo */
   confirming?: boolean;
   onAuthor: () => void;
+  /** se va al perfil de alguien a quien menciona */
+  onLeave?: () => void;
   onReply: () => void;
   onRemove: () => void;
 }) {
@@ -47,7 +50,7 @@ export function CommentRow({ row: { comment: c, reply, to, more, answered }, onl
                 <Text className="shrink text-xs font-bold text-cyan-300" numberOfLines={1}>{to}</Text>
               </View>
             )}
-            <Text className="text-sm leading-5 text-slate-200">{c.content}</Text>
+            <MentionText content={c.content} mentions={c.mentions} className="text-sm leading-5 text-slate-200" onLeave={onLeave} />
           </View>
         </Pressy>
         <Pressy label={tr('Responder a {name}', { name: c.author.alias })} onPress={onReply} style={{ alignSelf: 'flex-start' }}>

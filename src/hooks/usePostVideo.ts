@@ -6,7 +6,7 @@ import { useVideoPlayer, type VideoPlayer } from 'expo-video';
 import { useEffect, useRef, useState } from 'react';
 
 import { videoSource } from '@/lib/adVideo';
-import { forgetLocal } from '@/lib/preload';
+import { forgetLocal } from '@/lib/localFiles';
 import type { Trim } from '@/lib/trim';
 import { STARTING, STEADY, TICK, holdPlayer, sourceOf, videoPlayer } from '@/lib/videoPool';
 

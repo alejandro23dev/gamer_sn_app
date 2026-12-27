@@ -78,6 +78,16 @@ export function localizeNotification(notification: AppNotification): AppNotifica
     // db.sql: notify_tag
     case 'post_tag':
       return { ...notification, title: tr('Te han etiquetado'), body: tr('{name} te ha etiquetado en una publicación', { name }) };
+    // db.sql: notify_comment_mention y notify_room_message
+    case 'comment_mention':
+    case 'room_message': {
+      const text = /^\S+ te ha mencionado: ([\s\S]*)$/.exec(body)?.[1];
+      return {
+        ...notification,
+        title: type === 'comment_mention' ? tr('Te han mencionado') : title,
+        body: text === undefined ? body : tr('{name} te ha mencionado: {text}', { name, text }),
+      };
+    }
     // db.sql: admin_gift_pro. «… hasta el 20 de enero de 2027.»
     case 'pro_gift': {
       const match = / hasta el (\d+) de (\p{L}+) de (\d+)\.$/u.exec(body);

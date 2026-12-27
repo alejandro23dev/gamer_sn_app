@@ -9,6 +9,7 @@ import { tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
 import { colors } from '@/lib/theme';
 
+export const MAX_MESSAGE = 2000;
 /** Caracteres, sin contar espacios, a partir de los cuales aparece el botón */
 const MIN_CHARS = 2;
 /** Cuánto se inclina hacia arriba la flecha de enviar */
@@ -16,11 +17,13 @@ const SEND_TILT = '-25deg';
 /** El mismo degradado del icono de la app, de abajo a la izquierda hacia arriba a la derecha */
 const ICON_GRADIENT = ['#22d3ee', '#6366f1', '#e879f9'] as const;
 
-export function MessageInput({ ref, value, onChangeText, onSend, editing, placeholder }: {
+export function MessageInput({ ref, value, onChangeText, onSend, onCaret, editing, placeholder }: {
   ref?: Ref<ComponentRef<typeof TextInput>>;
   value: string;
   onChangeText: (text: string) => void;
   onSend: () => void;
+  /** dónde está el cursor (useMentions.ts) */
+  onCaret?: (caret: number) => void;
   /** se está corrigiendo un mensaje: el botón guarda en vez de enviar */
   editing: boolean;
   /** por defecto, «Escribe un mensaje» */
@@ -42,7 +45,8 @@ export function MessageInput({ ref, value, onChangeText, onSend, editing, placeh
           textAlign: 'left', textAlignVertical: 'center',
         }}
         placeholder={placeholder ?? tr('Escribe un mensaje')} placeholderTextColor={colors.muted}
-        value={value} onChangeText={onChangeText} multiline maxLength={2000} />
+        value={value} onChangeText={onChangeText} multiline maxLength={MAX_MESSAGE}
+        onSelectionChange={onCaret && ((e) => onCaret(e.nativeEvent.selection.end))} />
       {/* aparece y desaparece sin animación */}
       {ready && (
         <Pressable accessibilityRole="button" accessibilityLabel={editing ? tr('Guardar cambios') : tr('Enviar')}

@@ -25,7 +25,7 @@ import { FONT } from '@/lib/font';
 import { CLIP, fillsClip } from '@/lib/frame';
 import { tr } from '@/lib/i18n';
 import type { Post, PostAuthor, PostGame } from '@/lib/posts';
-import { localUri } from '@/lib/preload';
+import { localUri } from '@/lib/localFiles';
 import { countView } from '@/lib/views';
 import { useWindow } from '@/lib/windows';
 

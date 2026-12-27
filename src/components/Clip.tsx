@@ -28,7 +28,7 @@ import { fillsClip } from '@/lib/frame';
 import { success, tap } from '@/lib/haptics';
 import { tr } from '@/lib/i18n';
 import type { Post } from '@/lib/posts';
-import { localUri } from '@/lib/preload';
+import { localUri } from '@/lib/localFiles';
 import { TICK } from '@/lib/videoPool';
 import { countView } from '@/lib/views';
 

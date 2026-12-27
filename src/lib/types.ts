@@ -1,3 +1,5 @@
+import type { Mention } from './userMentions';
+
 /** Un juego del catálogo (tabla games, db.sql) */
 export type Game = {
   id: string;
@@ -67,6 +69,8 @@ export type RoomMessage = {
   alias: string;
   avatar_icon: string;
   avatar_color: string;
+  /** los amigos de quien lo escribe que menciona. No viene si falta actualizar db.sql */
+  mentions?: Mention[];
   /** en las respuestas, lo citado (si aún puedes verlo) */
   quote?: { sender_id: string; alias: string; content: string; deleted: boolean; key: string };
   /** solo en los tuyos: a cuántos iba, a cuántos ha llegado y cuántos lo han leído */
@@ -147,13 +151,14 @@ export type AppNotification = {
   id: number;
   type: 'message' | 'friend_request' | 'friend_accept' | 'friend_playing' | 'room_message'
     | 'event_invite' | 'event_accept' | 'event_reminder' | 'event_cancel' | 'post_like' | 'post_tag'
+    | 'comment_mention'
     /** el administrador te regala PRO (from eres tú) */
     | 'pro_gift';
   /** en los avisos del chat de una sala, cuál es */
   room?: string | null;
   /** en los avisos de un evento, cuál es */
   event?: string | null;
-  /** en los de Me gusta y las etiquetas, la publicación */
+  /** en los de Me gusta, las etiquetas y las menciones, la publicación */
   post?: string | null;
   title: string;
   body: string;

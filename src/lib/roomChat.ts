@@ -41,6 +41,7 @@ export function overlayRoomMessages(me: string, room: string, saved: RoomMessage
         readAt: all(m.read),
         replyTo: m.reply_to,
         quoted: m.quote,
+        mentions: m.mentions,
         author: { id: m.sender_id, alias: m.alias, avatar_color: m.avatar_color },
         counts: m.sender_id === me ? { total: m.total ?? 0, delivered: m.delivered ?? 0, read: m.read ?? 0 } : undefined,
       };

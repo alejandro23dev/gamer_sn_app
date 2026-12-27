@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ChatNotice } from '@/components/ChatNotice';
 import { ChatRow } from '@/components/ChatRow';
-import { MessageInput } from '@/components/MessageInput';
+import { MAX_MESSAGE, MessageInput } from '@/components/MessageInput';
 import { MessageSheet } from '@/components/MessageSheet';
 import type { Quote } from '@/components/ReplyQuote';
 import { ReportRoom } from '@/components/ReportRoom';
@@ -15,10 +15,13 @@ import { RoomArt } from '@/components/RoomArt';
 import { ChatSkeleton } from '@/components/Skeleton';
 import { Text } from '@/components/Text';
 import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
+import { MentionList } from '@/components/UserMentions';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useCached } from '@/hooks/useCached';
+import { useFriendList } from '@/hooks/useFriendList';
 import { useLocal } from '@/hooks/useLocal';
+import { useMentions } from '@/hooks/useMentions';
 import { useOnline } from '@/hooks/useNetwork';
 import { useChatSounds } from '@/lib/chatSounds';
 import { friendlyError } from '@/lib/errors';
@@ -92,6 +95,9 @@ export default function RoomChat() {
   const [replying, setReplying] = useState<Bubble | null>(null);
   const list = useRef<FlatList<Bubble>>(null);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
+  // solo se puede mencionar a los amigos que están en la sala (lo comprueba también el servidor)
+  const inside = new Set(room?.people.map((p) => p.id));
+  const mentions = useMentions({ input, text, setText, friends: useFriendList().filter((f) => inside.has(f.id)), max: MAX_MESSAGE });
   const chosen = bubbles.find((b) => b.key === selected?.key) ?? null;
 
   const [focused, setFocused] = useState(false);
@@ -343,11 +349,12 @@ export default function RoomChat() {
             </Pressy>
           </View>
         )}
+        {!outside && (canWrite || !data) && <MentionList friends={mentions.found} onPick={mentions.pick} />}
         {!outside && (
           <View className="flex-row items-end gap-2 border-t border-white/10 px-3 pt-2" style={{ paddingBottom: insets.bottom + 8 }}>
             {/* sin datos todavía se deja escribir: el servidor decide al enviar */}
             {canWrite || !data ? (
-              <MessageInput ref={input} value={text} onChangeText={setText} onSend={send} editing={!!editing} />
+              <MessageInput ref={input} value={text} onChangeText={setText} onSend={send} onCaret={mentions.onCaret} editing={!!editing} />
             ) : (
               <Text className="flex-1 py-3 text-center text-slate-400">{tr('La sala está suspendida: no se puede escribir.')}</Text>
             )}

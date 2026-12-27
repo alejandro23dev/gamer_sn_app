@@ -5,7 +5,7 @@
 import { createVideoPlayer, type BufferOptions, type VideoPlayer, type VideoSource } from 'expo-video';
 import { AppState, Platform } from 'react-native';
 
-import { localUri } from './preload';
+import { localUri } from './localFiles';
 
 type Entry = {
   player: VideoPlayer;
@@ -47,7 +47,7 @@ let due = Infinity;
 
 const isRemote = (url: string) => url.startsWith('http');
 
-/** De dónde lo lee el reproductor: del teléfono, si se descargó por adelantado (preload.ts). En iOS, sin la caché de expo-video: con ella pide el archivo hasta el final y no frena la descarga; sin
+/** De dónde lo lee el reproductor: del teléfono, si está descargado (localFiles.ts). En iOS, sin la caché de expo-video: con ella pide el archivo hasta el final y no frena la descarga; sin
  *  ella, el propio iOS lo pide por trozos. En Android la caché también va por trozos y guarda lo ya descargado */
 export function sourceOf(url: string): VideoSource {
   const uri = localUri(url);
@@ -115,6 +115,18 @@ export function setUpcoming(urls: string[]) {
 export function holdReady(on: boolean) {
   if (on === held) return;
   held = on;
+  schedule(0);
+}
+
+/** Al que se ve le falta video, o a los siguientes su principio: no es momento de descargar nada más (clipStore.ts) */
+export const poolBusy = () => held || upcoming.some((url) => !entries.has(url)) || [...entries.values()].some(hungry);
+
+/** Ya está entero en el teléfono: si su reproductor estaba esperando, se cambia por uno que lo lee de ahí */
+export function switchToLocal(url: string) {
+  const entry = entries.get(url);
+  if (!entry || entry.uses || entry.until > Date.now()) return;
+  entries.delete(url);
+  entry.player.release();
   schedule(0);
 }
 

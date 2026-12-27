@@ -12,6 +12,7 @@ import { queueLike, withPendingLike } from './likes';
 import { checkSessionError } from './session';
 import { supabase } from './supabase';
 import type { Game, Player } from './types';
+import type { Mention } from './userMentions';
 import { readyVideo, type PickedImage, type PickedMedia } from './video';
 
 /** Dónde está upload.php, con la barra final (EXPO_PUBLIC_UPLOAD_URL en .env). Vacío: no se pueden subir fotos */
@@ -71,6 +72,8 @@ export type PostComment = {
   content: string;
   created_at: string;
   author: PostAuthor;
+  /** los amigos que menciona. No viene si falta actualizar db.sql */
+  mentions?: Mention[];
   mine: boolean;
 };
 

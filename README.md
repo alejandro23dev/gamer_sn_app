@@ -430,11 +430,17 @@ basta medio segundo descargado para empezar. Al salir de la pantalla o de la app
 al recibir un video, pone su índice al principio del archivo (`fast_start` en `upload-video.php`), para que el reproductor no tenga que ir a buscarlo al
 final: vale para los que se suban desde entonces. Los anteriores no se tocan, porque hay teléfonos que ya tienen trozos suyos guardados.
 
-**Por partes.** Un video nunca se pide entero: se traen unos 20 segundos por delante de lo que se ve, y el resto según avanza. Los que
+**Por partes.** Al verlo, un video nunca se pide entero: se traen unos 20 segundos por delante de lo que se ve, y el resto según avanza. Los que
 esperan solo traen 4 segundos, y no empiezan hasta que el que se ve tiene 8 de sobra (a 720p, unos 3 MB). Si aun así se queda sin datos, junta 2,5
 segundos antes de seguir (solo en Android; iOS lo decide él). Todo se ajusta arriba de `src/lib/videoPool.ts`. En Android lo descargado queda
-en la caché del teléfono; en iOS no se usa, porque la de `expo-video` descarga el archivo hasta el final. El hosting tiene que admitir
+en la caché de `expo-video` (hasta 1 GB, borra lo más antiguo); en iOS no se usa, porque ahí descarga el archivo hasta el final. El hosting tiene que admitir
 peticiones parciales (`Range`). Si la conexión es más lenta que el propio video, se parará igual: para eso haría falta guardarlo en varias calidades.
+
+**Clips guardados.** `src/lib/clipStore.ts` guarda en SQLite la información de los 6 clips siguientes al que se está viendo. Al volver a abrir la app se empieza por ellos sin
+esperar al servidor y, mientras, se comprueba si siguen existiendo. Con wifi, además, descarga enteros los 3 siguientes y el que se está viendo, de uno en uno, y se para mientras el que se ve
+o los que esperan necesiten la conexión. Con datos móviles no: solo se prepara su principio. Los videos son archivos en la caché del teléfono (el reproductor no puede leerlos de
+SQLite, donde está el índice). Los vistos se quedan, y salen también sin conexión, hasta que entre todos pasan de 200 MB: entonces se borran los que hace más que no se ven.
+La primera vez que se entra en la cuenta no hay nada guardado, y el primer clip depende de la conexión.
 
 **Contenido por adelantado.** Cada 8 horas, más o menos, una tarea en segundo plano (`src/lib/preloadTask.ts`, con `expo-background-task`) descarga 5 clips
 y 10 publicaciones en la caché del teléfono (`src/lib/preload.ts`; hasta que los videos pasan de 80 MB). Al abrir la app salen los primeros, sin esperar, y también sin conexión. La descarga
@@ -487,6 +493,10 @@ ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en e
 - Los comentarios se pueden **responder**. Las respuestas salen debajo, más a la derecha y unidas por una línea (`src/lib/threads.ts`, `CommentRow.tsx`); la que
   contesta a otra respuesta dice a quién. Al borrar un comentario se borran también todas sus respuestas (`parent_id` en `post_comments`). **Hay que ejecutar
   `database/db.sql` antes de publicar la app con respuestas**; las versiones anteriores las ven como comentarios normales.
+- Con **«@»** se menciona a un amigo en un comentario o en el chat de una sala; en la sala, solo a los amigos que son miembros en ese momento. Al escribirla sale la lista
+  para elegir (`useMentions.ts`, `UserMentions.tsx`), y su nombre lleva a su perfil. Quién queda mencionado lo decide el servidor (`mentioned_friends` en `db.sql`), y le llega
+  un aviso; en las salas, dentro del aviso del mensaje y solo si no la tiene silenciada. **Un comentario no lo ve quien tenga un bloqueo, de cualquiera de los dos, con su autor o
+  con alguien a quien menciona**, ni tampoco sus respuestas (`comment_visible`). **Hay que ejecutar `database/db.sql`**: sin él, «@alias» se queda en texto normal.
 - Un «Me gusta» se ve al momento, pero la petición sale entre 3 y 5 segundos después, al azar (`src/lib/likes.ts`): si antes se quita, no se
   pide nada. Si la app pasa a segundo plano, sale en el acto.
 - Al dejar pulsado el corazón se ve quién los ha dado (`post_likers`), sin los jugadores bloqueados ni los suspendidos.

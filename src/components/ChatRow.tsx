@@ -14,11 +14,13 @@ import { ReplyQuote, type Quote } from './ReplyQuote';
 import { SwipeToReply } from './SwipeToReply';
 import { Text } from './Text';
 import { Pressy } from './ui';
+import { MentionText } from './UserMentions';
 import { clock } from '@/lib/dates';
 import { tr } from '@/lib/i18n';
 import { parseInvite } from '@/lib/invite';
 import type { Bubble } from '@/lib/overlay';
 import { localizeContent } from '@/lib/serverText';
+import type { Mention } from '@/lib/userMentions';
 
 type Props = {
   item: Bubble;
@@ -65,7 +67,9 @@ function Row({ item, quote, canReply, newest, showAuthor, authorPro, onReply, on
           ) : invite ? (
             <InviteCard roomId={invite.id} title={invite.title} mine={item.mine} />
           ) : (
-            <Text className="text-base text-white">{localizeContent(item.content)}</Text>
+            <MentionText content={localizeContent(item.content)} mentions={item.mentions} className="text-base text-white"
+              // sobre el morado de los tuyos, un azul más claro: el otro no se leería
+              nameClassName={item.mine ? 'text-blue-200' : undefined} />
           )}
         </>
       )}
@@ -98,11 +102,15 @@ function Row({ item, quote, canReply, newest, showAuthor, authorPro, onReply, on
   );
 }
 
+const sameMentions = (a: Mention[] = [], b: Mention[] = []) =>
+  a.length === b.length && a.every((m, i) => m.id === b[i].id && m.name === b[i].name);
+
 const sameBubble = (a: Bubble, b: Bubble) =>
   a === b || (a.key === b.key && a.id === b.id && a.queueId === b.queueId && a.mine === b.mine
     && a.content === b.content && a.at === b.at && a.pending === b.pending && a.deleted === b.deleted
     && a.edited === b.edited && a.deliveredAt === b.deliveredAt && a.readAt === b.readAt
-    && a.replyTo === b.replyTo && a.replyToClient === b.replyToClient && a.author?.alias === b.author?.alias);
+    && a.replyTo === b.replyTo && a.replyToClient === b.replyToClient && a.author?.alias === b.author?.alias
+    && sameMentions(a.mentions, b.mentions));
 
 const sameQuote = (a: Quote | null, b: Quote | null) =>
   a === b || (!!a && !!b && a.name === b.name && a.content === b.content && a.deleted === b.deleted

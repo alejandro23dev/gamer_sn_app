@@ -8,6 +8,7 @@ import { Platform } from 'react-native';
 import { readStep } from './authStep';
 import { download } from './download';
 import { readCache, writeCache } from './local';
+import { forgetFolder, isLocal, nameOf, setLocal } from './localFiles';
 import { randomClips, randomPosts, type Post } from './posts';
 import { CLIPS_SEEN, POSTS_SEEN, readSeen } from './seen';
 import { supabase } from './supabase';
@@ -26,24 +27,16 @@ type Saved = { at: number; clips: Post[]; posts: Post[]; files: Record<string, s
 type Kind = 'clips' | 'posts';
 
 const KEY = 'preload';
-const folder = () => new Directory(Paths.cache, 'preload');
-const nameOf = (url: string) => url.replace(/[^a-z0-9.]+/gi, '_').slice(-80);
+const FOLDER = 'preload';
+const folder = () => new Directory(Paths.cache, FOLDER);
 
-/** Lo que hay en el teléfono de cada dirección */
-let local = new Map<string, string>();
 let loaded: { owner: string; saved: Saved | null } | null = null;
 /** La descarga que ya se ha enseñado, para no repetirla */
 const taken: Partial<Record<Kind, number>> = {};
 
-/** De dónde leer una foto o un video: del teléfono, si está descargado */
-export const localUri = (url: string) => local.get(url) ?? url;
-
-/** Ese archivo no se puede leer: a partir de ahora, de internet */
-export const forgetLocal = (url: string) => { local.delete(url); };
-
 /** Borra lo descargado */
 export function clearPreload() {
-  local = new Map();
+  forgetFolder(FOLDER);
   loaded = null;
   if (Platform.OS === 'web') return;
   try {
@@ -69,10 +62,11 @@ function current(owner: string): Saved | null {
     try {
       const old = folder();
       const there = new Map(old.exists ? old.list().map((file) => [file.name, file.uri]) : []);
-      local = new Map(Object.entries(saved?.files ?? {}).flatMap(([url, name]) => {
+      forgetFolder(FOLDER);
+      for (const [url, name] of Object.entries(saved?.files ?? {})) {
         const uri = there.get(name); // el sistema puede vaciar la caché
-        return uri ? [[url, uri] as const] : [];
-      }));
+        if (uri) setLocal(url, uri);
+      }
     } catch (e) {
       if (__DEV__) console.warn('[adelanto] no se pudo leer:', e);
     }
@@ -87,7 +81,7 @@ export function takePreloaded(owner: string, kind: Kind, online: boolean): Post[
   if (!saved) return [];
   const seen = readSeen(owner, kind === 'clips' ? CLIPS_SEEN : POSTS_SEEN);
   if (!online) {
-    return saved[kind].filter((p) => [p.image_url, p.video_url].every((url) => !url || local.has(url)))
+    return saved[kind].filter((p) => [p.image_url, p.video_url].every((url) => !url || isLocal(url)))
       .sort((a, b) => Number(seen.includes(a.id)) - Number(seen.includes(b.id)));
   }
   if (taken[kind] === saved.at) return [];
@@ -119,7 +113,7 @@ export async function preloadContent() {
       if (loaded?.saved !== saved) return; // se ha cerrado la sesión
       bytes += file.size;
       saved.files[url] = file.name;
-      local.set(url, file.uri);
+      setLocal(url, file.uri);
       // con cada uno: el sistema puede cortar la tarea en cualquier momento
       writeCache(owner, KEY, saved);
     } catch (e) {

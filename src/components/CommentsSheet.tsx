@@ -34,6 +34,7 @@ export function CommentsSheet({ post, onClose }: { post: Post; onClose: () => vo
           renderItem={({ item: row, item: { comment: item } }) => (
             <CommentRow row={row} onReply={() => thread.setReplying(item)} removable={item.mine || post.mine} confirming={confirming === item.id}
               onAuthor={() => { onClose(); router.push(item.mine ? '/profile' : `/player/${item.author.id}`); }}
+              onLeave={onClose}
               onRemove={() => {
                 if (confirming !== item.id) return setConfirming(item.id);
                 setConfirming(null);

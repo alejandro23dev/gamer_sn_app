@@ -6,19 +6,12 @@ import { PlayerRow } from './PlayerRow';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
 import { Empty } from './ui';
-import { useAppData } from '@/context/AppData';
-import { useAuth } from '@/context/Auth';
-import { usePinnedFriends } from '@/hooks/usePinnedFriends';
+import { useFriendList } from '@/hooks/useFriendList';
 import { tr } from '@/lib/i18n';
 import type { Player } from '@/lib/types';
 
 export function TagSheet({ onPick, onClose }: { onPick: (friend: Player) => void; onClose: () => void }) {
-  const me = useAuth().session?.user.id;
-  const { friendships, people } = useAppData();
-  const { sortFriends } = usePinnedFriends();
-  const friends = sortFriends(friendships
-    .filter((f) => f.status === 'accepted')
-    .flatMap((f) => people.get(f.requester_id === me ? f.addressee_id : f.requester_id) ?? []));
+  const friends = useFriendList();
   return (
     <Sheet visible title={tr('Etiquetar a un amigo')} onClose={onClose}>
       {friends.length ? (
