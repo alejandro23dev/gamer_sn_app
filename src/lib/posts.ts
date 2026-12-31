@@ -112,10 +112,10 @@ export const randomClips = async (exclude: string[], seen: string[], limit: numb
 export const refreshPosts = async (ids: string[]) =>
   (await limited(call<Post[]>(supabase.rpc('refresh_posts', { p_ids: ids })))).map(withPendingLike);
 
-/** Una página de las de un jugador, de la más nueva a la más antigua. Para la siguiente, la última que ya se tiene */
-export const playerPosts = async (user: string, after?: Post) =>
+/** Una página de las de un jugador, de la más nueva a la más antigua. Para la siguiente, la última que ya se tiene. El servidor da 30 como mucho */
+export const playerPosts = async (user: string, after?: Post, limit = PAGE) =>
   (await limited(call<Post[]>(supabase.rpc('player_posts', {
-    p_user: user, p_before: after?.created_at ?? null, p_before_id: after?.id ?? null, p_limit: PAGE,
+    p_user: user, p_before: after?.created_at ?? null, p_before_id: after?.id ?? null, p_limit: limit,
   })))).map(withPendingLike);
 
 /** null: ya no existe o no puedes verla */

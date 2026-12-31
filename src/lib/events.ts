@@ -6,6 +6,12 @@ import { locale, tr } from './i18n';
 import { supabase } from './supabase';
 import type { Game, Player } from './types';
 
+/** La sección está oculta por ahora: en su sitio está la Tienda. Con `true` vuelve todo: la pestaña, lo de Inicio, el recorrido y las ventajas de PRO. Mientras
+ *  tanto los avisos de eventos siguen abriendo cada uno (src/app/event/[id].tsx) */
+export const EVENTS_ON: boolean = false;
+/** Adónde se vuelve desde un evento */
+export const EVENTS_HOME = EVENTS_ON ? '/events' : '/home';
+
 /** Dónde se guarda la lista en el teléfono */
 export const EVENTS = 'event-list';
 export const HISTORY = 'event-history';

@@ -16,6 +16,7 @@ import { Background, Empty, ErrorNote, Header, Pressy } from '@/components/ui';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { ago } from '@/lib/dates';
+import { EVENTS_HOME } from '@/lib/events';
 import { markSeen, seenUntil, type Deletion } from '@/lib/inbox';
 import { deleteNotifications } from '@/lib/sync';
 import type { AppNotification } from '@/lib/types';
@@ -26,7 +27,7 @@ import { isDeletedContent, localizeNotification } from '@/lib/serverText';
 const target = ({ type, from, room, event, post }: AppNotification, playing?: string | null) =>
   (type === 'pro_gift' ? '/settings/subscription'
     : type === 'room_message' ? `/room-chat/${room}`
-    : type === 'event_cancel' ? '/events'
+    : type === 'event_cancel' ? EVENTS_HOME
     : type === 'post_like' || type === 'post_tag' || type === 'comment_mention' ? `/post/${post}`
     : type.startsWith('event_') ? `/event/${event}`
     // si ese amigo sigue jugando, a su juego; si ya lo dejó, a su perfil

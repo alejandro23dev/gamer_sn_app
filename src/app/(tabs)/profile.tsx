@@ -81,7 +81,8 @@ function MyProfile({ profile }: { profile: Player }) {
         <ScrollView showsVerticalScrollIndicator={false} style={{ flexGrow: 0 }}
           contentContainerStyle={{ alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 }}>
           <Avatar icon={icon} color={color} size={96} online player={profile} />
-          {[true, false].map((premium) => (
+          {/* primero los que se pueden elegir: los de PRO son muchos y los dejarían al final */}
+          {[false, true].map((premium) => (
             <View key={String(premium)} className="items-center gap-2">
               <Text className={`text-xs font-bold uppercase tracking-widest ${premium ? 'text-amber-300' : 'text-slate-400'}`}>
                 {premium ? 'PRO Player' : tr('Básicos')}

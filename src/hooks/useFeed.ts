@@ -401,6 +401,8 @@ export function useClips(watching: number) {
     loadMore: () => { if (loaded && !done) load(false); },
     /** ya han llegado los primeros, aunque sean ninguno */
     loaded,
+    /** no quedan más: detrás del último ya no viene ninguno */
+    done,
     /** lo que el jugador ha mirado de verdad: saldrá menos la próxima vez */
     watched: useCallback((id: string) => markSeen(owner, [{ id }], CLIPS_SEEN), [owner]),
   };

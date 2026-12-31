@@ -20,7 +20,7 @@ import { useEvents } from '@/hooks/useEvents';
 import { useFeed } from '@/hooks/useFeed';
 import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
 import { checkVideos } from '@/lib/autoplay';
-import { hasStarted } from '@/lib/events';
+import { EVENTS_ON, hasStarted } from '@/lib/events';
 import { tr } from '@/lib/i18n';
 import { postPeople } from '@/lib/posts';
 import { tourRef } from '@/lib/tour';
@@ -48,11 +48,12 @@ export default function Home() {
   useEffect(() => {
     if (focused && firstVideo) setUpcoming([firstVideo]);
   }, [focused, firstVideo]);
-  const events = useEvents();
+  const events = useEvents(undefined, EVENTS_ON);
   const myGame = profile?.current_game_id ? gameById.get(profile.current_game_id) : null;
 
   // Los próximos, con las invitaciones sin contestar primero. Los de otros jugadores (solo PRO) van al final
   const stories = useMemo(() => {
+    if (!EVENTS_ON) return [];
     const mine = events.data?.events ?? [];
     const others = events.data?.others ?? [];
     return [...mine, ...others]
@@ -70,7 +71,7 @@ export default function Home() {
   return (
     <TabScene name="home">
       <Background tint="#1b1f4b">
-        <Header title={tr('Inicio')} subtitle={tr('Publicaciones y próximos eventos')} right={(
+        <Header title={tr('Inicio')} subtitle={tr(EVENTS_ON ? 'Publicaciones y próximos eventos' : 'Lo que publican los jugadores')} right={(
           <View ref={tourRef('tab-bell')} collapsable={false}>
             <Pressy label={unseen ? `${tr('Notificaciones')} (${unseen})` : tr('Notificaciones')} onPress={() => router.push('/notifications')}
               className="h-11 w-11 items-center justify-center rounded-full bg-white/10">

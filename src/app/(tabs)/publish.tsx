@@ -7,11 +7,11 @@ import { Gamepad2, ImagePlus, Scissors, Send, Smartphone, UserPlus, X } from 'lu
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Keyboard, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { EdgeLoader } from '@/components/EdgeLoader';
 import { TabScene, useTabSpace } from '@/components/FloatingTabBar';
 import { InlineVideo } from '@/components/InlineVideo';
 import { allowPhotos } from '@/components/Permissions';
 import { PhotoEdges, PhotoTop, PostHeader, Separator, photoRatio, videoRatio } from '@/components/PostCard';
-import { PlayLoader } from '@/components/PlayLoader';
 import { PickerSheet } from '@/components/Sheet';
 import { TagSheet } from '@/components/TagSheet';
 import { Text, TextInput } from '@/components/Text';
@@ -49,7 +49,7 @@ function Compressing({ onCancel }: { onCancel: () => void }) {
   return (
     <View style={StyleSheet.absoluteFill} className="items-center justify-center gap-2 bg-black/70 pt-12">
       <View className="items-center" accessible accessibilityRole="progressbar" accessibilityLabel={tr('Comprimiendo el video…')} accessibilityLiveRegion="polite">
-        <PlayLoader size={72} />
+        <EdgeLoader label={tr('Comprimiendo el video…')} />
         <Text className="text-base font-black text-white">{tr('Comprimiendo el video…')}</Text>
       </View>
       <Pressy label={tr('Cancelar')} onPress={onCancel} className="h-9 items-center justify-center rounded-full bg-white/15 px-5">

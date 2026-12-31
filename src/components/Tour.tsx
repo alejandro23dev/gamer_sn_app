@@ -14,6 +14,7 @@ import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useLocal } from '@/hooks/useLocal';
 import { useOnline } from '@/hooks/useNetwork';
+import { EVENTS_ON } from '@/lib/events';
 import { tap } from '@/lib/haptics';
 import { colors } from '@/lib/theme';
 import { readTour, saveTour, tourTabs, tourTargets } from '@/lib/tour';
@@ -22,7 +23,7 @@ import { tr, type TextKey } from '@/lib/i18n';
 type Inner = { tab: TextKey; text: string };
 
 type Step = {
-  route: '/' | '/home' | '/events' | '/publish' | '/social' | '/rooms' | '/profile';
+  route: '/' | '/home' | '/market' | '/events' | '/publish' | '/social' | '/rooms' | '/profile';
   /** nombre de la pestaña cuyo icono se ilumina (o `bell`, la campana de Inicio, y `settings`, los ajustes del perfil) */
   tab: string;
   title: string;
@@ -31,19 +32,8 @@ type Step = {
   inner?: Inner[];
 };
 
-const STEPS: Step[] = [
-  {
-    route: '/home', tab: 'home', title: tr('¡Bienvenido a Players!'),
-    text: tr('En Inicio ves lo que publican los jugadores y los próximos eventos. Toca tu avatar para decir a qué juegas: tus amigos reciben un aviso.'),
-  },
-  {
-    route: '/home', tab: 'bell', title: tr('Notificaciones'),
-    text: tr('Mensajes, solicitudes, eventos, Me gusta y cuándo se ponen a jugar tus amigos.'),
-  },
-  {
-    route: '/', tab: 'index', title: 'Clips',
-    text: tr('Los videos de todos a pantalla completa. Desliza para pasar al siguiente y toca dos veces para dar Me gusta.'),
-  },
+/** Los de Eventos, mientras no esté oculta */
+const EVENT_STEPS: Step[] = [
   {
     route: '/events', tab: 'events', title: tr('Eventos'),
     text: tr('Elige un juego, el día y la hora, e invita a tus amigos. El día antes, quienes vayan reciben un aviso.'),
@@ -56,6 +46,29 @@ const STEPS: Step[] = [
       { tab: 'Historial', text: tr('Los que ya pasaron.') },
     ],
   },
+];
+
+const STEPS: Step[] = [
+  {
+    route: '/home', tab: 'home', title: tr('¡Bienvenido a Players!'),
+    text: tr(EVENTS_ON
+      ? 'En Inicio ves lo que publican los jugadores y los próximos eventos. Toca tu avatar para decir a qué juegas: tus amigos reciben un aviso.'
+      : 'En Inicio ves lo que publican los jugadores. Toca tu avatar para decir a qué juegas: tus amigos reciben un aviso.'),
+  },
+  {
+    route: '/home', tab: 'bell', title: tr('Notificaciones'),
+    text: tr(EVENTS_ON ? 'Mensajes, solicitudes, eventos, Me gusta y cuándo se ponen a jugar tus amigos.'
+      : 'Mensajes, solicitudes, Me gusta y cuándo se ponen a jugar tus amigos.'),
+  },
+  {
+    route: '/', tab: 'index', title: 'Clips',
+    text: tr('Los videos de todos a pantalla completa. Desliza para pasar al siguiente y toca dos veces para dar Me gusta.'),
+  },
+  {
+    route: '/market', tab: 'market', title: tr('Tienda'),
+    text: tr('Compra y vende equipo de juego usado: consolas, mandos, piezas de PC y repuestos. Guarda lo que te guste y escribe al vendedor.'),
+  },
+  ...(EVENTS_ON ? EVENT_STEPS : []),
   {
     route: '/publish', tab: 'publish', title: tr('Nueva publicación'),
     text: tr('Comparte algo con todos. La ves tal como quedará: toca el hueco de arriba para añadir una foto o un video y escribe debajo.'),

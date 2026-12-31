@@ -783,13 +783,6 @@ const NAMES: Record<AvatarKey, string> = {
   'pro-kitsune': 'Kitsune', 'pro-lion': tr('León'),
 };
 
-export const isPremiumAvatar = (key: string) => !!key?.startsWith('pro-'); // sin dato no es premium
-
-/** Los premium van primero para que se vean */
-export const avatarList = (Object.keys(art) as AvatarKey[])
-  .map((key) => ({ key, name: NAMES[key], premium: isPremiumAvatar(key) }))
-  .sort((a, b) => Number(b.premium) - Number(a.premium));
-
 // Quien tenía uno de los iconos antiguos ve el personaje más parecido
 const OLD_ICONS: Record<string, AvatarKey> = {
   gamepad: 'robot', sword: 'knight', skull: 'pirate', rocket: 'astronaut', crown: 'frog',
@@ -799,6 +792,19 @@ const OLD_ICONS: Record<string, AvatarKey> = {
 export function avatarKey(value: string): AvatarKey {
   return value in NAMES ? (value as AvatarKey) : (OLD_ICONS[value] ?? 'robot');
 }
+
+/** Los únicos que puede llevar cualquiera; los demás son de PRO. Los mismos que en guard_avatar (db.sql) */
+const FREE: AvatarKey[] = ['robot', 'ninja', 'astronaut', 'alien', 'wizard'];
+
+export const isPremiumAvatar = (icon: string) => !FREE.includes(avatarKey(icon)); // sin dato es el robot
+
+/** Entre los de PRO, primero los que se dibujaron para PRO: son los más vistosos */
+export const avatarList = (Object.keys(art) as AvatarKey[])
+  .map((key) => ({ key, name: NAMES[key], premium: isPremiumAvatar(key) }))
+  .sort((a, b) => Number(b.key.startsWith('pro-')) - Number(a.key.startsWith('pro-')));
+
+export const FREE_AVATARS = FREE.length;
+export const PRO_AVATARS = avatarList.length - FREE.length;
 
 export function AvatarArt({ name }: { name: AvatarKey }) {
   return (

@@ -60,6 +60,27 @@ export function LogoFriend({ side, uid }: { side: Side; uid: string }) {
   );
 }
 
+/** El hueco que queda entre los dos cuerpos: el borde de uno, y de vuelta por el del otro */
+const SEAM = 'M97.2 88.4 C116.3 93 117.2 109.7 99.1 112.8 C80.2 116.7 81.5 133.4 85.7 142.2 H90.7 C86.8 132.6 86.4 120.2 100.4 117.2 C123.3 113.2 124.2 93.8 102.8 88.4 Z';
+
+/** Lo que los funde en una sola pieza: llena el hueco pasando del color de uno al del otro. Va detrás de los dos. Con `color`, de ese color */
+export function LogoSeam({ uid, color }: { uid: string; color?: string }) {
+  const fill = color ?? `url(#seam${uid})`;
+  return (
+    <>
+      <Defs>
+        <LinearGradient id={`seam${uid}`} gradientUnits="userSpaceOnUse" x1="84" y1="0" x2="118" y2="0">
+          <Stop offset="0" stopColor="#3b82f0" />
+          <Stop offset="0.5" stopColor="#7c6cf2" />
+          <Stop offset="1" stopColor="#c04df0" />
+        </LinearGradient>
+      </Defs>
+      {/* el trazo tapa la raya que dejaría el borde de cada uno */}
+      <Path d={SEAM} fill={fill} stroke={fill} strokeWidth={1.8} strokeLinejoin="round" />
+    </>
+  );
+}
+
 export function Logo({ size }: { size: number }) {
   const uid = useLogoId();
   return (

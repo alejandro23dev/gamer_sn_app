@@ -28,8 +28,9 @@ al abrir la app). Su icono genérico aparece junto al nombre y sirve de filtro e
 
 El alias es único (sin distinguir mayúsculas) y admite de 3 a 20 caracteres: letras (sin ñ ni tildes),
 números, `_` y `.`.
-El avatar no es una foto: cada jugador elige uno de los 35 personajes de [avatars.tsx](src/components/avatars.tsx)
-y un color de fondo. Para añadir otro, dibújalo ahí y ponle nombre en la lista.
+El avatar no es una foto: cada jugador elige uno de los personajes de [avatars.tsx](src/components/avatars.tsx)
+y un color de fondo. Sin PRO solo se pueden elegir 5 (`FREE`, ahí mismo; los mismos que en `guard_avatar` de `db.sql`): a quien lleve otro se le ve el robot hasta que sea PRO.
+Para añadir otro, dibújalo ahí y ponle nombre en la lista.
 
 ## Afiliados
 
@@ -191,7 +192,7 @@ renovar cuando quedan 7 días o menos. El plan gratuito se llama **Player**.
 | Ventaja de PRO | Dónde se aplica |
 |---|---|
 | Corona dorada en el avatar, en todas las vistas | `src/components/Avatar.tsx`; en el chat de sala, junto al nombre |
-| 10 avatares exclusivos (`pro-…`) | `db.sql` rechaza que los elija quien no es PRO |
+| Todos los avatares menos los 5 básicos | `db.sql` rechaza que los elija quien no es PRO |
 | Alias cada 15 días en lugar de 30 | `db.sql` |
 | Primero en las búsquedas | Social > Buscar |
 | Ranking (Perfil > Ranking, `src/app/ranking.tsx`): el podio (3 primeros) y tu puesto | `db.sql` solo lo entrega a PRO; los demás la ven bloqueada |
@@ -205,8 +206,11 @@ al fondo, tu puesto, sin quienes van entre medias (`player_ranking` no los manda
 ## Perfil y Ajustes
 
 El perfil solo enseña la racha, el avatar, el alias, el correo, el ranking y las publicaciones. Todo lo demás está en el botón de *Ajustes* de arriba
-(`src/app/settings/`), con una pantalla por sección: Información, Seguridad, Suscripción y Afiliados. Una nueva es un archivo más en esa carpeta (con
+(`src/app/settings/`), con una pantalla por sección: Información, Mis estadísticas, Seguridad, Suscripción y Afiliados. Una nueva es un archivo más en esa carpeta (con
 `SettingsScreen.tsx`), su fila en `settings/index.tsx` y su línea en `src/app/_layout.tsx`.
+
+**Mis estadísticas** (`settings/stats.tsx`, `VideoStats.tsx` y `src/lib/stats.ts`) ordena tus videos por visualizaciones, Me gusta o comentarios. *Con más pegada* enseña solo los que
+llegan a la media de tus videos en visualizaciones **y** en Me gusta, con 10 y 3 como mínimo; esos llevan una llama en las demás listas. Sale de `player_posts`: no hay nada nuevo en la base de datos.
 
 ## Recorrido de bienvenida
 
@@ -383,8 +387,8 @@ El muro de *Inicio* enseña las publicaciones de los jugadores (texto y, si quie
 cómo funciona y cómo se ajusta está en [algortimo_publicaciones.txt](algortimo_publicaciones.txt).
 
 Se publica desde el botón del centro de la barra (`src/app/(tabs)/publish.tsx`), sobre una vista previa con la misma forma que
-tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y el texto se escribe debajo. El muro se recarga tirando hacia abajo, con el mismo
-triángulo (`PlayLoader.tsx`, `PullToRefresh.tsx`). Las tuyas están también en *Perfil*. Con foto o video, el texto ocupa una sola línea: si no cabe sale «más» y al tocarlo se ve entero.
+tendrá en el muro: se toca el hueco de arriba para elegir la foto o el video y el texto se escribe debajo. El muro se recarga tirando hacia abajo (`PullToRefresh.tsx`): mientras tanto, como con todo lo que carga,
+una cinta de colores da vueltas por el borde de la pantalla (`EdgeLoader.tsx`). Las tuyas están también en *Perfil*. Con foto o video, el texto ocupa una sola línea: si no cabe sale «más» y al tocarlo se ve entero.
 
 **Las fotos no ocupan espacio en Supabase.** La app reduce la foto en el teléfono (1600 px, JPG) y la manda a tu hosting
 ([hosting/](hosting/)), que comprueba la sesión con Supabase, la vuelve a dibujar y guarda el archivo. En la base de datos
@@ -415,7 +419,7 @@ misma versión de Media3 que `expo-video` (**al subir de SDK, cámbiala en su `b
 y manda el video a `upload-video.php` en trozos de 2 MB: no depende del tope de subida de PHP y, si se corta, sigue por donde iba. El
 hosting comprueba que es un video, le quita la ubicación y lo guarda con el nombre de su portada (`.mp4` en vez de `.jpg`), así que quien
 borra una borra el otro. En el muro se reproduce solo y sin sonido el video que está más a la vista (mientras carga o
-espera datos sale el triángulo; al acabar se para, con el botón *Volver a ver*; y si no hay manera de cargarlo, *Reintentar*): uno cada vez, y los
+espera datos sale la cinta del borde; al acabar se para, con el botón *Volver a ver*; y si no hay manera de cargarlo, *Reintentar*): uno cada vez, y los
 demás enseñan su portada sin gastar datos (`src/lib/autoplay.ts` e `InlineVideo.tsx`). Al activar el sonido en uno, los siguientes
 también suenan hasta cerrar la app. Un toque lo para o lo sigue; dejándolo pulsado se abre a
 pantalla completa, con sonido y por donde iba (`VideoViewer.tsx`); uno apaisado se puede girar, para verlo con el teléfono tumbado. Las
@@ -453,7 +457,8 @@ define en `index.js`, que es la entrada de la app.
 
 **Clips.** La app se abre aquí. La pestaña está junto a Inicio (`src/app/(tabs)/index.tsx` y `Clip.tsx`; el muro es `home.tsx`) y enseña los videos de todas las
 publicaciones, uno por pantalla y con sonido. Se pasa de uno a otro deslizando, un toque lo para, dos dan Me gusta y los comentarios salen en una ventana. Al
-acabar, cada clip se para y sale *Volver a ver*. Salen al azar
+acabar, cada clip se para y sale *Volver a ver*. Cuando no quedan más, al deslizar después del último sale *Ya has visto todos los clips*, con un botón
+para empezar otra vez (`ClipsEnd.tsx`). Salen al azar
 con el mismo sorteo que el muro (`random_posts` con `p_clips`): **hay que ejecutar `database/db.sql` antes de publicar la app con Clips**; las versiones
 anteriores siguen funcionando.
 
@@ -503,9 +508,9 @@ ejecuta [db.sql](database/db.sql) y publica una versión nueva de la app, **en e
   pide nada. Si la app pasa a segundo plano, sale en el acto.
 - Al dejar pulsado el corazón se ve quién los ha dado (`post_likers`), sin los jugadores bloqueados ni los suspendidos.
 - Los «Me gusta» avisan a su autor (ver *Notificaciones push*); los comentarios todavía no.
-- Los videos llevan debajo del texto, en el muro y en Clips, sus **visualizaciones**: una por jugador (también la de su autor), a los 2 segundos de verlo o al
+- Los videos llevan al lado de la fecha, en el muro y en Clips, sus **visualizaciones** («hace 3 h · 120 visualizaciones»): una por jugador (también la de su autor), a los 2 segundos de verlo o al
   acabar si dura menos (`useViewed` en `usePostVideo.ts`). Salen juntas a los 4 segundos y, sin conexión, esperan en el teléfono (`src/lib/views.ts`, `add_views`
-  y la tabla `post_views`). **Hay que ejecutar `database/db.sql`**: sin él, el sitio se queda en blanco. Quién lo ha visto no se enseña a nadie.
+  y la tabla `post_views`). **Hay que ejecutar `database/db.sql`**: sin él, solo sale la fecha. Quién lo ha visto no se enseña a nadie.
 
 ### En vivo
 
@@ -572,7 +577,16 @@ respuestas, editar y borrar durante una hora, sin conexión, avisos push con *Re
 
 Está en la sección *CHAT DE SALA* de [db.sql](database/db.sql) (`room_messages`) y en `src/app/room-chat/`.
 
+## Tienda
+
+La pestaña **Tienda** (`src/app/(tabs)/market.tsx`) es para comprar y vender equipo de juego usado. **Por ahora es una maqueta sin base de datos:** los anuncios son
+inventados (`src/lib/marketMock.ts`, con sus fotos en `assets/market/`), escribir al vendedor solo enseña un aviso, y lo que se guarda o se pone a la venta se pierde al
+cerrar la app. Los tipos, las categorías y la búsqueda están en `src/lib/market.ts`; cada anuncio, en `src/app/listing/[id].tsx`; y poner algo a la venta, en `new.tsx`.
+Al conectarla se cambian ahí `useMarket` y sus acciones, y se borran los inventados.
+
 ## Eventos
+
+**Oculta por ahora:** en su sitio está la Tienda. Para que vuelva (pestaña, Inicio, recorrido y ventajas de PRO), pon `EVENTS_ON` en `true` en `src/lib/events.ts`.
 
 La pestaña **Eventos** (a la izquierda del botón de publicar) sirve para programar una partida a un juego:
 título, juego (obligatorio; de entrada, al que estés jugando), color, día y hora (calendario propio, sin selectores nativos) y a qué amigos invitar. Cada invitado la

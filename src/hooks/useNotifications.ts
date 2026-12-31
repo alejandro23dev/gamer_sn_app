@@ -6,7 +6,7 @@ import { useOnline } from './useNetwork';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { friendAction } from '@/lib/api';
-import { respondEvent } from '@/lib/events';
+import { EVENTS_HOME, respondEvent } from '@/lib/events';
 import { newId } from '@/lib/id';
 import { enqueue } from '@/lib/local';
 import {
@@ -99,7 +99,7 @@ export function useNotifications() {
         syncNow(userId).then(refresh);
         router.navigate('/settings/subscription');
       } else if (data.type === 'event_cancel') {
-        router.navigate('/events');
+        router.navigate(EVENTS_HOME);
       } else if (data.type.startsWith('event_')) {
         if (data.type === 'event_invite' && (action === 'accept' || action === 'reject')) {
           respondEvent(data.event!, action === 'accept').catch(log);

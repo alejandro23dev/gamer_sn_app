@@ -106,6 +106,7 @@ CUÁNDO CAMBIAN LAS PUBLICACIONES
       Al tocarlo se ponen arriba esas mismas, sin sortearlas.
 
   Cuando ya las has visto todas sale "Estás al día: no quedan más publicaciones".
+  En Clips, al deslizar después del último, sale "Ya has visto todos los clips".
   Con pocas publicaciones en la app esto pasa enseguida, y al volver a abrirla se
   repiten: es normal y mejora solo cuando hay más.
 

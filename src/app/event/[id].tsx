@@ -25,7 +25,7 @@ import { useOnline } from '@/hooks/useNetwork';
 import { useOnlinePlayers } from '@/hooks/useOnlinePlayers';
 import { OFFLINE_ERROR, friendlyError } from '@/lib/errors';
 import {
-  countdown, deleteEvent, eventDate, goingCount, hasStarted, inviteToEvent, removeEventMember, respondEvent,
+  EVENTS_HOME, countdown, deleteEvent, eventDate, goingCount, hasStarted, inviteToEvent, removeEventMember, respondEvent,
   type EventPerson, type EventStatus,
 } from '@/lib/events';
 import { checkSessionError } from '@/lib/session';
@@ -116,7 +116,7 @@ export default function EventScreen() {
 
   const back = (
     <View style={{ position: 'absolute', left: 16, top: insets.top + 8 }}>
-      <Pressy label={tr('Volver')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/events'))}
+      <Pressy label={tr('Volver')} onPress={() => (router.canGoBack() ? router.back() : router.replace(EVENTS_HOME))}
         className="h-10 w-10 items-center justify-center rounded-full bg-black/60">
         <ChevronLeft color="#fff" size={22} />
       </Pressy>

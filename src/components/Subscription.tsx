@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { Avatar } from './Avatar';
+import { FREE_AVATARS, PRO_AVATARS } from './avatars';
 import { showDialog } from './Dialog';
 import { Text } from './Text';
 import { Button, ErrorNote } from './ui';
@@ -15,6 +16,7 @@ import { unwrap } from '@/lib/api';
 import { daysUntil } from '@/lib/dates';
 import { friendlyError } from '@/lib/errors';
 import { readCache, writeCache } from '@/lib/local';
+import { EVENTS_ON } from '@/lib/events';
 import { FREE_ALIAS_DAYS, PRO_ALIAS_DAYS, PRO_DAYS, RENEW_DAYS, isPro } from '@/lib/pro';
 import { checkSessionError } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
@@ -25,18 +27,18 @@ const GOLD = '#fbbf24';
 
 const FREE = [
   tr('Todas las funciones para encontrar con quién jugar'),
-  tr('Tus salas y tus eventos, y aquellos a los que te invitan'),
-  tr('Avatares básicos'),
+  tr(EVENTS_ON ? 'Tus salas y tus eventos, y aquellos a los que te invitan' : 'Tus salas y aquellas a las que te invitan'),
+  tr('{n} avatares básicos', { n: FREE_AVATARS }),
   tr('Cambiar el alias cada {n} días', { n: FREE_ALIAS_DAYS }),
 ];
 const PRO = [
   tr('Sin anuncios'),
-  tr('10 avatares exclusivos'),
+  tr('{n} avatares exclusivos', { n: PRO_AVATARS }),
   tr('Cambiar el alias cada {n} días', { n: PRO_ALIAS_DAYS }),
   tr('Sales el primero en las búsquedas'),
   tr('Apareces en el ranking y ves el podio de los 3 primeros y tu puesto'),
   tr('Ves y buscas las salas públicas de todos los jugadores'),
-  tr('Ves los próximos eventos de todos los jugadores'),
+  ...(EVENTS_ON ? [tr('Ves los próximos eventos de todos los jugadores')] : []),
 ];
 
 type Result = { result: 'ok' | 'not_enough' | 'too_early'; gp: number; pro_until: string | null };
@@ -113,7 +115,9 @@ export function Subscription({ profile }: { profile: Player }) {
       if (result === 'ok') {
         showDialog({
           title: tr('¡Ya eres PRO Player!'),
-          message: tr('Ya tienes los avatares exclusivos, el ranking, las salas y los eventos de todos y la app sin anuncios.'),
+          message: tr(EVENTS_ON
+            ? 'Ya tienes los avatares exclusivos, el ranking, las salas y los eventos de todos y la app sin anuncios.'
+            : 'Ya tienes los avatares exclusivos, el ranking, las salas de todos y la app sin anuncios.'),
           icon: Headphones,
         });
       }

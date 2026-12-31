@@ -14,7 +14,7 @@ import Animated, { Easing, FadeOut, ZoomIn, useAnimatedStyle, useSharedValue, wi
 import { CommentsSheet } from './CommentsSheet';
 import { PostText } from './GameMentions';
 import { Loading, Middle } from './InlineVideo';
-import { PostHeader, Views, short } from './PostCard';
+import { PostHeader, short } from './PostCard';
 import { PostSheets, type PostSheet } from './PostSheets';
 import { RaisedIcon } from './RaisedIcon';
 import { Text } from './Text';
@@ -36,8 +36,8 @@ import { countView } from '@/lib/views';
 const DOUBLE = 230;
 /** Lo que ocupa la columna de botones */
 const COLUMN = 64;
-/** Lo que se deja abajo para quién lo publica, el texto y las visualizaciones */
-const INFO = 188;
+/** Lo que se deja abajo para quién lo publica y el texto */
+const INFO = 164;
 
 function Playing({ url, cover, box, bottom, muted, onViewed, onDouble, onRetry }: {
   url: string;
@@ -210,8 +210,8 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
           <Pill icon={RotateCwSquare} text={tr('Girar')} onPress={() => setTurned(true)} />
         </View>
       )}
-      <View style={[styles.info, { bottom: bottom + 2 }]} pointerEvents="box-none">
-        <PostHeader author={post.author} friend={friend} game={game} date={ago(post.created_at)} photo
+      <View style={[styles.info, { bottom: bottom + 10 }]} pointerEvents="box-none">
+        <PostHeader author={post.author} friend={friend} game={game} date={ago(post.created_at)} views={post.views} photo
           onAuthor={() => router.push(post.mine ? '/profile' : `/player/${post.author.id}`)}
           onFriend={() => router.push(friend?.id === me ? '/profile' : `/player/${friend?.id}`)}
           onGame={() => router.push(`/game/${game?.id}`)} />
@@ -220,8 +220,6 @@ export function Clip({ post, height, bottom, active, muted, onLike, onDeleted, o
             <PostText content={post.content} numberOfLines={open ? 12 : 2} className="px-4 pb-1 pt-2 text-[15px] leading-5 text-white" />
           </Pressable>
         )}
-        {/* lo último de abajo: por largo que sea el texto, y también al abrirlo, están siempre a la misma altura */}
-        <View className="pb-2"><Views count={post.views} shadow /></View>
       </View>
       <View style={[styles.column, { bottom: bottom + 10 }]} pointerEvents="box-none">
         <Side icon={Heart} on={post.liked} count={post.likes} label={post.liked ? tr('Quitar Me gusta') : tr('Me gusta')}

@@ -12,6 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AdOverlay } from '@/components/AdOverlay';
 import { AnimatedSplash } from '@/components/AnimatedSplash';
 import { DialogHost, showDialog } from '@/components/Dialog';
+import { EdgeLoaderHost } from '@/components/EdgeLoader';
 import { useFirstPermissions } from '@/components/Permissions';
 import { PlatformGate } from '@/components/PlatformGate';
 import { Text } from '@/components/Text';
@@ -134,11 +135,14 @@ function Navigator() {
               <Stack.Screen name="room/[id]" options={{ animation: 'fade_from_bottom' }} />
               <Stack.Screen name="event/[id]" options={{ animation: 'fade_from_bottom' }} />
               <Stack.Screen name="player/[id]" />
+              <Stack.Screen name="listing/new" options={{ animation: 'fade_from_bottom' }} />
+              <Stack.Screen name="listing/[id]" />
               <Stack.Screen name="post/[id]" />
               <Stack.Screen name="notifications" />
               <Stack.Screen name="ranking" />
               <Stack.Screen name="settings/index" />
               <Stack.Screen name="settings/info" />
+              <Stack.Screen name="settings/stats" />
               <Stack.Screen name="settings/security" />
               <Stack.Screen name="settings/subscription" />
               <Stack.Screen name="settings/affiliates" />
@@ -152,6 +156,8 @@ function Navigator() {
           </Stack>
         </View>
       )}
+      {/* la cinta de carga, por el borde de la pantalla: encima de la app y debajo de lo que la tapa */}
+      <EdgeLoaderHost />
       {/* quien aún no tenga plataforma principal la elige antes de seguir */}
       {!splash && session && !storeUrl && <PlatformGate />}
       {/* recorrido de bienvenida: la primera vez, y no se puede omitir */}

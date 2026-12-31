@@ -1,11 +1,11 @@
 import { Tabs } from 'expo-router';
-import { CalendarDays, Clapperboard, DoorOpen, House, Plus, UserRound, Users } from 'lucide-react-native';
+import { CalendarDays, Clapperboard, DoorOpen, House, Plus, Store, UserRound, Users } from 'lucide-react-native';
 
 import { BlurTargetsProvider, FloatingTabBar, type TabInfo } from '@/components/FloatingTabBar';
 import { useAppData } from '@/context/AppData';
 import { useAuth } from '@/context/Auth';
 import { useEvents } from '@/hooks/useEvents';
-import { hasStarted } from '@/lib/events';
+import { EVENTS_ON, hasStarted } from '@/lib/events';
 import { colors } from '@/lib/theme';
 import { tr } from '@/lib/i18n';
 
@@ -17,12 +17,14 @@ export default function TabsLayout() {
   const { session } = useAuth();
   const requests = friendships.filter((f) => f.status === 'pending' && f.addressee_id === session?.user.id).length;
   // invitaciones a eventos sin contestar; se miran cada minuto aunque no se abra la pestaña
-  const invitations = useEvents(60000).data?.events.filter((e) => e.status === 'pending' && !hasStarted(e)).length ?? 0;
+  const invitations = useEvents(60000, EVENTS_ON).data?.events.filter((e) => e.status === 'pending' && !hasStarted(e)).length ?? 0;
 
   const tabs: Record<string, TabInfo> = {
     home: { title: tr('Inicio'), icon: House },
     index: { title: 'Clips', icon: Clapperboard },
-    events: { title: tr('Eventos'), icon: CalendarDays, badge: invitations },
+    market: { title: tr('Tienda'), icon: Store },
+    // la que no está aquí no sale en la barra, aunque su pantalla siga existiendo
+    ...(EVENTS_ON && { events: { title: tr('Eventos'), icon: CalendarDays, badge: invitations } }),
     publish: { title: tr('Nueva publicación'), icon: Plus, center: true },
     // dentro están los mensajes y las solicitudes de amistad
     social: { title: 'Social', icon: Users, badge: unread + requests },

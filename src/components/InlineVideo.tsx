@@ -9,7 +9,7 @@ import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut, ZoomIn } from 'react-native-reanimated';
 
-import { PlayLoader } from './PlayLoader';
+import { EdgeLoader } from './EdgeLoader';
 import { Text } from './Text';
 import { PlayBadge } from './VideoViewer';
 import { useFeedVideo, useStarted } from '@/hooks/usePostVideo';
@@ -42,14 +42,9 @@ function Touch({ label, hint, onPress, onOpen }: { label: string; hint: string; 
   );
 }
 
-/** Mientras carga o espera datos: el triángulo. Tarda un momento en salir, que con buena conexión sería un parpadeo */
+/** Mientras carga o espera datos: la cinta del borde de la pantalla. Tarda un momento en salir, que con buena conexión sería un parpadeo */
 export function Loading() {
-  return (
-    <Animated.View entering={FadeIn.delay(300).duration(150)} exiting={FadeOut.duration(140)} style={[StyleSheet.absoluteFill, styles.center]}
-      pointerEvents="none" accessible accessibilityRole="progressbar" accessibilityLabel={tr('Cargando el video…')}>
-      <View style={styles.loader}><PlayLoader size={50} /></View>
-    </Animated.View>
-  );
+  return <EdgeLoader label={tr('Cargando el video…')} delay={300} />;
 }
 
 /** Un botón en medio del video, a oscuras: volver a verlo o a intentarlo */
@@ -142,7 +137,6 @@ const styles = StyleSheet.create({
   clip: { overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
   dark: { backgroundColor: '#05060f73' },
-  loader: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center', backgroundColor: '#05060fa6' },
   middle: {
     flexDirection: 'row', alignItems: 'center', gap: 9, height: 48, paddingHorizontal: 20, borderRadius: 24,
     backgroundColor: '#05060fb3', borderWidth: 1, borderColor: '#ffffff40',

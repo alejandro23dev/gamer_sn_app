@@ -1,4 +1,5 @@
-// Un triángulo de "play" con una luz que recorre su borde: lo que se ve al publicar y al recargar el muro
+// Un triángulo de "play" con una luz que recorre su borde: lo que se ve en el aviso de que se está publicando. Lo demás que carga lleva la
+// misma luz por el borde de la pantalla (EdgeLoader.tsx)
 import { useEffect } from 'react';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';

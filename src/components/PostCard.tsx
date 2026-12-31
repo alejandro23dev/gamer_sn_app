@@ -4,7 +4,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Eye, Heart, ImageOff, MessageCircle, MoreHorizontal, Send, X } from 'lucide-react-native';
+import { Heart, ImageOff, MessageCircle, MoreHorizontal, Send, X } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
@@ -101,13 +101,15 @@ const DUO = 29;
 const [clipBefore, clipAfter] = tr('Clip de {game}').split('{game}');
 
 /** Quién publica. Con foto va dentro de ella, arriba; la sombra deja leer las letras sobre cualquier foto. `children`: el botón de la derecha */
-export function PostHeader({ author, friend, game, date, photo, online, friendOnline, onAuthor, onFriend, onGame, beside, besideGame, children }: {
+export function PostHeader({ author, friend, game, date, views, photo, online, friendOnline, onAuthor, onFriend, onGame, beside, besideGame, children }: {
   author: PostAuthor;
   /** el amigo etiquetado: «Ana y Neo», con los dos avatares en el sitio de uno */
   friend?: PostAuthor | null;
   /** el juego etiquetado: «Clip de Rocket League», debajo del nombre */
   game?: PostGame | null;
   date: string;
+  /** cuántos jugadores han visto el video, al lado de la fecha: «hace 3 h · 120 visualizaciones». Sin él, o mientras no se sabe, solo la fecha */
+  views?: number;
   photo: boolean;
   online?: boolean;
   friendOnline?: boolean;
@@ -171,7 +173,9 @@ export function PostHeader({ author, friend, game, date, photo, online, friendOn
           </View>
         )}
         <View pointerEvents="none">
-          <Text className={`text-xs ${photo ? 'text-white' : 'text-slate-500'}`} style={shadow}>{date}</Text>
+          <Text className={`text-xs ${photo ? 'text-white' : 'text-slate-500'}`} numberOfLines={1} maxFontSizeMultiplier={1.2} style={shadow}>
+            {views === undefined ? date : `${date} · ${views === 1 ? tr('1 visualización') : tr('{n} visualizaciones', { n: short(views) })}`}
+          </Text>
         </View>
       </View>
       {children}
@@ -261,23 +265,6 @@ export function Separator() {
   );
 }
 
-/** Cuántos jugadores han visto un video, debajo de su texto. Ocupa siempre lo mismo, también con cero o mientras no se sabe: nada se mueve al llegar */
-export function Views({ count, shadow }: { count?: number; shadow?: boolean }) {
-  return (
-    <View style={styles.views}>
-      {count !== undefined && (
-        <>
-          <Eye size={15} color={shadow ? '#fff' : '#94a3b8'} />
-          <Text className={`text-[13px] ${shadow ? 'text-white' : 'text-slate-400'}`} maxFontSizeMultiplier={1.2} numberOfLines={1}
-            style={shadow ? styles.shadow : undefined}>
-            {count === 1 ? tr('1 visualización') : tr('{n} visualizaciones', { n: short(count) })}
-          </Text>
-        </>
-      )}
-    </View>
-  );
-}
-
 const CAPTION = 'text-[16px] leading-6';
 
 /** El texto debajo de una foto o un video: una sola línea y, si no cabe, «más». Al tocarlo se ve entero y al volver a tocarlo se recoge. Si cabe,
@@ -329,7 +316,8 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
   const photo = post.image_url && localUri(post.image_url);
   const { friend, game } = post;
   const header = (
-    <PostHeader author={post.author} friend={friend} game={game} date={ago(post.created_at)} photo={!!photo} online={online} friendOnline={friendOnline}
+    <PostHeader author={post.author} friend={friend} game={game} date={ago(post.created_at)} views={post.video_url ? post.views : undefined}
+      photo={!!photo} online={online} friendOnline={friendOnline}
       onGame={() => router.push(`/game/${game?.id}`)}
       onFriend={() => router.push(friend?.id === me ? '/profile' : `/player/${friend?.id}`)}
       onAuthor={inProfile ? undefined : () => router.push(post.mine ? '/profile' : `/player/${post.author.id}`)}>
@@ -351,7 +339,6 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
       {!!post.content && (detail ? text
         : photo ? <Caption key={post.content} content={post.content} onOpen={open} />
           : <Pressy label={post.content} onPress={open}>{text}</Pressy>)}
-      {!!photo && !!post.video_url && <Views count={post.views} />}
 
       {/* los tres botones, a la izquierda y juntos: sus cuentas tienen un ancho mínimo (COUNT) */}
       <View className="flex-row items-center px-3 pt-1.5">
@@ -376,7 +363,6 @@ export function PostCard({ post, index = 0, online, friendOnline, detail, inProf
 
 const styles = StyleSheet.create({
   top: { position: 'absolute', top: 0, left: 0, right: 0 },
-  views: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 24, paddingHorizontal: 16 },
   edge: { position: 'absolute', left: 0, right: 0, height: 36 },
   shade: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   count: { minWidth: COUNT, marginLeft: 4 },

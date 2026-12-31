@@ -12,7 +12,7 @@ import Animated, {
 import { Avatar } from './Avatar';
 import { Text } from './Text';
 import { Pressy } from './ui';
-import { countdown, type GameEvent } from '@/lib/events';
+import { EVENTS_ON, countdown, type GameEvent } from '@/lib/events';
 import { tr } from '@/lib/i18n';
 import type { Game, Player } from '@/lib/types';
 
@@ -118,7 +118,7 @@ export function Stories({ me, game, events, isOnline, onStatus }: {
     <ScrollView horizontal showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ gap: 10, paddingHorizontal: 16, paddingVertical: 12 }}>
       {me && <MyStory me={me} game={game} onPress={onStatus} />}
-      <NewEventStory />
+      {EVENTS_ON && <NewEventStory />}
       {events.map((event, i) => (
         <Animated.View key={event.id} entering={FadeInRight.delay(Math.min(i, 6) * 60)}>
           <EventStory event={event} online={isOnline(event.owner.id)} />
